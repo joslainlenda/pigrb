@@ -1289,7 +1289,7 @@ components:
         attributs:
           type: object
           additionalProperties: true
-          description: Colonnes propres au référentiel (grade.responsable_structure, etat_civil.exige_conjoint, banque.code_swift, type_element_remuneration.question)
+          description: Colonnes propres au référentiel (grade.responsable_structure, etat_civil.exige_conjoint, banque.code_swift, type_element_remuneration.question et exige_compte)
 
     StructureResume:
       type: object

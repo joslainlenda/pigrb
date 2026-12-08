@@ -11,6 +11,11 @@ export const routes: Routes = [
       import('./public/enregistrement/enregistrement').then((m) => m.Enregistrement),
   },
   {
+    path: 'suivi',
+    title: 'Suivi de ma demande · PIGRB',
+    loadComponent: () => import('./public/suivi/suivi').then((m) => m.Suivi),
+  },
+  {
     path: 'connexion',
     title: 'Connexion · PIGRB',
     loadComponent: () => import('./public/connexion/connexion').then((m) => m.Connexion),

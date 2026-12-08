@@ -1,0 +1,233 @@
+h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.intro,
+.aide,
+.doux {
+  margin: 0 0 20px;
+  color: var(--pg-texte-doux);
+  font-size: 14px;
+}
+
+/* Étapes : numéro dans une pastille, étape courante en bleu de la charte. */
+.etapes {
+  list-style: none;
+  display: flex;
+  gap: 4px;
+  margin: 0 0 24px;
+  padding: 0;
+  counter-reset: etape;
+
+  li {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--pg-texte-pale);
+    text-align: center;
+  }
+
+  &__numero {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid var(--pg-bordure);
+    background: var(--pg-surface);
+    font-weight: 600;
+  }
+
+  &__faite {
+    color: var(--pg-succes);
+    .etapes__numero {
+      border-color: var(--pg-succes);
+    }
+  }
+
+  &__courante {
+    color: var(--pg-texte);
+    font-weight: 500;
+    .etapes__numero {
+      border-color: var(--pg-primaire);
+      background: var(--pg-primaire);
+      color: #fff;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .etapes__titre {
+    display: none;
+  }
+  .etapes__courante .etapes__titre {
+    display: block;
+  }
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+legend {
+  margin-bottom: 16px;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+
+  &__large {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .grille {
+    grid-template-columns: 1fr;
+  }
+}
+
+.champ__libelle {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.choix {
+  display: flex;
+  gap: 24px;
+  min-height: 44px;
+  align-items: center;
+
+  label {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    font-weight: 400;
+  }
+}
+
+.case {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 400 !important;
+}
+
+textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--pg-bordure);
+  border-radius: var(--pg-rayon);
+  font: inherit;
+  resize: vertical;
+}
+
+.apercu {
+  width: 96px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--pg-bordure);
+}
+
+.question {
+  padding: 12px 0;
+  border-top: 1px solid var(--pg-ligne);
+
+  &__texte {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+.ligne {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 12px;
+  align-items: end;
+  padding: 12px 0;
+  border-top: 1px solid var(--pg-ligne);
+
+  .champ {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .ligne {
+    grid-template-columns: 1fr;
+  }
+}
+
+.confirmation {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--pg-surface-douce);
+  border-radius: var(--pg-rayon);
+}
+
+.navigation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--pg-ligne);
+
+  &__position {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    color: var(--pg-texte-pale);
+  }
+
+  .bouton:last-child {
+    margin-left: auto;
+  }
+}
+
+.numero {
+  margin: 20px 0 8px;
+  font-size: 14px;
+  color: var(--pg-texte-doux);
+
+  strong {
+    display: block;
+    margin-top: 4px;
+    font-size: 26px;
+    letter-spacing: 0.04em;
+    color: var(--pg-texte);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pied {
+  margin: 24px 0 0;
+  font-size: 13px;
+  color: var(--pg-texte-doux);
+  text-align: center;
+}
+
+/* Champ piège : hors de l'écran, sans être « display: none » que certains robots détectent. */
+.piege {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

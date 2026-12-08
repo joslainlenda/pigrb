@@ -22,3 +22,6 @@ export interface Page<T> {
 }
 export type Permission = Schemas['Permission'];
 export type EvenementAudit = Schemas['EvenementAudit'];
+export type DemandeSaisie = Schemas['DemandeSaisie'];
+export type StatutDemande = Schemas['StatutDemande'];
+export type ReferentielsPublics = Schemas['ReferentielsPublics'];

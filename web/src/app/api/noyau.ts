@@ -2631,7 +2631,7 @@ export interface components {
             libelle: string;
             ordre?: number;
             actif?: boolean;
-            /** @description Colonnes propres au référentiel (grade.responsable_structure, etat_civil.exige_conjoint, banque.code_swift, type_element_remuneration.question) */
+            /** @description Colonnes propres au référentiel (grade.responsable_structure, etat_civil.exige_conjoint, banque.code_swift, type_element_remuneration.question et exige_compte) */
             attributs?: {
                 [key: string]: unknown;
             };
