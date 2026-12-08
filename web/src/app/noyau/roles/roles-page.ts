@@ -2,15 +2,17 @@ import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import type { Permission, Role } from '../../api/types';
+import { Icone } from '../../ui/icone';
 import { RolesService } from './roles.service';
 
 /** Rôles du noyau et leurs permissions, en lecture : la définition des rôles viendra plus tard. */
 @Component({
   selector: 'pg-roles-page',
+  imports: [Icone],
   templateUrl: './roles-page.html',
   styles: `
     .liste {
-      margin-top: 20px;
+      margin-top: 8px;
     }
     .matrice th[scope='col'] {
       text-align: center;
@@ -22,8 +24,13 @@ import { RolesService } from './roles.service';
       text-align: center;
     }
     .accorde {
+      display: inline-grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--pg-succes-fond);
       color: var(--pg-succes);
-      font-weight: 600;
     }
     .module td {
       height: 40px;
@@ -41,7 +48,7 @@ import { RolesService } from './roles.service';
       font-size: 14px;
       font-weight: 500;
       white-space: normal;
-      border-top: 1px solid var(--pg-ligne);
+      padding-left: 20px;
     }
     .permission small {
       display: block;
@@ -54,7 +61,7 @@ import { RolesService } from './roles.service';
       color: var(--pg-alerte);
     }
     .legende {
-      margin: 12px 0 0;
+      margin: 12px 20px 24px;
       font-size: 13px;
       color: var(--pg-texte-doux);
     }

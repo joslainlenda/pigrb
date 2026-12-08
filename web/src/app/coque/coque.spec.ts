@@ -22,9 +22,9 @@ function menu(permissions: string[]): string[] {
   });
   const fixture = TestBed.createComponent(Coque);
   fixture.detectChanges();
-  return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.menu__lien')).map(
-    (e) => e.textContent!.trim(),
-  );
+  return Array.from(
+    (fixture.nativeElement as HTMLElement).querySelectorAll('.menu__liste .menu__lien'),
+  ).map((e) => e.textContent!.trim());
 }
 
 describe('Coque', () => {
@@ -43,7 +43,7 @@ describe('Coque', () => {
     fixture.detectChanges();
 
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector('.barre__avatar')?.textContent?.trim(),
+      (fixture.nativeElement as HTMLElement).querySelector('.compte__avatar')?.textContent?.trim(),
     ).toBe('MK');
   });
 });

@@ -70,6 +70,52 @@
           @case (0) {
             <fieldset formGroupName="identite">
               <legend>1. Identité</legend>
+              <div
+                class="photo"
+                [class.photo--survol]="survolPhoto()"
+                (dragover)="$event.preventDefault(); survolPhoto.set(true)"
+                (dragleave)="survolPhoto.set(false)"
+                (drop)="deposerPhoto($event)"
+              >
+                <div class="photo__vignette">
+                  @if (apercu(); as src) {
+                    <img [src]="src" alt="Aperçu de la photo choisie" />
+                  } @else {
+                    <pg-icone nom="photo" [taille]="28" [epaisseur]="1.5" />
+                  }
+                </div>
+                <div class="photo__texte">
+                  <span class="photo__titre">Photo d'identité</span>
+                  <span class="photo__aide">
+                    @if (photo(); as f) {
+                      {{ f.name }} · {{ taillePhoto() }}
+                    } @else {
+                      Visage de face, fond clair. JPEG ou PNG, 5 Mo au plus. Vous pouvez aussi la
+                      glisser ici.
+                    }
+                  </span>
+                  <div class="photo__actions">
+                    <label class="bouton bouton--secondaire bouton--petit" for="f-photo">
+                      <pg-icone nom="envoi" />
+                      {{ photo() ? 'Changer la photo' : 'Choisir une photo' }}
+                    </label>
+                    @if (photo()) {
+                      <button type="button" class="lien" (click)="retirerPhoto()">Retirer</button>
+                    }
+                  </div>
+                  @if (erreurPhoto() ?? erreursServeur()['photo']?.[0]; as m) {
+                    <p class="champ__erreur" role="alert">{{ m }}</p>
+                  }
+                </div>
+                <input
+                  #fichierPhoto
+                  id="f-photo"
+                  class="visuellement-masque"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  (change)="choisirPhoto($event)"
+                />
+              </div>
               <div class="grille">
                 <div class="champ">
                   <label for="f-nom">Nom *</label>
@@ -166,21 +212,6 @@
                 <div class="champ grille__large">
                   <label for="f-adresse">Adresse de résidence</label>
                   <input id="f-adresse" formControlName="adresse" autocomplete="street-address" />
-                </div>
-                <div class="champ grille__large">
-                  <label for="f-photo">Photo d'identité (JPEG ou PNG, 5 Mo au plus)</label>
-                  <input
-                    id="f-photo"
-                    type="file"
-                    accept="image/jpeg,image/png"
-                    (change)="choisirPhoto($event)"
-                  />
-                  @if (apercu(); as src) {
-                    <img class="apercu" [src]="src" alt="Aperçu de la photo choisie" />
-                  }
-                  @if (erreurPhoto() ?? erreursServeur()['photo']?.[0]; as m) {
-                    <p class="champ__erreur">{{ m }}</p>
-                  }
                 </div>
               </div>
             </fieldset>

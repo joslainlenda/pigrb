@@ -101,12 +101,14 @@ Les 6 rôles de l'ancienne application (Super admin, Utilisateur, Agent de saisi
 | DIV-SD | Secrétariat de Directions | DEAMB |
 | BUR-SD-SEC | Secrétariat de Direction | DIV-SD |
 
-## Interface (style validé le 08/12/2026)
+## Interface (style validé le 08/12/2026, revu le même jour sur une nouvelle référence)
 
-- Écrans authentifiés : fond gris clair `#EEEFF1`, panneau blanc arrondi (16 px), menu latéral clair avec élément actif en pastille blanche, barre du haut avec fil d'Ariane, recherche ⌘K et avatar. Le bleu de la charte `#006E9E` est réservé aux actions principales. Pas de bandeau tricolore à l'intérieur de l'application.
-- Listes : style « liste d'employés » de la référence : lignes de 52 px, séparateurs horizontaux très clairs, statut = point coloré + libellé, lignes dépliables surlignées en jaune pâle (`#FDF6E3`), pagination centrée.
-- Écrans publics (formulaire d'enregistrement, connexion) : logo officiel et bandeau tricolore (cyan `#00AEEF`, jaune `#FFF200`, rouge `#ED1C24`).
-- Police Inter servie avec l'application (`@fontsource-variable/inter`). Textes en français, contraste minimal 4,5:1, cibles de 44 px.
+- Écrans authentifiés, sur le modèle de la référence « liste dense » fournie par la DEAMB : fond blanc, menu latéral clair pleine hauteur (sélecteur du compte en tête, entrées avec icône, entrée active sur fond gris très clair, sections « Administration » et « Modules », carte « Environnement de test » et icônes en pied). Chaque page commence par une barre de titre (titre, description courte, action principale à droite), puis une barre d'outils (« Tableau », « Filtrer » avec menu « Où … est … », recherche à droite).
+- Listes : tableau en grille aux séparateurs très clairs, en-têtes avec icône, lignes de 40 px, puces grises pour les rôles et étiquettes, pastilles d'initiales devant les noms, statut = point coloré + libellé souligné en pointillés, ligne dépliée en jaune pâle (`#FDF6E3`), pagination centrée.
+- Action principale en noir (`--pg-action`) dans l'application ; le bleu de la charte `#006E9E` reste pour les liens, la mise en évidence et les écrans publics. Boutons de 32 px dans l'application (cible minimale WCAG 2.2 de 24 px), 44 px sur les écrans publics.
+- Icônes : composant `pg-icone` (`web/src/app/ui/icone.ts`), tracés SVG embarqués, aucune dépendance ni service externe. Pastilles d'initiales : `web/src/app/ui/avatar.ts`.
+- Écrans publics (formulaire d'enregistrement, suivi, connexion, activation) : logo officiel centré et bandeau tricolore (cyan `#00AEEF`, jaune `#FFF200`, rouge `#ED1C24`), fond gris `#EEEFF1`. Les classes du cadre public sont préfixées `cadre__` pour ne pas subir les styles des pages.
+- Police Inter servie avec l'application (`@fontsource-variable/inter`). Textes en français, contraste minimal 4,5:1.
 - Jetons CSS dans `web/src/styles.scss` ; cadre commun dans `web/src/app/coque/`.
 
 ## État au 08/12/2026

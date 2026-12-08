@@ -31,3 +31,6 @@
 | 08/12/2026 | `type_element_remuneration.exige_compte` ajouté (attendu par le contrat) : vrai pour le salaire de base et les trois primes, faux pour le FRAP ; un élément perçu qui l'exige impose au moins un compte bancaire | Équipe projet, à valider DEAMB |
 | 08/12/2026 | Demande publique : numéros de compte chiffrés (clé de l'application) dans `donnees`, seuls les 4 derniers chiffres en clair ; photo rangée sur le disque des documents, `EN_ATTENTE` d'analyse antivirus ; agent de 16 ans au moins | Équipe projet |
 | 08/12/2026 | Suivi public : statut et motif seulement, même réponse 404 si le numéro est inconnu ou la date de naissance fausse ; 10 essais par minute et par adresse IP | Équipe projet |
+| 08/12/2026 | Écrans authentifiés refaits sur la référence « liste dense » fournie par la DEAMB (menu latéral avec icônes, barre d'outils et menu de filtres, tableau en grille, action principale en noir) ; écrans publics inchangés (bleu de la charte, bandeau tricolore) | DEAMB |
+| 08/12/2026 | Cibles tactiles : 32 px dans l'application (WCAG 2.2 AA, 24 px minimum), 44 px conservés sur les écrans publics | Équipe projet, à valider DEAMB |
+| 08/12/2026 | Icônes dessinées pour le projet et embarquées (`pg-icone`), sans bibliothèque ni service externe | Équipe projet |

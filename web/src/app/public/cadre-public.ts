@@ -8,17 +8,17 @@ import { Component, input } from '@angular/core';
   selector: 'pg-cadre-public',
   template: `
     <div class="bande" aria-hidden="true"><span></span><span></span><span></span></div>
-    <header class="entete">
+    <header class="cadre__entete">
       <img
-        class="entete__logo"
+        class="cadre__logo"
         src="images/logo-ministere-budget.png"
         alt="République Démocratique du Congo, Ministère du Budget"
         width="280"
         height="118"
       />
-      <p class="entete__direction">Direction des Enquêtes et Analyses Macro-Budgétaires</p>
+      <p class="cadre__direction">Direction des Enquêtes et Analyses Macro-Budgétaires</p>
     </header>
-    <main class="carte" [style.max-width.px]="largeur()">
+    <main class="cadre__carte" [style.max-width.px]="largeur()">
       <ng-content />
     </main>
   `,
@@ -26,7 +26,10 @@ import { Component, input } from '@angular/core';
     :host {
       display: block;
       min-height: 100vh;
-      background: var(--pg-fond);
+      background: var(--pg-fond-public);
+      /* Écrans publics : actions principales au bleu de la charte. */
+      --pg-action: var(--pg-primaire);
+      --pg-action-survol: var(--pg-primaire-fonce);
     }
     .bande {
       display: flex;
@@ -44,23 +47,25 @@ import { Component, input } from '@angular/core';
     .bande span:nth-child(3) {
       background: #ed1c24;
     }
-    .entete {
+    /* Noms préfixés « cadre__ » : les styles globaux des pages (.entete…) ne s'y appliquent pas. */
+    .cadre__entete {
+      display: block;
       text-align: center;
       padding: 32px 24px 0;
     }
-    .entete__logo {
+    .cadre__logo {
       display: block;
       width: 280px;
       max-width: 100%;
       height: auto;
       margin: 0 auto;
     }
-    .entete__direction {
+    .cadre__direction {
       margin: 12px 0 0;
       font-size: 13px;
       color: var(--pg-texte-doux);
     }
-    .carte {
+    .cadre__carte {
       margin: 24px auto 48px;
       padding: 32px;
       background: var(--pg-surface);
@@ -68,7 +73,7 @@ import { Component, input } from '@angular/core';
       border-radius: 16px;
     }
     @media (max-width: 480px) {
-      .carte {
+      .cadre__carte {
         margin: 16px 12px;
         padding: 24px 20px;
       }

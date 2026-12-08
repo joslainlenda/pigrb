@@ -21,7 +21,7 @@ import { SessionService } from '../../auth/session.service';
     }
     form,
     .resultat {
-      margin-top: 24px;
+      margin-top: 8px;
     }
     .criteres {
       list-style: none;

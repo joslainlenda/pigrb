@@ -30,6 +30,8 @@ export const LIBELLES_ACTION_AUDIT: Record<string, string> = {
   'noyau.compte.revoquer': 'Compte révoqué',
   'noyau.attribution.creer': 'Rôle attribué',
   'noyau.attribution.fin': 'Fin de rôle',
+  'noyau.demande.soumettre': "Demande d'enregistrement reçue",
+  'noyau.demande.completer': 'Demande complétée par le demandeur',
 };
 
 @Injectable({ providedIn: 'root' })

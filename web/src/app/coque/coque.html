@@ -1,60 +1,148 @@
 <div class="coque">
-  <aside class="rail" aria-hidden="true">
-    <span class="rail__marque">MB</span>
-  </aside>
-
-  <div class="panneau">
-    <nav class="menu" aria-label="Navigation principale">
-      <p class="menu__espace">DEAMB</p>
-
-      <ul class="menu__liste">
-        @for (entree of principal(); track entree.libelle) {
-          <li>
-            @if (entree.lien) {
-              <a class="menu__lien" [routerLink]="entree.lien" routerLinkActive="menu__lien--actif" ariaCurrentWhenActive="page">{{ entree.libelle }}</a>
-            } @else {
-              <span class="menu__lien menu__lien--a-venir" title="Disponible dans une prochaine itération">{{ entree.libelle }}</span>
-            }
-          </li>
-        }
-      </ul>
-
-      <p class="menu__section">Administration</p>
-      <ul class="menu__liste">
-        @for (entree of administration(); track entree.libelle) {
-          <li>
-            @if (entree.lien) {
-              <a class="menu__lien" [routerLink]="entree.lien" routerLinkActive="menu__lien--actif" ariaCurrentWhenActive="page">{{ entree.libelle }}</a>
-            } @else {
-              <span class="menu__lien menu__lien--a-venir" title="Disponible dans une prochaine itération">{{ entree.libelle }}</span>
-            }
-          </li>
-        }
-      </ul>
-
-      <p class="menu__section">Modules</p>
-      <ul class="menu__liste">
-        <li><span class="menu__lien menu__lien--a-venir">PIGRB · lot 2</span></li>
-      </ul>
-    </nav>
-
-    <div class="contenu">
-      <header class="barre">
-        <p class="barre__fil">Noyau commun</p>
-        <label class="barre__recherche">
-          <span class="visuellement-masque">Recherche globale</span>
-          <input type="search" placeholder="Rechercher…" />
-          <kbd>⌘K</kbd>
-        </label>
-        <span class="barre__avatar" [title]="nomComplet() + ' · ' + identifiant()" aria-hidden="true">{{ initiales() }}</span>
-        <span class="visuellement-masque">Connecté : {{ nomComplet() }}</span>
-        <a class="barre__sortie" routerLink="/mot-de-passe" routerLinkActive="barre__sortie--actif" ariaCurrentWhenActive="page">Mot de passe</a>
-        <button type="button" class="barre__sortie" (click)="seDeconnecter()" [disabled]="deconnexionEnCours()">Se déconnecter</button>
-      </header>
-
-      <main class="page">
-        <router-outlet />
-      </main>
+  <nav class="menu" aria-label="Navigation principale">
+    <div class="compte">
+      <button
+        type="button"
+        class="compte__bouton"
+        (click)="menuCompte.set(!menuCompte())"
+        [attr.aria-expanded]="menuCompte()"
+        aria-controls="menu-compte"
+      >
+        <span class="avatar compte__avatar" [style.--teinte]="teinte()" aria-hidden="true">{{
+          initiales()
+        }}</span>
+        <span class="compte__nom">{{ nomComplet() }}</span>
+        <pg-icone nom="chevronBas" [taille]="14" />
+      </button>
+      @if (menuCompte()) {
+        <div class="compte__menu" id="menu-compte">
+          <p class="compte__identifiant">Identifiant {{ identifiant() }}</p>
+          <a class="menu__lien" routerLink="/mot-de-passe" (click)="menuCompte.set(false)">
+            <pg-icone nom="cle" />Changer mon mot de passe
+          </a>
+          <button
+            type="button"
+            class="menu__lien"
+            (click)="seDeconnecter()"
+            [disabled]="deconnexionEnCours()"
+          >
+            <pg-icone nom="sortie" />Se déconnecter
+          </button>
+        </div>
+      }
     </div>
-  </div>
+
+    <ul class="menu__liste">
+      <li>
+        <span
+          class="menu__lien menu__lien--a-venir"
+          title="Disponible dans une prochaine itération"
+        >
+          <pg-icone nom="recherche" />Rechercher<kbd>⌘K</kbd>
+        </span>
+      </li>
+      <li>
+        <span
+          class="menu__lien menu__lien--a-venir"
+          title="Disponible dans une prochaine itération"
+        >
+          <pg-icone nom="notifications" />Notifications
+        </span>
+      </li>
+    </ul>
+
+    <ul class="menu__liste">
+      @for (entree of principal(); track entree.libelle) {
+        <li>
+          @if (entree.lien) {
+            <a
+              class="menu__lien"
+              [routerLink]="entree.lien"
+              routerLinkActive="menu__lien--actif"
+              ariaCurrentWhenActive="page"
+              ><pg-icone [nom]="entree.icone" />{{ entree.libelle }}</a
+            >
+          } @else {
+            <span
+              class="menu__lien menu__lien--a-venir"
+              title="Disponible dans une prochaine itération"
+              ><pg-icone [nom]="entree.icone" />{{ entree.libelle }}</span
+            >
+          }
+        </li>
+      }
+    </ul>
+
+    <p class="menu__section">Administration</p>
+    <ul class="menu__liste">
+      @for (entree of administration(); track entree.libelle) {
+        <li>
+          @if (entree.lien) {
+            <a
+              class="menu__lien"
+              [routerLink]="entree.lien"
+              routerLinkActive="menu__lien--actif"
+              ariaCurrentWhenActive="page"
+              ><pg-icone [nom]="entree.icone" />{{ entree.libelle }}</a
+            >
+          } @else {
+            <span
+              class="menu__lien menu__lien--a-venir"
+              title="Disponible dans une prochaine itération"
+              ><pg-icone [nom]="entree.icone" />{{ entree.libelle }}</span
+            >
+          }
+        </li>
+      }
+    </ul>
+
+    <p class="menu__section">Modules</p>
+    <ul class="menu__liste">
+      <li>
+        <span class="menu__lien menu__lien--a-venir"><pg-icone nom="modules" />PIGRB · lot 2</span>
+      </li>
+    </ul>
+
+    <div class="menu__bas">
+      @if (environnementDeTest) {
+        <div class="menu__carte">
+          <span class="menu__carte-titre"
+            ><span class="menu__pulsation" aria-hidden="true"></span>Environnement de test</span
+          >
+          <span>Données fictives uniquement</span>
+        </div>
+      }
+      <a class="menu__lien" href="/enregistrement" target="_blank" rel="noopener">
+        <pg-icone nom="plus" />Formulaire public d'enregistrement
+      </a>
+      <div class="menu__pied">
+        <a
+          class="menu__icone"
+          routerLink="/mot-de-passe"
+          title="Changer mon mot de passe"
+          aria-label="Changer mon mot de passe"
+          ><pg-icone nom="cle"
+        /></a>
+        <span
+          class="menu__icone menu__icone--a-venir"
+          title="Aide : disponible dans une prochaine itération"
+          ><pg-icone nom="aide"
+        /></span>
+        <button
+          type="button"
+          class="menu__icone"
+          (click)="seDeconnecter()"
+          [disabled]="deconnexionEnCours()"
+          title="Se déconnecter"
+          aria-label="Se déconnecter"
+        >
+          <pg-icone nom="sortie" />
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="contenu">
+    <router-outlet />
+  </main>
 </div>

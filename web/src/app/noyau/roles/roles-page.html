@@ -19,9 +19,11 @@
     <table class="matrice">
       <thead>
         <tr>
-          <th scope="col" class="titre">Permission</th>
+          <th scope="col" class="titre"><pg-icone nom="cle" [taille]="14" />Permission</th>
           @for (r of roles(); track r.code) {
-            <th scope="col" [title]="r.description ?? ''">{{ r.libelle }}</th>
+            <th scope="col" [title]="r.description ?? ''">
+              <pg-icone nom="roles" [taille]="14" />{{ r.libelle }}
+            </th>
           }
         </tr>
       </thead>
@@ -42,7 +44,9 @@
               @for (r of roles(); track r.code) {
                 <td class="case">
                   @if (accorde(r, p)) {
-                    <span class="accorde" aria-hidden="true">✓</span>
+                    <span class="accorde" aria-hidden="true"
+                      ><pg-icone nom="coche" [taille]="14" [epaisseur]="2.25"
+                    /></span>
                     <span class="visuellement-masque">accordée</span>
                   } @else {
                     <span class="visuellement-masque">non accordée</span>

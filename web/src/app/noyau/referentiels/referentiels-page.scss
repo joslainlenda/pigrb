@@ -1,83 +1,26 @@
-.entete {
-  h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
-  p { margin: 4px 0 0; font-size: 14px; color: var(--pg-texte-doux); }
-}
-
 .onglets {
-  margin-top: 20px;
-  display: inline-flex;
-  flex-wrap: wrap;
   gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: #f3f4f6;
-
-  &__lien {
-    min-height: 32px;
-    display: inline-flex;
-    align-items: center;
-    padding: 0 12px;
-    border-radius: 6px;
-    font-size: 13px;
-    color: var(--pg-texte-doux);
-    text-decoration: none;
-
-    &--actif {
-      background: var(--pg-surface);
-      box-shadow: 0 1px 2px rgb(17 24 39 / 8%);
-      color: var(--pg-texte);
-      font-weight: 500;
-    }
-  }
 }
 
-/* Liste au style de l'image de référence : lignes de 52 px, séparateurs horizontaux très clairs. */
-.liste {
-  margin-top: 16px;
-  background: var(--pg-surface);
-  border-radius: 4px;
-  box-shadow: 0 1px 3px rgb(17 24 39 / 6%), 0 0 0 1px rgb(17 24 39 / 3%);
-  overflow-x: auto;
-
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-
-  th {
-    height: 46px;
-    padding: 0 16px;
-    text-align: left;
-    font-size: 13px;
-    font-weight: 400;
-    color: var(--pg-texte-pale);
-    white-space: nowrap;
-  }
-
-  td { height: 52px; padding: 0 16px; border-top: 1px solid var(--pg-ligne); }
-
-  .code { font-variant-numeric: tabular-nums; font-weight: 500; }
-  .doux { color: var(--pg-texte-doux); }
-  .nombre { text-align: right; font-variant-numeric: tabular-nums; }
-
-  &__etat { padding: 24px 16px; margin: 0; color: var(--pg-texte-doux); }
-  &__etat--erreur { color: var(--pg-danger); }
-
-  &__pied {
-    margin: 0;
-    padding: 14px 16px;
-    border-top: 1px solid var(--pg-ligne);
-    font-size: 13px;
-    color: var(--pg-texte-pale);
-  }
-}
-
-.statut {
+.onglets__lien {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-weight: 500;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
   color: var(--pg-texte-doux);
+  text-decoration: none;
 
-  &__point { width: 11px; height: 11px; border-radius: 999px; background: var(--pg-texte-pale); }
+  &:hover {
+    background: var(--pg-survol);
+    color: var(--pg-texte);
+  }
 
-  &--actif { color: var(--pg-succes); }
-  &--actif &__point { background: #22a84a; }
+  &--actif,
+  &--actif:hover {
+    background: #efeff1;
+    color: var(--pg-texte);
+    font-weight: 500;
+  }
 }

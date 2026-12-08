@@ -236,4 +236,35 @@ describe('Enregistrement', () => {
 
     expect(element.querySelector('h1')?.textContent).toContain('Lien expiré');
   });
+
+  it('accepte une photo JPEG et refuse un autre format ou plus de 5 Mo', async () => {
+    const { fixture, element } = rendre();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const champ = element.querySelector<HTMLInputElement>('#f-photo')!;
+    const choisir = (fichier: File) => {
+      Object.defineProperty(champ, 'files', { value: [fichier], configurable: true });
+      champ.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    choisir(new File(['x'], 'scan.pdf', { type: 'application/pdf' }));
+    expect(element.querySelector('.photo [role="alert"]')?.textContent).toContain('JPEG ou PNG');
+
+    const lourde = new File(['x'], 'grande.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(lourde, 'size', { value: 6 * 1024 * 1024 });
+    choisir(lourde);
+    expect(element.querySelector('.photo [role="alert"]')?.textContent).toContain('5 Mo');
+
+    choisir(new File(['x'.repeat(2048)], 'photo.jpg', { type: 'image/jpeg' }));
+    expect(element.querySelector('.photo [role="alert"]')).toBeNull();
+    expect(element.querySelector('.photo__aide')?.textContent).toContain('photo.jpg · 2 Ko');
+    expect(element.textContent).toContain('Changer la photo');
+
+    Array.from(element.querySelectorAll<HTMLButtonElement>('.photo button'))
+      .find((b) => b.textContent?.trim() === 'Retirer')!
+      .click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Choisir une photo');
+  });
 });

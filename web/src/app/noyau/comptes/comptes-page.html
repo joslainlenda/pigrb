@@ -7,42 +7,82 @@
     </p>
   </div>
   @if (peutGerer() && !creationOuverte()) {
-    <button type="button" class="bouton bouton--principal" (click)="creationOuverte.set(true)">
-      Créer un compte
-    </button>
+    <div class="entete__actions">
+      <button type="button" class="bouton bouton--principal" (click)="creationOuverte.set(true)">
+        <pg-icone nom="plus" />Créer un compte
+      </button>
+    </div>
   }
 </div>
 
 @if (creationOuverte()) {
-  <pg-creation-compte (cree)="compteCree($event)" (fermer)="creationOuverte.set(false)" />
+  <div class="page-corps">
+    <pg-creation-compte (cree)="compteCree($event)" (fermer)="creationOuverte.set(false)" />
+  </div>
 }
 
 @if (annonce(); as message) {
-  <p class="message message--succes annonce" role="status">{{ message }}</p>
+  <div class="page-corps">
+    <p class="message message--succes annonce" role="status">{{ message }}</p>
+  </div>
 }
 
 <div class="filtres">
+  <span class="outil outil--fixe"><pg-icone nom="tableau" />Tableau</span>
+  <span class="separateur" aria-hidden="true"></span>
+  <button
+    type="button"
+    class="outil"
+    [class.outil--actif]="nombreFiltres() > 0"
+    (click)="menuFiltres.set(!menuFiltres())"
+    [attr.aria-expanded]="menuFiltres()"
+    aria-controls="menu-filtres"
+  >
+    <pg-icone nom="filtre" />Filtrer
+    @if (nombreFiltres()) {
+      <span class="outil__compte">{{ nombreFiltres() }}</span>
+    }
+  </button>
+
+  @if (menuFiltres()) {
+    <div class="menu-filtres" id="menu-filtres" role="group" aria-label="Filtres">
+      <div class="menu-filtres__ligne">
+        <span>Où</span>
+        <span class="menu-filtres__champ"><pg-icone nom="statut" />Statut</span>
+        <label>
+          <span class="visuellement-masque">Statut</span>
+          <select [ngModel]="statutFiltre()" (ngModelChange)="filtrerStatut($event)">
+            <option value="">est quelconque</option>
+            @for (s of statuts; track s) {
+              <option [value]="s">est « {{ libellesStatut[s] }} »</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="menu-filtres__ligne">
+        <span>Et</span>
+        <span class="menu-filtres__champ"><pg-icone nom="roles" />Rôle</span>
+        <label>
+          <span class="visuellement-masque">Rôle</span>
+          <select [ngModel]="roleFiltre()" (ngModelChange)="filtrerRole($event)">
+            <option value="">est quelconque</option>
+            @for (r of roles.value() ?? []; track r.code) {
+              <option [value]="r.code">est « {{ r.libelle }} »</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="menu-filtres__pied">
+        <button type="button" class="lien" (click)="effacerFiltres()">Effacer les filtres</button>
+        <button type="button" class="lien" (click)="menuFiltres.set(false)">Fermer</button>
+      </div>
+    </div>
+  }
+
   <label class="filtres__recherche">
+    <pg-icone nom="recherche" [taille]="14" />
     <span class="visuellement-masque">Rechercher un compte</span>
     <input type="search" [formControl]="recherche" placeholder="Nom ou identifiant" />
-  </label>
-  <label>
-    <span class="visuellement-masque">Statut</span>
-    <select [ngModel]="statutFiltre()" (ngModelChange)="filtrerStatut($event)">
-      <option value="">Tous les statuts</option>
-      @for (s of statuts; track s) {
-        <option [value]="s">{{ libellesStatut[s] }}</option>
-      }
-    </select>
-  </label>
-  <label>
-    <span class="visuellement-masque">Rôle</span>
-    <select [ngModel]="roleFiltre()" (ngModelChange)="filtrerRole($event)">
-      <option value="">Tous les rôles</option>
-      @for (r of roles.value() ?? []; track r.code) {
-        <option [value]="r.code">{{ r.libelle }}</option>
-      }
-    </select>
   </label>
 </div>
 
@@ -57,12 +97,12 @@
     <table>
       <thead>
         <tr>
-          <th scope="col">Identifiant</th>
-          <th scope="col">Agent</th>
-          <th scope="col">Structure</th>
-          <th scope="col">Rôles en cours</th>
-          <th scope="col">Dernière connexion</th>
-          <th scope="col">Statut</th>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Identifiant</th>
+          <th scope="col"><pg-icone nom="utilisateur" [taille]="14" />Agent</th>
+          <th scope="col"><pg-icone nom="structures" [taille]="14" />Structure</th>
+          <th scope="col"><pg-icone nom="roles" [taille]="14" />Rôles en cours</th>
+          <th scope="col"><pg-icone nom="calendrier" [taille]="14" />Dernière connexion</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
           <th scope="col"><span class="visuellement-masque">Détail</span></th>
         </tr>
       </thead>
@@ -71,13 +111,41 @@
           <tr [class.ouverte]="ouvert() === compte.uuid">
             <td class="code">{{ compte.identifiant }}</td>
             <td>
-              {{ compte.agent?.nom_complet }}
-              @if (estMoi(compte)) {
-                <span class="doux">(vous)</span>
+              <span class="personne"
+                ><span
+                  class="avatar"
+                  [style.--teinte]="teinte(compte.identifiant)"
+                  aria-hidden="true"
+                  >{{ initiales(compte.agent?.nom_complet) }}</span
+                >{{ compte.agent?.nom_complet }}
+                @if (estMoi(compte)) {
+                  <span class="doux">(vous)</span>
+                }
+              </span>
+            </td>
+            <td>
+              @if (compte.agent?.bureau?.code; as code) {
+                <span class="personne"
+                  ><span class="avatar avatar--carre" aria-hidden="true">{{
+                    code.split('-').at(-1)?.[0]
+                  }}</span
+                  >{{ code }}</span
+                >
+              } @else {
+                <span class="doux">—</span>
               }
             </td>
-            <td class="doux">{{ compte.agent?.bureau?.code ?? '—' }}</td>
-            <td class="doux">{{ rolesEnCours(compte) }}</td>
+            <td>
+              @for (a of compte.attributions_en_cours ?? []; track a.uuid) {
+                <span
+                  class="puce"
+                  [title]="(a.role_libelle ?? '') + ' sur ' + (a.perimetre?.code ?? '')"
+                  >{{ a.role }}</span
+                >
+              } @empty {
+                <span class="doux">—</span>
+              }
+            </td>
             <td class="doux">{{ date(compte.derniere_connexion_le) }}</td>
             <td>
               <span class="statut" [attr.data-statut]="compte.statut"
@@ -93,6 +161,10 @@
                 [attr.aria-controls]="'detail-' + compte.uuid"
               >
                 {{ ouvert() === compte.uuid ? 'Fermer' : 'Détail' }}
+                <pg-icone
+                  [nom]="ouvert() === compte.uuid ? 'chevronBas' : 'chevronDroite'"
+                  [taille]="14"
+                />
               </button>
             </td>
           </tr>
@@ -254,7 +326,7 @@
         [disabled]="page() <= 1"
         (click)="page.set(page() - 1)"
       >
-        Précédent
+        <pg-icone nom="chevronGauche" [taille]="14" />Précédent
       </button>
       <span
         >Page {{ page() }} sur {{ pages() }} · {{ comptes.value()?.meta?.total ?? 0 }} comptes</span
@@ -265,7 +337,7 @@
         [disabled]="page() >= pages()"
         (click)="page.set(page() + 1)"
       >
-        Suivant
+        Suivant<pg-icone nom="chevronDroite" [taille]="14" />
       </button>
     </nav>
   }

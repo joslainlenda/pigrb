@@ -6,14 +6,17 @@
       Heures de Kinshasa.
     </p>
   </div>
-  <button
-    type="button"
-    class="bouton bouton--secondaire"
-    [disabled]="verification()"
-    (click)="verifier()"
-  >
-    {{ verification() ? 'Vérification…' : "Vérifier l'intégrité de la période" }}
-  </button>
+  <div class="entete__actions">
+    <button
+      type="button"
+      class="bouton bouton--secondaire"
+      [disabled]="verification()"
+      (click)="verifier()"
+    >
+      <pg-icone nom="integrite" />
+      {{ verification() ? 'Vérification…' : "Vérifier l'intégrité de la période" }}
+    </button>
+  </div>
 </div>
 
 @if (erreurIntegrite(); as message) {
@@ -34,7 +37,10 @@
 }
 
 <div class="filtres">
+  <span class="outil outil--fixe"><pg-icone nom="tableau" />Tableau</span>
+  <span class="separateur" aria-hidden="true"></span>
   <label>
+    <pg-icone nom="filtre" />
     <span class="visuellement-masque">Action</span>
     <select [ngModel]="action()" (ngModelChange)="filtrer('action', $event)">
       <option value="">Toutes les actions</option>
@@ -44,7 +50,7 @@
     </select>
   </label>
   <label>
-    Du
+    <pg-icone nom="calendrier" />Du
     <input type="date" [ngModel]="du()" (ngModelChange)="filtrer('du', $event)" />
   </label>
   <label>
@@ -64,12 +70,12 @@
     <table>
       <thead>
         <tr>
-          <th scope="col">N°</th>
-          <th scope="col">Date et heure</th>
-          <th scope="col">Action</th>
-          <th scope="col">Par</th>
-          <th scope="col">Objet</th>
-          <th scope="col">Adresse IP</th>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />N°</th>
+          <th scope="col"><pg-icone nom="horloge" [taille]="14" />Date et heure</th>
+          <th scope="col"><pg-icone nom="audit" [taille]="14" />Action</th>
+          <th scope="col"><pg-icone nom="utilisateur" [taille]="14" />Par</th>
+          <th scope="col"><pg-icone nom="etiquette" [taille]="14" />Objet</th>
+          <th scope="col"><pg-icone nom="partage" [taille]="14" />Adresse IP</th>
           <th scope="col"><span class="visuellement-masque">Détail</span></th>
         </tr>
       </thead>
@@ -80,7 +86,9 @@
             <td class="doux">{{ heure(e.horodatage) }}</td>
             <td>{{ libelle(e.action) }}</td>
             <td class="code">{{ e.compte ?? 'Système' }}</td>
-            <td class="doux">{{ e.objet_type }}</td>
+            <td>
+              <span class="puce">{{ e.objet_type }}</span>
+            </td>
             <td class="doux">{{ e.ip ?? '—' }}</td>
             <td class="ouvrir">
               <button
@@ -91,6 +99,10 @@
                 [attr.aria-controls]="'evenement-' + e.id"
               >
                 {{ ouvert() === e.id ? 'Fermer' : 'Détail' }}
+                <pg-icone
+                  [nom]="ouvert() === e.id ? 'chevronBas' : 'chevronDroite'"
+                  [taille]="14"
+                />
               </button>
             </td>
           </tr>
@@ -147,7 +159,7 @@
         [disabled]="page() <= 1"
         (click)="page.set(page() - 1)"
       >
-        Précédent
+        <pg-icone nom="chevronGauche" [taille]="14" />Précédent
       </button>
       <span
         >Page {{ page() }} sur {{ pages() }} ·
@@ -159,7 +171,7 @@
         [disabled]="page() >= pages()"
         (click)="page.set(page() + 1)"
       >
-        Suivant
+        Suivant<pg-icone nom="chevronDroite" [taille]="14" />
       </button>
     </nav>
   }

@@ -9,6 +9,8 @@ import { SessionService } from '../../auth/session.service';
 import { ACTIONS_PAR_STATUT, ActionCompte, ComptesService } from './comptes.service';
 import { AttributionForm } from './attribution-form';
 import { CreationCompte } from './creation-compte';
+import { initiales, teinte } from '../../ui/avatar';
+import { Icone } from '../../ui/icone';
 
 export const LIBELLES_STATUT: Record<StatutCompte, string> = {
   ACTIF: 'Actif',
@@ -48,7 +50,7 @@ const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
 /** Comptes utilisateurs du périmètre : liste, détail dépliable, actions motivées et création. */
 @Component({
   selector: 'pg-comptes-page',
-  imports: [ReactiveFormsModule, FormsModule, CreationCompte, AttributionForm],
+  imports: [ReactiveFormsModule, FormsModule, CreationCompte, AttributionForm, Icone],
   templateUrl: './comptes-page.html',
   styleUrl: './comptes-page.scss',
 })
@@ -74,6 +76,12 @@ export class ComptesPage {
   protected readonly statutFiltre = signal<StatutCompte | ''>('');
   protected readonly roleFiltre = signal('');
   protected readonly page = signal(1);
+  protected readonly menuFiltres = signal(false);
+  protected readonly nombreFiltres = computed(
+    () => (this.statutFiltre() ? 1 : 0) + (this.roleFiltre() ? 1 : 0),
+  );
+  protected readonly initiales = initiales;
+  protected readonly teinte = teinte;
 
   protected readonly comptes = rxResource({
     params: () => ({
@@ -108,6 +116,12 @@ export class ComptesPage {
   constructor() {
     // Toute nouvelle recherche repart de la première page.
     this.recherche.valueChanges.subscribe(() => this.page.set(1));
+  }
+
+  protected effacerFiltres(): void {
+    this.statutFiltre.set('');
+    this.roleFiltre.set('');
+    this.page.set(1);
   }
 
   protected filtrerStatut(valeur: string): void {
@@ -229,10 +243,6 @@ export class ComptesPage {
       `Compte ${compte.identifiant} créé : le lien d'activation a été envoyé à l'agent.`,
     );
     this.comptes.reload();
-  }
-
-  protected rolesEnCours(compte: Compte): string {
-    return (compte.attributions_en_cours ?? []).map((a) => a.role).join(', ') || '—';
   }
 
   protected date(valeur: string | null | undefined): string {

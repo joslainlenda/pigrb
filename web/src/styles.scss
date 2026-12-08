@@ -1,11 +1,22 @@
 /* Police Inter servie avec l'application (aucun appel à un service externe). */
 @use '@fontsource-variable/inter';
 
-/* Jetons visuels validés le 08/12/2026 : cadre neutre, bleu de la charte réservé aux actions principales. */
+/*
+ * Jetons visuels. Écrans authentifiés : interface claire et dense (référence validée le 08/12/2026),
+ * action principale en noir. Écrans publics : fond gris, bandeau tricolore, bleu de la charte.
+ */
 :root {
   --pg-primaire: #006e9e;
   --pg-primaire-fonce: #00557a;
-  --pg-fond: #eeeff1;
+  --pg-action: #18181b;
+  --pg-action-survol: #000000;
+  --pg-fond: #ffffff;
+  --pg-fond-public: #eeeff1;
+  --pg-fond-menu: #fbfbfb;
+  --pg-survol: #f4f4f5;
+  --pg-puce: #f1f1f3;
+  --pg-bordure-forte: #d4d6da;
+  --pg-selection: #fdf6e3;
   --pg-surface: #ffffff;
   --pg-surface-douce: #fafafa;
   --pg-bordure: #e4e5e8;
@@ -59,7 +70,8 @@ button, input, select, textarea { font: inherit; }
 
   label { font-size: 14px; font-weight: 500; }
 
-  input {
+  input,
+  select {
     height: 44px;
     padding: 0 12px;
     border: 1px solid #c9ccd1;
@@ -68,7 +80,9 @@ button, input, select, textarea { font: inherit; }
     color: var(--pg-texte);
   }
 
-  input[aria-invalid='true'] { border-color: var(--pg-danger); }
+  select { padding-right: 8px; }
+  textarea { padding: 10px 12px; border: 1px solid #c9ccd1; border-radius: var(--pg-rayon); }
+  input[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--pg-danger); }
 
   &__aide { margin: 0; font-size: 13px; color: var(--pg-texte-doux); }
   &__erreur { margin: 0; font-size: 13px; color: var(--pg-danger); }
@@ -86,9 +100,13 @@ button, input, select, textarea { font: inherit; }
   cursor: pointer;
   text-decoration: none;
 
-  &--principal { background: var(--pg-primaire); color: #fff; }
-  &--principal:hover:not(:disabled) { background: var(--pg-primaire-fonce); color: #fff; }
+  gap: 6px;
+
+  &--principal { background: var(--pg-action); color: #fff; }
+  &--principal:hover:not(:disabled) { background: var(--pg-action-survol); color: #fff; }
   &--secondaire { background: var(--pg-surface); border-color: var(--pg-bordure); color: var(--pg-texte); }
+  &--secondaire:hover:not(:disabled) { background: var(--pg-survol); color: var(--pg-texte); }
+  &--petit { min-height: 36px; padding: 0 12px; font-size: 13px; }
   &--large { width: 100%; }
   &:disabled { opacity: 0.6; cursor: wait; }
 }
@@ -105,93 +123,246 @@ button, input, select, textarea { font: inherit; }
 }
 
 
-/* Pages de liste (style « liste d'employés » validé) : en-tête, filtres, lignes de 52 px, statut, pagination. */
+
+/* ------------------------------------------------------------------------------------------------
+ * Écrans authentifiés (dans la coque) : interface dense, au modèle de la référence validée.
+ * Boutons de 32 px (cible minimale WCAG 2.2 de 24 px respectée) ; les écrans publics gardent 44 px.
+ * ---------------------------------------------------------------------------------------------- */
+.coque {
+  .bouton {
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .champ input,
+  .champ select {
+    height: 36px;
+    font-size: 14px;
+  }
+  .champ label {
+    font-size: 13px;
+  }
+}
+
+/* Barre de titre d'une page : titre à gauche, actions à droite. */
 .entete {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
+  align-items: center;
+  gap: 12px;
   flex-wrap: wrap;
+  min-height: 56px;
+  padding: 12px 20px 4px;
 
   h1 {
     margin: 0;
-    font-size: 22px;
+    font-size: 17px;
     font-weight: 600;
     letter-spacing: -0.01em;
   }
   p {
-    margin: 4px 0 0;
-    font-size: 14px;
+    margin: 2px 0 0;
+    font-size: 13px;
     color: var(--pg-texte-doux);
+  }
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 }
 
+/* Barre d'outils : vue, filtres, tri, recherche. */
 .filtres {
-  margin-top: 20px;
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 20px 10px;
 
   input,
   select {
-    height: 40px;
-    padding: 0 12px;
+    height: 30px;
+    padding: 0 10px;
     border: 1px solid var(--pg-bordure);
-    border-radius: var(--pg-rayon);
+    border-radius: 7px;
     background: var(--pg-surface);
+    font-size: 13px;
   }
 
   label {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 14px;
+    gap: 6px;
+    font-size: 13px;
     color: var(--pg-texte-doux);
   }
 
   &__recherche {
-    flex: 1 1 260px;
+    position: relative;
+    margin-left: auto;
+    flex: 0 1 240px;
+
+    pg-icone {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--pg-texte-pale);
+      pointer-events: none;
+    }
     input {
       width: 100%;
+      padding-left: 30px;
     }
   }
 }
 
-/* Liste « liste d'employés » : lignes de 52 px, séparateurs très clairs, lignes dépliées en jaune pâle. */
-.liste {
-  margin-top: 12px;
+/* Bouton discret de la barre d'outils (« Tableau », « Filtrer », « Trier »). */
+.outil {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #3f4248;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--pg-survol);
+  }
+  &--actif {
+    color: var(--pg-primaire);
+    font-weight: 500;
+  }
+  /* Simple libellé (vue unique « Tableau ») : pas d'effet de bouton. */
+  &--fixe,
+  &--fixe:hover {
+    background: none;
+    cursor: default;
+  }
+  &__compte {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--pg-primaire);
+    color: #fff;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+  }
+}
+
+.separateur {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--pg-ligne);
+}
+
+/* Menu de filtres « Où <champ> <opérateur> <valeur> ». */
+.menu-filtres {
+  position: absolute;
+  z-index: 20;
+  top: 40px;
+  left: 20px;
+  min-width: 420px;
+  padding: 8px;
   background: var(--pg-surface);
-  border-radius: 4px;
-  box-shadow:
-    0 1px 3px rgb(17 24 39 / 6%),
-    0 0 0 1px rgb(17 24 39 / 3%);
+  border: 1px solid var(--pg-bordure);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(17 24 39 / 12%), 0 2px 6px rgb(17 24 39 / 6%);
+
+  &__ligne {
+    display: grid;
+    grid-template-columns: 52px 130px 1fr;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    font-size: 13px;
+    color: var(--pg-texte-doux);
+  }
+  &__champ {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 7px;
+    color: var(--pg-texte);
+  }
+  select,
+  input {
+    width: 100%;
+  }
+  &__pied {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    padding: 6px 4px 0;
+    border-top: 1px solid var(--pg-ligne);
+  }
+}
+
+/* Tableau en grille : séparateurs très clairs, en-têtes avec icône, lignes de 40 px. */
+.liste {
+  border-top: 1px solid var(--pg-ligne);
   overflow-x: auto;
 
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 14px;
+    font-size: 13.5px;
   }
   th {
-    height: 46px;
-    padding: 0 16px;
+    height: 36px;
+    padding: 0 12px;
     text-align: left;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 400;
-    color: var(--pg-texte-pale);
+    color: var(--pg-texte-doux);
     white-space: nowrap;
+    border-bottom: 1px solid var(--pg-ligne);
+    border-right: 1px solid var(--pg-ligne);
+
+    pg-icone {
+      margin-right: 6px;
+      vertical-align: -3px;
+      color: var(--pg-texte-pale);
+    }
   }
   td {
-    height: 52px;
-    padding: 0 16px;
-    border-top: 1px solid var(--pg-ligne);
+    height: 40px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--pg-ligne);
+    border-right: 1px solid var(--pg-ligne);
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 20px;
+  }
+  th:last-child,
+  td:last-child {
+    border-right: 0;
+  }
+  tbody tr:hover td {
+    background: #fcfcfc;
   }
   tr.ouverte td {
-    background: #fdf6e3;
+    background: var(--pg-selection);
   }
   tr.detail td {
-    border-top: 0;
+    padding-top: 8px;
     padding-bottom: 16px;
+    border-right: 0;
   }
 
   .code {
@@ -202,19 +373,69 @@ button, input, select, textarea { font: inherit; }
   .doux {
     color: var(--pg-texte-doux);
   }
+  .nombre {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
 
   &__etat {
-    padding: 24px 16px;
+    padding: 24px 20px;
     margin: 0;
     color: var(--pg-texte-doux);
   }
   &__etat--erreur {
     color: var(--pg-danger);
   }
+  &__pied {
+    margin: 0;
+    padding: 12px 20px;
+    font-size: 12.5px;
+    color: var(--pg-texte-pale);
+  }
+}
+
+/* Puce grise (rôle, structure, étiquette). */
+.puce {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  margin: 2px 4px 2px 0;
+  border-radius: 6px;
+  background: var(--pg-puce);
+  color: #3f4248;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Pastille d'initiales devant un nom. */
+.personne {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--teinte, #8a8f98);
+
+  &--carre {
+    border-radius: 6px;
+    background: var(--pg-puce);
+    color: #3f4248;
+  }
 }
 
 .lien {
-  min-height: 44px;
+  min-height: 28px;
   padding: 0;
   border: 0;
   background: none;
@@ -234,61 +455,75 @@ button, input, select, textarea { font: inherit; }
   color: #fff;
 }
 
+/* Statut : point coloré et libellé souligné en pointillés. */
 .statut {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-weight: 500;
-  color: var(--pg-texte-doux);
+  gap: 7px;
+  color: var(--pg-texte);
   white-space: nowrap;
+  text-decoration: underline dotted var(--pg-bordure-forte);
+  text-underline-offset: 3px;
 
   &__point {
-    width: 11px;
-    height: 11px;
+    width: 7px;
+    height: 7px;
     border-radius: 999px;
     background: var(--pg-texte-pale);
   }
-  &[data-statut='ACTIF'] {
-    color: var(--pg-succes);
-    .statut__point {
-      background: var(--pg-succes);
-    }
+  &[data-statut='ACTIF'] .statut__point,
+  &--actif .statut__point {
+    background: #22a84a;
   }
-  &[data-statut='EN_ATTENTE_ACTIVATION'] {
-    color: var(--pg-alerte);
-    .statut__point {
-      background: var(--pg-alerte);
-    }
+  &[data-statut='EN_ATTENTE_ACTIVATION'] .statut__point {
+    background: #e8a317;
   }
-  &[data-statut='REVOQUE'] {
-    color: var(--pg-danger);
-    .statut__point {
-      background: var(--pg-danger);
-    }
+  &[data-statut='REVOQUE'] .statut__point {
+    background: var(--pg-danger);
+  }
+  &[data-statut='DESACTIVE'] .statut__point {
+    background: #a1a1aa;
   }
 }
 
+/* Pied de liste : position et navigation, centrés. */
 .pagination {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 16px;
-  padding: 14px 16px;
-  border-top: 1px solid var(--pg-ligne);
-  font-size: 13px;
+  gap: 12px;
+  padding: 10px 20px;
+  font-size: 12.5px;
   color: var(--pg-texte-pale);
 }
 
 /* Bouton « Détail » qui déplie une ligne de liste. */
 .ouvrir {
+  width: 1%;
   text-align: right;
+  white-space: nowrap;
 
   &__bouton {
-    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
     padding: 0 8px;
     border: 0;
+    border-radius: 6px;
     background: none;
-    color: var(--pg-primaire);
+    color: var(--pg-texte-doux);
+    font-size: 13px;
     cursor: pointer;
+
+    &:hover {
+      background: var(--pg-survol);
+      color: var(--pg-texte);
+    }
   }
+}
+
+/* Contenu d'une page sans tableau (formulaire, texte) : marges de la barre de titre. */
+.page-corps {
+  padding: 8px 20px 32px;
 }

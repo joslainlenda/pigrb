@@ -99,7 +99,11 @@ describe('ComptesPage', () => {
     const { fixture, element, service } = rendre();
     await fixture.whenStable();
 
-    const select = element.querySelectorAll<HTMLSelectElement>('.filtres select')[0];
+    Array.from(element.querySelectorAll<HTMLButtonElement>('.filtres button'))
+      .find((b) => b.textContent?.includes('Filtrer'))!
+      .click();
+    fixture.detectChanges();
+    const select = element.querySelectorAll<HTMLSelectElement>('.menu-filtres select')[0];
     select.value = select.options[3].value;
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();

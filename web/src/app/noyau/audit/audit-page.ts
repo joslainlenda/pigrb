@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { aujourdhuiKinshasa } from '../../api/dates';
 import { probleme } from '../../api/probleme';
 import type { EvenementAudit } from '../../api/types';
+import { Icone } from '../../ui/icone';
 import { AuditService, Integrite, LIBELLES_ACTION_AUDIT } from './audit.service';
 
 const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
@@ -21,11 +22,11 @@ interface Difference {
 /** Journal d'audit : recherche par action et par période, détail avant/après, contrôle d'intégrité. */
 @Component({
   selector: 'pg-audit-page',
-  imports: [FormsModule],
+  imports: [FormsModule, Icone],
   templateUrl: './audit-page.html',
   styles: `
     .integrite {
-      margin-top: 16px;
+      margin: 4px 20px 8px;
     }
     .detail__corps {
       padding-top: 4px;

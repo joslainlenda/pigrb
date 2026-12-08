@@ -55,8 +55,8 @@ describe('RolesPage', () => {
       Array.from(
         element.querySelectorAll('tbody tr:not(.module)')[ligne].querySelectorAll('td'),
       ).map((td) => td.textContent?.trim());
-    expect(cases(0)).toEqual(['non accordée', '✓accordée']);
-    expect(cases(2)).toEqual(['✓accordée', 'non accordée']);
+    expect(cases(0)).toEqual(['non accordée', 'accordée']);
+    expect(cases(2)).toEqual(['accordée', 'non accordée']);
     expect(element.querySelectorAll('tbody tr:not(.module)')[2].textContent).toContain('sensible');
   });
 });

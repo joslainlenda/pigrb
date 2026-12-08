@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -13,6 +22,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { probleme, statut } from '../../api/probleme';
 import type { DemandeSaisie, Structure, ValeurReferentiel } from '../../api/types';
+import { Icone } from '../../ui/icone';
 import { CadrePublic } from '../cadre-public';
 import { Accuse, DemandePubliqueService } from './demande-publique.service';
 import {
@@ -55,7 +65,7 @@ const PHOTO_MAX_OCTETS = 5 * 1024 * 1024;
  */
 @Component({
   selector: 'pg-enregistrement',
-  imports: [ReactiveFormsModule, RouterLink, CadrePublic],
+  imports: [ReactiveFormsModule, RouterLink, CadrePublic, Icone],
   templateUrl: './enregistrement.html',
   styleUrl: './enregistrement.scss',
 })
@@ -291,10 +301,40 @@ export class Enregistrement {
 
   // --- Photo ---
 
+  protected readonly survolPhoto = signal(false);
+  private readonly champPhoto = viewChild<ElementRef<HTMLInputElement>>('fichierPhoto');
+  protected readonly taillePhoto = computed(() => {
+    const octets = this.photo()?.size ?? 0;
+    return octets < 1024 * 1024
+      ? `${Math.max(1, Math.round(octets / 1024))} Ko`
+      : `${(octets / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`;
+  });
+
   protected choisirPhoto(evenement: Event): void {
-    const fichier = (evenement.target as HTMLInputElement).files?.[0] ?? null;
+    this.prendrePhoto((evenement.target as HTMLInputElement).files?.[0] ?? null);
+  }
+
+  protected deposerPhoto(evenement: DragEvent): void {
+    evenement.preventDefault();
+    this.survolPhoto.set(false);
+    this.prendrePhoto(evenement.dataTransfer?.files?.[0] ?? null);
+  }
+
+  protected retirerPhoto(): void {
+    this.prendrePhoto(null);
+    const champ = this.champPhoto()?.nativeElement;
+    if (champ) {
+      champ.value = '';
+    }
+  }
+
+  private prendrePhoto(fichier: File | null): void {
     this.erreurPhoto.set(null);
     this.photo.set(null);
+    const ancien = this.apercu();
+    if (ancien && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(ancien);
+    }
     this.apercu.set(null);
     if (!fichier) {
       return;
