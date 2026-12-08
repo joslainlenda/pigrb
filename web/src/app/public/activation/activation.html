@@ -1,0 +1,76 @@
+<pg-cadre-public>
+  @switch (etat()) {
+    @case ('active') {
+      <h1>Mot de passe enregistré</h1>
+      <p class="message message--succes" role="status">
+        Votre compte est actif. Vous pouvez maintenant vous connecter.
+      </p>
+      <a class="bouton bouton--principal bouton--large" routerLink="/connexion"
+        >Aller à la connexion</a
+      >
+    }
+    @case ('expire') {
+      <h1>Lien expiré</h1>
+      <p class="message message--erreur" role="alert">
+        Ce lien a expiré ou a déjà servi : il n'est valable que 24 heures et une seule fois.
+        Demandez un nouveau lien au gestionnaire des utilisateurs.
+      </p>
+      <a class="bouton bouton--secondaire bouton--large" routerLink="/connexion"
+        >Retour à la connexion</a
+      >
+    }
+    @default {
+      <h1>Choisir votre mot de passe</h1>
+      <p class="intro">Il protège l'accès aux données des agents : ne le communiquez à personne.</p>
+
+      @if (!jeton()) {
+        <p class="message message--erreur" role="alert">
+          Le lien est incomplet. Ouvrez-le directement depuis le courriel reçu, sans le recopier.
+        </p>
+      } @else {
+        @if (erreur(); as message) {
+          <p class="message message--erreur" role="alert">{{ message }}</p>
+        }
+
+        <form [formGroup]="formulaire" (ngSubmit)="activer()" novalidate>
+          <div class="champ">
+            <label for="mot-de-passe">Nouveau mot de passe</label>
+            <input
+              id="mot-de-passe"
+              type="password"
+              formControlName="motDePasse"
+              autocomplete="new-password"
+              [attr.aria-invalid]="invalide('motDePasse')"
+              aria-describedby="criteres"
+            />
+          </div>
+          <ul id="criteres" class="criteres" aria-label="Règles du mot de passe">
+            @for (critere of criteres; track critere.cle) {
+              <li [class.ok]="respectes().has(critere.cle)">{{ critere.libelle }}</li>
+            }
+          </ul>
+
+          <div class="champ">
+            <label for="confirmation">Confirmer le mot de passe</label>
+            <input
+              id="confirmation"
+              type="password"
+              formControlName="confirmation"
+              autocomplete="new-password"
+              [attr.aria-invalid]="
+                invalide('confirmation') || (tente() && formulaire.hasError('differents'))
+              "
+            />
+            @if (tente() && formulaire.hasError('differents')) {
+              <p class="champ__erreur">Les deux mots de passe ne sont pas identiques.</p>
+            }
+          </div>
+
+          <button type="submit" class="bouton bouton--principal bouton--large" [disabled]="envoi()">
+            {{ envoi() ? 'Enregistrement…' : 'Enregistrer et activer mon compte' }}
+          </button>
+        </form>
+      }
+    }
+  }
+</pg-cadre-public>

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './auth/auth.guard';
 
 export const routes: Routes = [
   // Écrans publics, sans le cadre de l'application.
@@ -12,9 +13,15 @@ export const routes: Routes = [
     title: 'Connexion · PIGRB',
     loadComponent: () => import('./public/connexion/connexion').then((m) => m.Connexion),
   },
-  // Écrans authentifiés, dans le cadre commun (l'authentification arrive à l'itération 2).
+  {
+    path: 'activation',
+    title: 'Activation du compte · PIGRB',
+    loadComponent: () => import('./public/activation/activation').then((m) => m.Activation),
+  },
+  // Écrans authentifiés, dans le cadre commun.
   {
     path: '',
+    canActivate: [authGuard],
     loadComponent: () => import('./coque/coque').then((m) => m.Coque),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'referentiels/grade' },

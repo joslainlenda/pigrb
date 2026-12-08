@@ -1,0 +1,52 @@
+<pg-cadre-public>
+  <h1>Connexion</h1>
+  <p class="intro">Plateforme intégrée de la DEAMB, réservée aux agents disposant d'un compte.</p>
+
+  @if (erreur(); as message) {
+    <p class="message message--erreur" role="alert">{{ message }}</p>
+  }
+
+  <form [formGroup]="formulaire" (ngSubmit)="seConnecter()" novalidate>
+    <div class="champ">
+      <label for="identifiant">Identifiant</label>
+      <input
+        id="identifiant"
+        formControlName="identifiant"
+        autocomplete="username"
+        autocapitalize="characters"
+        [attr.aria-invalid]="invalide('identifiant')"
+        aria-describedby="identifiant-aide"
+      />
+      <p id="identifiant-aide" class="champ__aide">
+        Votre matricule (avec ou sans espaces) ou votre identifiant NU-…
+      </p>
+      @if (invalide('identifiant')) {
+        <p class="champ__erreur">Saisissez votre identifiant.</p>
+      }
+    </div>
+
+    <div class="champ">
+      <label for="mot-de-passe">Mot de passe</label>
+      <input
+        id="mot-de-passe"
+        type="password"
+        formControlName="motDePasse"
+        autocomplete="current-password"
+        [attr.aria-invalid]="invalide('motDePasse')"
+      />
+      @if (invalide('motDePasse')) {
+        <p class="champ__erreur">Saisissez votre mot de passe.</p>
+      }
+    </div>
+
+    <button type="submit" class="bouton bouton--principal bouton--large" [disabled]="envoi()">
+      {{ envoi() ? 'Connexion…' : 'Se connecter' }}
+    </button>
+  </form>
+
+  <p class="bas">
+    Mot de passe oublié ou lien expiré : adressez-vous au gestionnaire des utilisateurs.<br />
+    Pas encore enregistré ?
+    <a routerLink="/enregistrement">Remplir le formulaire d'enregistrement</a>
+  </p>
+</pg-cadre-public>

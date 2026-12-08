@@ -49,3 +49,57 @@ button, input, select, textarea { font: inherit; }
   &--succes { background: var(--pg-succes-fond); color: var(--pg-succes); }
   &--neutre { background: #f3f4f6; color: var(--pg-texte-doux); }
 }
+
+/* Formulaires (écrans publics et authentifiés). Cibles de 44 px, contraste 4,5:1. */
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+
+  label { font-size: 14px; font-weight: 500; }
+
+  input {
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #c9ccd1;
+    border-radius: var(--pg-rayon);
+    background: var(--pg-surface);
+    color: var(--pg-texte);
+  }
+
+  input[aria-invalid='true'] { border-color: var(--pg-danger); }
+
+  &__aide { margin: 0; font-size: 13px; color: var(--pg-texte-doux); }
+  &__erreur { margin: 0; font-size: 13px; color: var(--pg-danger); }
+}
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--pg-rayon);
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+
+  &--principal { background: var(--pg-primaire); color: #fff; }
+  &--principal:hover:not(:disabled) { background: var(--pg-primaire-fonce); color: #fff; }
+  &--secondaire { background: var(--pg-surface); border-color: var(--pg-bordure); color: var(--pg-texte); }
+  &--large { width: 100%; }
+  &:disabled { opacity: 0.6; cursor: wait; }
+}
+
+.message {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--pg-rayon);
+  font-size: 14px;
+  line-height: 1.45;
+
+  &--erreur { background: #fdecec; color: var(--pg-danger); }
+  &--succes { background: var(--pg-succes-fond); color: var(--pg-succes); }
+}

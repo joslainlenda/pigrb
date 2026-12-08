@@ -131,6 +131,18 @@
     align-items: center;
     justify-content: center;
   }
+
+  &__sortie {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: var(--pg-texte-doux);
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover { color: var(--pg-texte); }
+  }
 }
 
 .page { padding: 24px 24px 32px; }

@@ -46,7 +46,9 @@
           <input type="search" placeholder="Rechercher…" />
           <kbd>⌘K</kbd>
         </label>
-        <span class="barre__avatar" title="Utilisateur connecté">JM</span>
+        <span class="barre__avatar" [title]="nomComplet() + ' · ' + identifiant()" aria-hidden="true">{{ initiales() }}</span>
+        <span class="visuellement-masque">Connecté : {{ nomComplet() }}</span>
+        <button type="button" class="barre__sortie" (click)="seDeconnecter()" [disabled]="deconnexionEnCours()">Se déconnecter</button>
       </header>
 
       <main class="page">
