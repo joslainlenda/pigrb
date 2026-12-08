@@ -1,0 +1,52 @@
+<div class="entete">
+  <div>
+    <h1>Référentiels</h1>
+    <p>Valeurs proposées dans les formulaires. Une valeur utilisée ne se supprime pas : elle se désactive.</p>
+  </div>
+</div>
+
+<nav class="onglets" aria-label="Référentiels">
+  @for (t of tables; track t.table) {
+    <a [routerLink]="['/referentiels', t.table]" routerLinkActive="onglets__lien--actif" ariaCurrentWhenActive="page" class="onglets__lien">{{ t.libelle }}</a>
+  }
+</nav>
+
+<section class="liste" [attr.aria-label]="titre()">
+  @if (valeurs.isLoading()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else if (valeurs.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">Les valeurs n'ont pas pu être chargées. Réessayez dans un instant.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Code</th>
+          <th scope="col">Libellé</th>
+          <th scope="col">Particularités</th>
+          <th scope="col">Statut</th>
+          <th scope="col" class="nombre">Ordre</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (valeur of valeurs.value(); track valeur.code) {
+          <tr>
+            <td class="code">{{ valeur.code }}</td>
+            <td>{{ valeur.libelle }}</td>
+            <td class="doux">{{ attributs(valeur) || '—' }}</td>
+            <td>
+              @if (valeur.actif) {
+                <span class="statut statut--actif"><span class="statut__point"></span>Actif</span>
+              } @else {
+                <span class="statut"><span class="statut__point"></span>Désactivé</span>
+              }
+            </td>
+            <td class="nombre">{{ valeur.ordre }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="liste__etat">Aucune valeur pour ce référentiel.</td></tr>
+        }
+      </tbody>
+    </table>
+    <p class="liste__pied">{{ valeurs.value()?.length ?? 0 }} valeurs</p>
+  }
+</section>

@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
+
+/**
+ * Réponse d'erreur au format RFC 9457, conforme au schéma « Probleme » du contrat OpenAPI.
+ */
+final class Probleme
+{
+    /** Titres en français des erreurs HTTP courantes (le message technique n'est jamais exposé). */
+    private const TITRES = [
+        400 => 'Requête invalide',
+        404 => 'Ressource introuvable',
+        405 => 'Méthode non autorisée',
+        409 => 'Conflit avec l\'état actuel',
+        412 => 'La ressource a été modifiée entre-temps',
+        428 => 'En-tête If-Match requis',
+        429 => 'Trop de requêtes',
+    ];
+
+    public static function reponse(int $status, string $code, string $titre, ?string $detail = null, array $extra = []): JsonResponse
+    {
+        $corps = array_filter([
+            'type' => 'urn:pigrb:probleme:'.$code,
+            'title' => $titre,
+            'status' => $status,
+            'detail' => $detail,
+            'id_requete' => (string) Str::uuid(),
+        ], fn ($valeur) => $valeur !== null) + $extra;
+
+        return new JsonResponse($corps, $status, ['Content-Type' => 'application/problem+json']);
+    }
+
+    public static function depuisException(Throwable $e, Request $request): JsonResponse
+    {
+        return match (true) {
+            $e instanceof ValidationException => self::reponse(422, 'validation', 'Données invalides',
+                'Un ou plusieurs champs sont invalides.', ['erreurs' => $e->errors()]),
+            $e instanceof AuthenticationException => self::reponse(401, 'non-authentifie', 'Authentification requise'),
+            $e instanceof AuthorizationException => self::reponse(403, 'acces-refuse', 'Accès refusé',
+                'Votre rôle ou votre périmètre ne permet pas cette action.'),
+            $e instanceof ModelNotFoundException => self::reponse(404, 'introuvable', 'Ressource introuvable'),
+            $e instanceof HttpExceptionInterface => self::reponse($e->getStatusCode(), 'http-'.$e->getStatusCode(),
+                self::TITRES[$e->getStatusCode()] ?? 'Erreur'),
+            default => self::reponse(500, 'erreur-interne', 'Erreur interne',
+                config('app.debug') ? $e->getMessage() : 'Une erreur inattendue est survenue.'),
+        };
+    }
+}

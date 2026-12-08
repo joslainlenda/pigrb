@@ -1,0 +1,1613 @@
+openapi: 3.1.0
+info:
+  title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
+  version: 0.1.0-conception
+  description: |
+    Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
+    d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
+    rôles, permissions, notifications et audit.
+
+    Document de conception soumis à validation. Aucune implémentation n'existe encore.
+
+    Conventions :
+    - JSON en snake_case, dates ISO 8601 (UTC pour les horodatages, AAAA-MM-JJ pour les dates).
+    - Les objets sont désignés par leur `uuid` ; les référentiels par leur `code`.
+    - Listes paginées : paramètres `page` et `par_page` (max 100), réponse `{donnees, meta}`.
+    - Erreurs au format `application/problem+json` (RFC 9457), messages en français,
+      détail par champ dans `erreurs`.
+    - Concurrence : chaque ressource modifiable renvoie un en-tête `ETag` (sa version) ;
+      les PATCH exigent `If-Match`, sinon 428 ; une version dépassée renvoie 412.
+    - Authentification de l'application Angular : Laravel Sanctum en mode SPA
+      (cookie de session + jeton XSRF). Les routes `/public` n'exigent pas d'authentification.
+    - Chaque route protégée indique la permission requise dans `x-permission`.
+  contact:
+    name: DEAMB - Division Risques Budgétaires
+servers:
+  - url: https://pigrb.example.cd/api/v1/noyau
+    description: Adresse provisoire, à remplacer par l'hébergement retenu
+tags:
+  - name: Public
+    description: Formulaire public d'enregistrement, sans authentification
+  - name: Authentification
+  - name: Demandes
+  - name: Agents
+  - name: Comptes
+  - name: Rôles et permissions
+  - name: Structures et référentiels
+  - name: Notifications
+  - name: Audit
+
+security:
+  - sessionSpa: []
+
+paths:
+  /public/referentiels:
+    get:
+      tags: [Public]
+      summary: Listes nécessaires au formulaire public
+      description: Structures (divisions et bureaux), grades, niveaux d'études, états civils, positions, banques et types de rémunération actifs.
+      security: []
+      responses:
+        '200':
+          description: Référentiels actifs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReferentielsPublics' }
+
+  /public/defi:
+    get:
+      tags: [Public]
+      summary: Obtenir un défi anti-robot (preuve de travail auto-hébergée)
+      security: []
+      responses:
+        '200':
+          description: Défi à résoudre par le navigateur avant l'envoi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [defi, difficulte, expire_le]
+                properties:
+                  defi: { type: string }
+                  difficulte: { type: integer }
+                  expire_le: { type: string, format: date-time }
+
+  /public/demandes:
+    post:
+      tags: [Public]
+      summary: Soumettre une demande d'enregistrement
+      description: |
+        Crée une demande au statut EN_ATTENTE. Ne crée jamais d'agent ni de compte.
+        Limité à 5 envois par heure et par adresse IP, et à 3 par numéro de téléphone et par jour.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [demande, solution_defi]
+              properties:
+                demande: { $ref: '#/components/schemas/DemandeSaisie' }
+                photo:
+                  type: string
+                  format: binary
+                  description: JPEG ou PNG, 5 Mo au plus
+                solution_defi: { type: string }
+                champ_piege:
+                  type: string
+                  description: Doit rester vide (détection des robots)
+      responses:
+        '201':
+          description: Demande enregistrée
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [numero_suivi, statut]
+                properties:
+                  numero_suivi: { type: string, example: DE-2026-7K4Q-92XM }
+                  statut: { $ref: '#/components/schemas/StatutDemande' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+
+  /public/demandes/suivi:
+    post:
+      tags: [Public]
+      summary: Consulter le statut d'une demande
+      description: Renvoie uniquement le statut et, s'il y a lieu, le motif. Aucune donnée personnelle.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [numero_suivi, date_naissance]
+              properties:
+                numero_suivi: { type: string }
+                date_naissance: { type: string, format: date }
+      responses:
+        '200':
+          description: Statut
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statut: { $ref: '#/components/schemas/StatutDemande' }
+                  motif: { type: [string, 'null'] }
+                  mis_a_jour_le: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+
+  /public/demandes/complement:
+    put:
+      tags: [Public]
+      summary: Renvoyer une demande à compléter
+      description: Accessible uniquement avec le jeton reçu par le demandeur (valable 20 jours, usage unique ; au-delà la demande incomplète est close automatiquement). La demande repasse EN_ATTENTE.
+      security: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [jeton, demande, solution_defi]
+              properties:
+                jeton: { type: string }
+                demande: { $ref: '#/components/schemas/DemandeSaisie' }
+                photo: { type: string, format: binary }
+                solution_defi: { type: string }
+      responses:
+        '200': { description: Demande renvoyée }
+        '410': { description: Jeton expiré ou déjà utilisé }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /auth/connexion:
+    post:
+      tags: [Authentification]
+      summary: Se connecter
+      description: Message d'erreur identique quel que soit le motif. Verrouillage progressif après 5 échecs.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifiant, mot_de_passe]
+              properties:
+                identifiant: { type: string, description: Matricule (avec ou sans espaces) ou identifiant NU- }
+                mot_de_passe: { type: string, format: password }
+                code_mfa: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Connecté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '423': { description: Compte temporairement verrouillé }
+
+  /auth/deconnexion:
+    post:
+      tags: [Authentification]
+      summary: Se déconnecter
+      responses:
+        '204': { description: Déconnecté }
+
+  /auth/moi:
+    get:
+      tags: [Authentification]
+      summary: Compte connecté, ses permissions et ses périmètres
+      responses:
+        '200':
+          description: Session courante
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /auth/activation:
+    post:
+      tags: [Authentification]
+      summary: Activer un compte ou réinitialiser son mot de passe avec un jeton
+      description: Le jeton d'activation est valable 24 heures et ne sert qu'une fois.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jeton, mot_de_passe]
+              properties:
+                jeton: { type: string }
+                mot_de_passe: { type: string, format: password, minLength: 12 }
+      responses:
+        '204': { description: 'Mot de passe défini, compte actif' }
+        '410': { description: Jeton expiré ou déjà utilisé }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /auth/mot-de-passe:
+    put:
+      tags: [Authentification]
+      summary: Changer son mot de passe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mot_de_passe_actuel, nouveau_mot_de_passe]
+              properties:
+                mot_de_passe_actuel: { type: string, format: password }
+                nouveau_mot_de_passe: { type: string, format: password, minLength: 12 }
+      responses:
+        '204': { description: 'Mot de passe changé, autres sessions fermées' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /auth/mfa:
+    post:
+      tags: [Authentification]
+      summary: Démarrer l'activation de la double authentification
+      responses:
+        '200':
+          description: Secret à scanner
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uri_otpauth: { type: string }
+    put:
+      tags: [Authentification]
+      summary: Confirmer la double authentification avec un premier code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '204': { description: Double authentification active }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /demandes:
+    get:
+      tags: [Demandes]
+      summary: Lister les demandes d'enregistrement
+      x-permission: noyau.demande.consulter
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ParPage'
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutDemande' } }
+        - { name: q, in: query, description: 'Nom, matricule, téléphone ou numéro de suivi', schema: { type: string } }
+        - { name: structure, in: query, description: "uuid d'une division ou d'un bureau", schema: { type: string, format: uuid } }
+        - { name: soumise_depuis, in: query, schema: { type: string, format: date } }
+        - { name: tri, in: query, schema: { type: string, enum: [soumise_le, -soumise_le, nom, -nom], default: -soumise_le } }
+      responses:
+        '200':
+          description: Page de demandes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/DemandeResume' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+
+  /demandes/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Demandes]
+      summary: Détail d'une demande
+      description: Les numéros de compte ne sont renvoyés en clair qu'avec noyau.agent.consulter_sensible ; sinon masqués.
+      x-permission: noyau.demande.consulter
+      responses:
+        '200':
+          description: Demande
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Demande' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Demandes]
+      summary: Corriger une demande en vérification
+      description: La valeur soumise et la valeur corrigée sont conservées dans l'historique.
+      x-permission: noyau.demande.traiter
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [corrections, commentaire]
+              properties:
+                corrections: { $ref: '#/components/schemas/DemandeSaisie' }
+                commentaire: { type: string, minLength: 5 }
+      responses:
+        '200': { description: Demande corrigée }
+        '409': { description: Statut ne permettant pas la correction }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /demandes/{uuid}/doublons:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Demandes]
+      summary: Agents et demandes susceptibles d'être la même personne
+      x-permission: noyau.demande.traiter
+      responses:
+        '200':
+          description: Candidats classés par score
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CandidatDoublon' }
+
+  /demandes/{uuid}/transitions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Demandes]
+      summary: Faire avancer une demande dans son cycle de vie
+      description: |
+        prendre_en_charge (EN_ATTENTE → EN_VERIFICATION) et demander_complement : noyau.demande.traiter.
+        accepter et rejeter : noyau.demande.decider.
+        accepter exige `decision` ; FUSION exige `agent_uuid`. demander_complement et rejeter exigent `motif`.
+      x-permission: noyau.demande.traiter | noyau.demande.decider
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [prendre_en_charge, demander_complement, accepter, rejeter] }
+                motif: { type: string }
+                decision: { type: string, enum: [CREATION, FUSION] }
+                agent_uuid: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Nouvel état de la demande (et agent créé ou complété si acceptée)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Demande' }
+        '409': { description: Transition interdite depuis le statut actuel }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /demandes/{uuid}/historique:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Demandes]
+      summary: Historique des statuts et corrections
+      x-permission: noyau.demande.consulter
+      responses:
+        '200':
+          description: Événements, du plus récent au plus ancien
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/EvenementHistorique' }
+
+  /documents/{uuid}/lien:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Demandes]
+      summary: Obtenir un lien de téléchargement signé (5 minutes) pour une photo ou une pièce
+      description: Refusé tant que le fichier n'est pas déclaré SAIN par l'antivirus.
+      x-permission: noyau.demande.consulter | noyau.agent.consulter
+      responses:
+        '200':
+          description: Lien signé
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url: { type: string, format: uri }
+                  expire_le: { type: string, format: date-time }
+        '409': { description: Fichier en quarantaine ou infecté }
+
+  /agents:
+    get:
+      tags: [Agents]
+      summary: Lister les agents
+      description: Limité au périmètre du demandeur.
+      x-permission: noyau.agent.consulter
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ParPage'
+        - { name: q, in: query, description: 'Nom, postnom, prénom ou matricule', schema: { type: string } }
+        - { name: structure, in: query, schema: { type: string, format: uuid } }
+        - { name: grade, in: query, schema: { type: string } }
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutAgent' } }
+        - { name: avec_compte, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Page d'agents
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/AgentResume' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+    post:
+      tags: [Agents]
+      summary: Enregistrer un agent directement (saisie RH)
+      x-permission: noyau.agent.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AgentSaisie' }
+      responses:
+        '201':
+          description: Agent créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Agent' }
+        '409': { description: Matricule déjà attribué à un autre agent }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /agents/export:
+    get:
+      tags: [Agents]
+      summary: Exporter la liste filtrée (Excel ou CSV), sans données sensibles
+      x-permission: noyau.agent.exporter
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [xlsx, csv], default: xlsx } }
+        - { name: structure, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Fichier
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+            text/csv: { schema: { type: string } }
+
+  /agents/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Agents]
+      summary: Fiche d'un agent
+      description: Les blocs remuneration, comptes_bancaires et famille ne sont présents qu'avec noyau.agent.consulter_sensible.
+      x-permission: noyau.agent.consulter
+      responses:
+        '200':
+          description: Agent
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Agent' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Agents]
+      summary: Modifier les informations d'un agent
+      x-permission: noyau.agent.gerer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AgentSaisie' }
+      responses:
+        '200': { description: Agent modifié }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /agents/{uuid}/statut:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    put:
+      tags: [Agents]
+      summary: Changer le statut (départ, retraite, décès) ; désactive automatiquement les comptes
+      x-permission: noyau.agent.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [statut, date_statut]
+              properties:
+                statut: { $ref: '#/components/schemas/StatutAgent' }
+                date_statut: { type: string, format: date }
+                motif: { type: string }
+      responses:
+        '200': { description: Statut changé }
+
+  /agents/{uuid}/photo:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    put:
+      tags: [Agents]
+      summary: Remplacer la photo
+      x-permission: noyau.agent.gerer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary }
+      responses:
+        '204': { description: Photo remplacée (en quarantaine jusqu'à l'analyse) }
+
+  /agents/{uuid}/affectations:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Agents]
+      summary: Historique des affectations
+      x-permission: noyau.agent.consulter
+      responses:
+        '200':
+          description: Affectations, la plus récente d'abord
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Affectation' } }
+    post:
+      tags: [Agents]
+      summary: Nouvelle affectation (clôt l'affectation en cours à la veille de date_debut)
+      x-permission: noyau.agent.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AffectationSaisie' }
+      responses:
+        '201': { description: Affectation créée }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /agents/{uuid}/transferts:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Agents]
+      summary: Arrêtés de transfert
+      x-permission: noyau.agent.consulter
+      responses:
+        '200':
+          description: Transferts
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Transfert' } }
+    post:
+      tags: [Agents]
+      summary: Ajouter un arrêté de transfert
+      x-permission: noyau.agent.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Transfert' }
+      responses:
+        '201': { description: Transfert ajouté }
+
+  /agents/{uuid}/famille:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Agents]
+      summary: Situation familiale (état civil, conjoint, enfants)
+      x-permission: noyau.agent.consulter_sensible
+      responses:
+        '200':
+          description: Famille
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Famille' }
+    put:
+      tags: [Agents]
+      summary: Remplacer la situation familiale
+      x-permission: noyau.agent.gerer_sensible
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Famille' }
+      responses:
+        '200': { description: Situation enregistrée }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+
+  /agents/{uuid}/remuneration:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Agents]
+      summary: Éléments de rémunération perçus (oui ou non, sans montant)
+      x-permission: noyau.agent.consulter_sensible
+      responses:
+        '200':
+          description: Un élément par type actif du référentiel
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ElementRemuneration' } }
+    put:
+      tags: [Agents]
+      summary: Mettre à jour les éléments perçus (une ligne historisée par changement)
+      x-permission: noyau.agent.gerer_sensible
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                required: [type_code, percu]
+                properties:
+                  type_code: { type: string, example: PRIME_DIRECTION }
+                  percu: { type: boolean }
+                  date_effet: { type: string, format: date }
+      responses:
+        '200': { description: Éléments mis à jour }
+
+  /agents/{uuid}/comptes-bancaires:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Agents]
+      summary: Comptes bancaires (numéros masqués)
+      x-permission: noyau.agent.consulter_sensible
+      responses:
+        '200':
+          description: Comptes
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CompteBancaire' } }
+    post:
+      tags: [Agents]
+      summary: Ajouter un compte bancaire
+      x-permission: noyau.agent.gerer_sensible
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompteBancaireSaisie' }
+      responses:
+        '201': { description: Compte ajouté }
+        '409': { description: Numéro déjà rattaché à un autre agent }
+
+  /agents/{uuid}/comptes-bancaires/{compte_uuid}:
+    parameters:
+      - { $ref: '#/components/parameters/Uuid' }
+      - { name: compte_uuid, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Agents]
+      summary: Afficher le numéro en clair (journalisé)
+      x-permission: noyau.agent.consulter_sensible
+      responses:
+        '200':
+          description: Compte avec numéro en clair
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CompteBancaire'
+                  - type: object
+                    properties:
+                      numero: { type: string }
+    patch:
+      tags: [Agents]
+      summary: Désigner comme principal ou clore le compte
+      x-permission: noyau.agent.gerer_sensible
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                principal: { type: boolean }
+                date_fin: { type: string, format: date }
+      responses:
+        '200': { description: Compte modifié }
+
+  /comptes:
+    get:
+      tags: [Comptes]
+      summary: Lister les comptes utilisateurs
+      x-permission: noyau.compte.consulter
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ParPage'
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutCompte' } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: role, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Page de comptes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/Compte' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+    post:
+      tags: [Comptes]
+      summary: Créer le compte d'un agent validé et envoyer le lien d'activation
+      x-permission: noyau.compte.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agent_uuid]
+              properties:
+                agent_uuid: { type: string, format: uuid }
+                attributions:
+                  type: array
+                  items: { $ref: '#/components/schemas/AttributionSaisie' }
+                motif_exception:
+                  type: string
+                  description: Obligatoire seulement si l'agent a déjà un compte actif
+      responses:
+        '201':
+          description: Compte créé au statut EN_ATTENTE_ACTIVATION
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Compte' }
+        '409': { description: "L'agent a déjà un compte actif, ou n'est pas ACTIF" }
+
+  /comptes/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Comptes]
+      summary: Détail d'un compte
+      x-permission: noyau.compte.consulter
+      responses:
+        '200':
+          description: Compte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Compte' }
+
+  /comptes/{uuid}/actions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Comptes]
+      summary: Activer, désactiver, réinitialiser ou révoquer
+      description: reinitialiser envoie un nouveau lien ; desactiver et revoquer ferment les sessions ouvertes. Interdit sur son propre compte.
+      x-permission: noyau.compte.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, motif]
+              properties:
+                action: { type: string, enum: [activer, desactiver, reinitialiser, revoquer] }
+                motif: { type: string }
+      responses:
+        '200': { description: Action effectuée }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { description: Action impossible depuis le statut actuel }
+
+  /comptes/{uuid}/attributions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Comptes]
+      summary: Rôles attribués (en cours et passés)
+      x-permission: noyau.compte.consulter
+      responses:
+        '200':
+          description: Attributions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Attribution' } }
+    post:
+      tags: [Comptes]
+      summary: Attribuer un rôle sur un périmètre
+      description: Interdit sur son propre compte.
+      x-permission: noyau.role.attribuer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttributionSaisie' }
+      responses:
+        '201': { description: Rôle attribué }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /attributions/{uuid}/fin:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    put:
+      tags: [Comptes]
+      summary: Mettre fin à une attribution de rôle
+      x-permission: noyau.role.attribuer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date_fin, motif]
+              properties:
+                date_fin: { type: string, format: date }
+                motif: { type: string }
+      responses:
+        '200': { description: Attribution close }
+
+  /comptes/{uuid}/connexions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Comptes]
+      summary: Historique de connexion du compte
+      x-permission: noyau.compte.consulter
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ParPage'
+      responses:
+        '200':
+          description: Connexions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/Connexion' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+
+  /roles:
+    get:
+      tags: [Rôles et permissions]
+      summary: Lister les rôles et leurs permissions
+      x-permission: noyau.compte.consulter
+      responses:
+        '200':
+          description: Rôles
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Role' } }
+    post:
+      tags: [Rôles et permissions]
+      summary: Créer un rôle
+      x-permission: noyau.role.definir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleSaisie' }
+      responses:
+        '201': { description: Rôle créé }
+
+  /roles/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [Rôles et permissions]
+      summary: Modifier un rôle et ses permissions (rôles système exclus)
+      x-permission: noyau.role.definir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleSaisie' }
+      responses:
+        '200': { description: Rôle modifié }
+        '409': { description: Rôle système non modifiable }
+
+  /permissions:
+    get:
+      tags: [Rôles et permissions]
+      summary: Catalogue des permissions, par module
+      x-permission: noyau.compte.consulter
+      responses:
+        '200':
+          description: Permissions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Permission' } }
+
+  /structures:
+    get:
+      tags: [Structures et référentiels]
+      summary: Arbre DEAMB → divisions → bureaux
+      parameters:
+        - { name: inclure_inactives, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Arbre
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Structure' }
+    post:
+      tags: [Structures et référentiels]
+      summary: Créer une division ou un bureau
+      x-permission: noyau.structure.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StructureSaisie' }
+      responses:
+        '201': { description: Structure créée }
+
+  /structures/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    patch:
+      tags: [Structures et référentiels]
+      summary: Renommer, déplacer ou fermer une structure (valide_au)
+      x-permission: noyau.structure.gerer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StructureSaisie' }
+      responses:
+        '200': { description: Structure modifiée }
+        '409': { description: 'Fermeture impossible, agents encore affectés' }
+
+  /referentiels/{table}:
+    parameters:
+      - name: table
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [grade, niveau_etudes, position_administrative, etat_civil, banque, type_element_remuneration]
+    get:
+      tags: [Structures et référentiels]
+      summary: Valeurs d'un référentiel
+      responses:
+        '200':
+          description: Valeurs
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ValeurReferentiel' } }
+    post:
+      tags: [Structures et référentiels]
+      summary: Ajouter une valeur
+      x-permission: noyau.referentiel.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ValeurReferentiel' }
+      responses:
+        '201': { description: Valeur ajoutée }
+
+  /referentiels/{table}/{code}:
+    parameters:
+      - { name: table, in: path, required: true, schema: { type: string } }
+      - { name: code, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [Structures et référentiels]
+      summary: Modifier ou désactiver une valeur (le code ne change jamais)
+      x-permission: noyau.referentiel.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ValeurReferentiel' }
+      responses:
+        '200': { description: Valeur modifiée }
+
+  /parametres:
+    get:
+      tags: [Structures et référentiels]
+      summary: Paramètres de la plateforme
+      x-permission: noyau.parametre.gerer
+      responses:
+        '200':
+          description: Paramètres
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cle: { type: string, example: demande.delai_complement_jours }
+                    valeur: {}
+                    description: { type: string }
+  /parametres/{cle}:
+    parameters:
+      - { name: cle, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Structures et référentiels]
+      summary: Modifier un paramètre
+      x-permission: noyau.parametre.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valeur]
+              properties:
+                valeur: {}
+      responses:
+        '200': { description: Paramètre modifié }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Notifications du compte connecté
+      parameters:
+        - { name: non_lues, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+  /notifications/{uuid}/lue:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    put:
+      tags: [Notifications]
+      summary: Marquer comme lue
+      responses:
+        '204': { description: Marquée comme lue }
+
+  /audit/evenements:
+    get:
+      tags: [Audit]
+      summary: Rechercher dans le journal d'audit
+      x-permission: noyau.audit.consulter
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ParPage'
+        - { name: compte, in: query, schema: { type: string, format: uuid } }
+        - { name: action, in: query, schema: { type: string } }
+        - { name: objet_type, in: query, schema: { type: string } }
+        - { name: objet_uuid, in: query, schema: { type: string, format: uuid } }
+        - { name: du, in: query, schema: { type: string, format: date } }
+        - { name: au, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Événements
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/EvenementAudit' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+
+  /audit/integrite:
+    get:
+      tags: [Audit]
+      summary: Vérifier la chaîne d'empreintes du journal sur une période
+      x-permission: noyau.audit.consulter
+      parameters:
+        - { name: du, in: query, required: true, schema: { type: string, format: date } }
+        - { name: au, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Résultat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  intacte: { type: boolean }
+                  premier_evenement_rompu: { type: [integer, 'null'] }
+
+components:
+  securitySchemes:
+    sessionSpa:
+      type: apiKey
+      in: cookie
+      name: pigrb_session
+      description: Cookie de session Laravel Sanctum ; chaque requête modifiante envoie aussi l'en-tête X-XSRF-TOKEN.
+
+  headers:
+    ETag:
+      description: Version de la ressource, à renvoyer dans If-Match
+      schema: { type: string, example: '"7"' }
+
+  parameters:
+    Uuid:
+      name: uuid
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    ParPage:
+      name: par_page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Identifiant unique généré par le navigateur ; un renvoi après coupure réseau ne crée pas de doublon.
+      schema: { type: string, format: uuid }
+
+  responses:
+    Validation:
+      description: Données invalides
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+          example:
+            type: https://pigrb.example.cd/problemes/validation
+            title: Données invalides
+            status: 422
+            erreurs:
+              matricule: [Le matricule doit compter 6 ou 7 chiffres, ou valoir N.U.]
+    NonAuthentifie:
+      description: Identifiants incorrects ou session absente
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Interdit:
+      description: Permission absente, hors périmètre, ou action sur son propre compte
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Introuvable:
+      description: Ressource introuvable (ou hors périmètre, sans le révéler)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    VersionDepassee:
+      description: La ressource a été modifiée entre-temps ; recharger avant de réessayer
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    TropDeRequetes:
+      description: Trop d'envois ; réessayer plus tard
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+
+  schemas:
+    Probleme:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        id_requete: { type: string, format: uuid }
+        erreurs:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+
+    MetaPagination:
+      type: object
+      properties:
+        page: { type: integer }
+        par_page: { type: integer }
+        total: { type: integer }
+
+    Matricule:
+      type: [string, 'null']
+      description: Saisie acceptée avec ou sans espaces ; restitué au format officiel « XXX XXX » ou « X XXX XXX ». Vide si non attribué (N.U).
+      pattern: '^([0-9]{3} [0-9]{3}|[0-9] [0-9]{3} [0-9]{3})$'
+      example: 1 234 567
+
+    MatriculeSaisie:
+      type: string
+      description: 6 ou 7 chiffres avec ou sans espaces, ou N.U
+      pattern: '^(([0-9] ?)?[0-9]{3} ?[0-9]{3}|N\.U)$'
+
+    Telephone:
+      type: string
+      description: Saisie libre normalisée en +243XXXXXXXXX ; restitué « +243 XXX XXX XXX »
+      pattern: '^\+243 ?[0-9]{3} ?[0-9]{3} ?[0-9]{3}$'
+
+    NomPropre:
+      type: string
+      minLength: 2
+      maxLength: 100
+      pattern: "^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$"
+
+    StatutDemande:
+      type: string
+      enum: [EN_ATTENTE, EN_VERIFICATION, A_COMPLETER, ACCEPTEE, REJETEE]
+    StatutAgent:
+      type: string
+      enum: [ACTIF, INACTIF, PARTI, RETRAITE, DECEDE]
+    StatutCompte:
+      type: string
+      enum: [EN_ATTENTE_ACTIVATION, ACTIF, DESACTIVE, REVOQUE]
+
+    ValeurReferentiel:
+      type: object
+      required: [code, libelle]
+      properties:
+        code: { type: string, pattern: '^[A-Z0-9_]{1,30}$' }
+        libelle: { type: string }
+        ordre: { type: integer }
+        actif: { type: boolean }
+        attributs:
+          type: object
+          additionalProperties: true
+          description: Colonnes propres au référentiel (grade.responsable_structure, etat_civil.exige_conjoint, banque.code_swift, type_element_remuneration.question)
+
+    StructureResume:
+      type: object
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, enum: [DIRECTION, DIVISION, BUREAU] }
+        code: { type: string }
+        libelle: { type: string }
+
+    Structure:
+      allOf:
+        - $ref: '#/components/schemas/StructureResume'
+        - type: object
+          properties:
+            actif: { type: boolean }
+            valide_du: { type: string, format: date }
+            valide_au: { type: [string, 'null'], format: date }
+            responsable: { $ref: '#/components/schemas/AgentResume' }
+            enfants:
+              type: array
+              items: { $ref: '#/components/schemas/Structure' }
+
+    StructureSaisie:
+      type: object
+      properties:
+        type: { type: string, enum: [DIVISION, BUREAU] }
+        parent_uuid: { type: string, format: uuid }
+        code: { type: string }
+        libelle: { type: string }
+        valide_du: { type: string, format: date }
+        valide_au: { type: string, format: date }
+
+    ReferentielsPublics:
+      type: object
+      properties:
+        structures: { $ref: '#/components/schemas/Structure' }
+        grades: { type: array, items: { $ref: '#/components/schemas/ValeurReferentiel' } }
+        niveaux_etudes: { type: array, items: { $ref: '#/components/schemas/ValeurReferentiel' } }
+        etats_civils: { type: array, items: { $ref: '#/components/schemas/ValeurReferentiel' } }
+        positions_administratives: { type: array, items: { $ref: '#/components/schemas/ValeurReferentiel' } }
+        banques: { type: array, items: { $ref: '#/components/schemas/ValeurReferentiel' } }
+        types_remuneration: { type: array, items: { $ref: '#/components/schemas/ValeurReferentiel' } }
+
+    DemandeSaisie:
+      type: object
+      description: Les 43 éléments du formulaire public, regroupés comme à l'écran.
+      required: [identite, administratif, formation, famille, position, confirmation_exactitude]
+      properties:
+        identite:
+          type: object
+          required: [nom, postnom, prenom, sexe, date_naissance, telephone, email]
+          properties:
+            nom: { $ref: '#/components/schemas/NomPropre' }
+            postnom: { $ref: '#/components/schemas/NomPropre' }
+            prenom: { $ref: '#/components/schemas/NomPropre' }
+            sexe: { type: string, enum: [M, F] }
+            date_naissance: { type: string, format: date }
+            ville_naissance: { type: string, maxLength: 100, description: Ville de naissance (la résidence figure dans adresse) }
+            pays_naissance: { type: string, maxLength: 100, description: Pays de naissance }
+            telephone: { $ref: '#/components/schemas/Telephone' }
+            email: { type: string, format: email, maxLength: 254 }
+            adresse: { type: string, maxLength: 500 }
+        administratif:
+          type: object
+          required: [matricule, bureau_uuid]
+          properties:
+            matricule: { $ref: '#/components/schemas/MatriculeSaisie' }
+            bureau_uuid: { type: string, format: uuid, description: Bureau d'affectation ; la division s'en déduit }
+            date_arrete_admission: { type: string, format: date }
+            grade_engagement_code: { type: string }
+            reference_arrete_admission: { type: string, maxLength: 255 }
+            grade_actuel_code: { type: string }
+            reference_avancement_grade: { type: string, maxLength: 255 }
+            reference_commission_affectation: { type: string, maxLength: 255 }
+            date_commission_affectation: { type: string, format: date }
+        formation:
+          type: object
+          properties:
+            niveau_etudes_code: { type: string }
+            domaine_etudes: { type: string, maxLength: 255 }
+            formation_complementaire: { type: string, maxLength: 500 }
+            besoin_formation: { type: boolean, default: false }
+            domaine_formation_souhaite: { type: string, maxLength: 255, description: Requis si besoin_formation est vrai }
+        remuneration:
+          type: array
+          description: Une réponse par type actif du référentiel (perçu ou non, jamais de montant)
+          items:
+            type: object
+            required: [type_code, percu]
+            properties:
+              type_code: { type: string }
+              percu: { type: boolean }
+        comptes_bancaires:
+          type: array
+          description: Au moins un compte si un type marqué exige_compte est perçu
+          items: { $ref: '#/components/schemas/CompteBancaireSaisie' }
+        famille: { $ref: '#/components/schemas/Famille' }
+        position:
+          type: object
+          required: [position_administrative_code]
+          properties:
+            position_administrative_code: { type: string }
+            reference_arrete_transfert: { type: string, maxLength: 255 }
+            date_arrete_transfert: { type: string, format: date }
+        confirmation_exactitude:
+          type: boolean
+          const: true
+
+    DemandeResume:
+      type: object
+      properties:
+        uuid: { type: string, format: uuid }
+        numero_suivi: { type: string }
+        statut: { $ref: '#/components/schemas/StatutDemande' }
+        nom_complet: { type: string }
+        matricule: { $ref: '#/components/schemas/Matricule' }
+        bureau: { $ref: '#/components/schemas/StructureResume' }
+        soumise_le: { type: string, format: date-time }
+        doublons_potentiels: { type: integer }
+
+    Demande:
+      allOf:
+        - $ref: '#/components/schemas/DemandeResume'
+        - type: object
+          properties:
+            donnees: { $ref: '#/components/schemas/DemandeSaisie' }
+            photo_uuid: { type: [string, 'null'], format: uuid }
+            motif_decision: { type: [string, 'null'] }
+            decision: { type: [string, 'null'], enum: [CREATION, FUSION, null] }
+            agent_uuid: { type: [string, 'null'], format: uuid }
+            traitee_par: { type: [string, 'null'] }
+            traitee_le: { type: [string, 'null'], format: date-time }
+
+    CandidatDoublon:
+      type: object
+      properties:
+        type: { type: string, enum: [AGENT, DEMANDE] }
+        uuid: { type: string, format: uuid }
+        nom_complet: { type: string }
+        matricule: { $ref: '#/components/schemas/Matricule' }
+        date_naissance: { type: string, format: date }
+        score: { type: number, minimum: 0, maximum: 1 }
+        criteres: { type: array, items: { type: string, enum: [MATRICULE, NOM_PROCHE, DATE_NAISSANCE, TELEPHONE, EMAIL] } }
+
+    EvenementHistorique:
+      type: object
+      properties:
+        horodatage: { type: string, format: date-time }
+        acteur: { type: [string, 'null'], description: Nom du gestionnaire ; vide si c'est le demandeur }
+        statut_avant: { type: [string, 'null'] }
+        statut_apres: { type: string }
+        commentaire: { type: [string, 'null'] }
+
+    AgentResume:
+      type: object
+      properties:
+        uuid: { type: string, format: uuid }
+        matricule: { $ref: '#/components/schemas/Matricule' }
+        nom_complet: { type: string }
+        grade: { type: string }
+        bureau: { $ref: '#/components/schemas/StructureResume' }
+        statut: { $ref: '#/components/schemas/StatutAgent' }
+        a_un_compte: { type: boolean }
+
+    AgentSaisie:
+      type: object
+      description: Mêmes blocs que DemandeSaisie, sans la confirmation ni les données sensibles (gérées par leurs propres routes).
+      properties:
+        identite: { $ref: '#/components/schemas/DemandeSaisie/properties/identite' }
+        administratif: { $ref: '#/components/schemas/DemandeSaisie/properties/administratif' }
+        formation: { $ref: '#/components/schemas/DemandeSaisie/properties/formation' }
+        position: { $ref: '#/components/schemas/DemandeSaisie/properties/position' }
+
+    Agent:
+      allOf:
+        - $ref: '#/components/schemas/AgentResume'
+        - type: object
+          properties:
+            identite: { $ref: '#/components/schemas/DemandeSaisie/properties/identite' }
+            administratif: { type: object }
+            formation: { $ref: '#/components/schemas/DemandeSaisie/properties/formation' }
+            affectation_en_cours: { $ref: '#/components/schemas/Affectation' }
+            photo_uuid: { type: [string, 'null'], format: uuid }
+            statut_date: { type: [string, 'null'], format: date }
+            famille: { $ref: '#/components/schemas/Famille' }
+            remuneration: { type: array, items: { $ref: '#/components/schemas/ElementRemuneration' } }
+            comptes_bancaires: { type: array, items: { $ref: '#/components/schemas/CompteBancaire' } }
+            compte_utilisateur: { $ref: '#/components/schemas/Compte' }
+
+    Affectation:
+      type: object
+      properties:
+        structure: { $ref: '#/components/schemas/StructureResume' }
+        reference_commission: { type: [string, 'null'] }
+        date_commission: { type: [string, 'null'], format: date }
+        date_debut: { type: string, format: date }
+        date_fin: { type: [string, 'null'], format: date }
+
+    AffectationSaisie:
+      type: object
+      required: [structure_uuid, date_debut]
+      properties:
+        structure_uuid: { type: string, format: uuid }
+        reference_commission: { type: string }
+        date_commission: { type: string, format: date }
+        date_debut: { type: string, format: date }
+
+    Transfert:
+      type: object
+      required: [reference_arrete]
+      properties:
+        reference_arrete: { type: string }
+        date_arrete: { type: [string, 'null'], format: date }
+        commentaire: { type: [string, 'null'] }
+
+    Famille:
+      type: object
+      required: [etat_civil_code, nombre_enfants]
+      properties:
+        etat_civil_code: { type: string, enum: [MARIE, CELIBATAIRE, VEUF, DIVORCE] }
+        nom_conjoint: { type: [string, 'null'], description: Requis si MARIE }
+        contact_famille: { $ref: '#/components/schemas/Telephone' }
+        nombre_enfants: { type: integer, minimum: 0, maximum: 30 }
+        enfants:
+          type: array
+          items:
+            type: object
+            required: [nom_complet]
+            properties:
+              nom_complet: { type: string }
+              date_naissance: { type: [string, 'null'], format: date }
+
+    ElementRemuneration:
+      type: object
+      properties:
+        type_code: { type: string }
+        libelle: { type: string }
+        percu: { type: boolean }
+        depuis: { type: [string, 'null'], format: date }
+
+    CompteBancaire:
+      type: object
+      properties:
+        uuid: { type: string, format: uuid }
+        banque: { type: string }
+        numero_masque: { type: string, example: •••• 4821 }
+        principal: { type: boolean }
+        date_debut: { type: string, format: date }
+        date_fin: { type: [string, 'null'], format: date }
+
+    CompteBancaireSaisie:
+      type: object
+      required: [banque_code, numero]
+      properties:
+        banque_code: { type: string, example: FBN }
+        numero: { type: string, minLength: 5, maxLength: 34 }
+        principal: { type: boolean, default: true }
+
+    Compte:
+      type: object
+      properties:
+        uuid: { type: string, format: uuid }
+        identifiant: { type: string }
+        agent: { $ref: '#/components/schemas/AgentResume' }
+        statut: { $ref: '#/components/schemas/StatutCompte' }
+        mfa_active: { type: boolean }
+        derniere_connexion_le: { type: [string, 'null'], format: date-time }
+        attributions_en_cours: { type: array, items: { $ref: '#/components/schemas/Attribution' } }
+
+    Attribution:
+      type: object
+      properties:
+        uuid: { type: string, format: uuid }
+        role: { type: string }
+        role_libelle: { type: string }
+        perimetre: { $ref: '#/components/schemas/StructureResume' }
+        inclut_sous_structures: { type: boolean }
+        date_debut: { type: string, format: date }
+        date_fin: { type: [string, 'null'], format: date }
+        attribue_par: { type: string }
+        motif: { type: [string, 'null'] }
+
+    AttributionSaisie:
+      type: object
+      required: [role_code, perimetre_uuid, date_debut]
+      properties:
+        role_code: { type: string, example: GEST_AGENTS }
+        perimetre_uuid: { type: string, format: uuid }
+        inclut_sous_structures: { type: boolean, default: true }
+        date_debut: { type: string, format: date }
+        date_fin: { type: string, format: date }
+        motif: { type: string }
+
+    Role:
+      type: object
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+        module: { type: [string, 'null'] }
+        description: { type: string }
+        systeme: { type: boolean }
+        permissions: { type: array, items: { type: string } }
+
+    RoleSaisie:
+      type: object
+      required: [libelle, permissions]
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+        module: { type: [string, 'null'] }
+        description: { type: string }
+        permissions: { type: array, items: { type: string } }
+
+    Permission:
+      type: object
+      properties:
+        code: { type: string, example: noyau.demande.decider }
+        module: { type: string }
+        libelle: { type: string }
+        sensible: { type: boolean }
+        limitee_au_perimetre: { type: boolean }
+
+    Session:
+      type: object
+      properties:
+        compte: { $ref: '#/components/schemas/Compte' }
+        doit_changer_mot_de_passe: { type: boolean }
+        mfa_requise: { type: boolean }
+        modules: { type: array, items: { type: string, enum: [NOYAU, PIGRB, RH] } }
+        permissions:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              perimetres: { type: array, items: { type: string, format: uuid } }
+
+    Connexion:
+      type: object
+      properties:
+        horodatage: { type: string, format: date-time }
+        resultat: { type: string, enum: [SUCCES, ECHEC, VERROUILLE] }
+        ip: { type: string }
+        navigateur: { type: string }
+
+    Notification:
+      type: object
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string }
+        titre: { type: string }
+        contenu: { type: string }
+        lien: { type: [string, 'null'] }
+        cree_le: { type: string, format: date-time }
+        lue_le: { type: [string, 'null'], format: date-time }
+
+    EvenementAudit:
+      type: object
+      properties:
+        id: { type: integer }
+        horodatage: { type: string, format: date-time }
+        compte: { type: [string, 'null'] }
+        action: { type: string, example: noyau.compte.desactiver }
+        objet_type: { type: string }
+        objet_uuid: { type: [string, 'null'], format: uuid }
+        avant: { type: [object, 'null'] }
+        apres: { type: [object, 'null'] }
+        ip: { type: [string, 'null'] }

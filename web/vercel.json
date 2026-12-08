@@ -1,0 +1,8 @@
+{
+  "outputDirectory": "dist/web/browser",
+  "rewrites": [
+    { "source": "/api/:chemin*", "destination": "https://API_LARAVEL_CLOUD/api/:chemin*" },
+    { "source": "/sanctum/:chemin*", "destination": "https://API_LARAVEL_CLOUD/sanctum/:chemin*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

@@ -1,0 +1,51 @@
+/* Police Inter servie avec l'application (aucun appel à un service externe). */
+@use '@fontsource-variable/inter';
+
+/* Jetons visuels validés le 08/12/2026 : cadre neutre, bleu de la charte réservé aux actions principales. */
+:root {
+  --pg-primaire: #006e9e;
+  --pg-primaire-fonce: #00557a;
+  --pg-fond: #eeeff1;
+  --pg-surface: #ffffff;
+  --pg-surface-douce: #fafafa;
+  --pg-bordure: #e4e5e8;
+  --pg-ligne: #ecedef;
+  --pg-texte: #1f2328;
+  --pg-texte-doux: #6b6f76;
+  --pg-texte-pale: #8a8f98;
+  --pg-succes: #15803d;
+  --pg-succes-fond: #e7f6ec;
+  --pg-alerte: #b45309;
+  --pg-alerte-fond: #fef3e2;
+  --pg-danger: #b91c1c;
+  --pg-rayon: 8px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+  color: var(--pg-texte);
+  background: var(--pg-fond);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--pg-primaire); }
+a:hover { color: var(--pg-primaire-fonce); }
+
+button, input, select, textarea { font: inherit; }
+
+:focus-visible { outline: 2px solid var(--pg-primaire); outline-offset: 2px; }
+
+.visuellement-masque {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.badge {
+  display: inline-block; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 6px;
+  &--succes { background: var(--pg-succes-fond); color: var(--pg-succes); }
+  &--neutre { background: #f3f4f6; color: var(--pg-texte-doux); }
+}

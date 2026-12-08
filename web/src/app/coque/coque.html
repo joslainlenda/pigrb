@@ -1,0 +1,57 @@
+<div class="coque">
+  <aside class="rail" aria-hidden="true">
+    <span class="rail__marque">MB</span>
+  </aside>
+
+  <div class="panneau">
+    <nav class="menu" aria-label="Navigation principale">
+      <p class="menu__espace">DEAMB</p>
+
+      <ul class="menu__liste">
+        @for (entree of principal; track entree.libelle) {
+          <li>
+            @if (entree.lien) {
+              <a class="menu__lien" [routerLink]="entree.lien" routerLinkActive="menu__lien--actif">{{ entree.libelle }}</a>
+            } @else {
+              <span class="menu__lien menu__lien--a-venir" title="Disponible dans une prochaine itération">{{ entree.libelle }}</span>
+            }
+          </li>
+        }
+      </ul>
+
+      <p class="menu__section">Administration</p>
+      <ul class="menu__liste">
+        @for (entree of administration; track entree.libelle) {
+          <li>
+            @if (entree.lien) {
+              <a class="menu__lien" [routerLink]="entree.lien" routerLinkActive="menu__lien--actif" ariaCurrentWhenActive="page">{{ entree.libelle }}</a>
+            } @else {
+              <span class="menu__lien menu__lien--a-venir" title="Disponible dans une prochaine itération">{{ entree.libelle }}</span>
+            }
+          </li>
+        }
+      </ul>
+
+      <p class="menu__section">Modules</p>
+      <ul class="menu__liste">
+        <li><span class="menu__lien menu__lien--a-venir">PIGRB · lot 2</span></li>
+      </ul>
+    </nav>
+
+    <div class="contenu">
+      <header class="barre">
+        <p class="barre__fil">Noyau commun</p>
+        <label class="barre__recherche">
+          <span class="visuellement-masque">Recherche globale</span>
+          <input type="search" placeholder="Rechercher…" />
+          <kbd>⌘K</kbd>
+        </label>
+        <span class="barre__avatar" title="Utilisateur connecté">JM</span>
+      </header>
+
+      <main class="page">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+</div>
