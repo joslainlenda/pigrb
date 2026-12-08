@@ -103,20 +103,83 @@
                   <div>
                     <h2>Rôles en cours</h2>
                     @for (a of compte.attributions_en_cours ?? []; track a.uuid) {
-                      <p class="detail__ligne">
-                        <strong>{{ a.role_libelle }}</strong> sur {{ a.perimetre?.code }}
-                        @if (a.inclut_sous_structures) {
-                          et ses sous-structures
-                        }
-                        <span class="doux"
-                          >· depuis le {{ a.date_debut }}
-                          @if (a.date_fin) {
-                            jusqu'au {{ a.date_fin }}
+                      <div class="detail__ligne">
+                        <p>
+                          <strong>{{ a.role_libelle }}</strong> sur {{ a.perimetre?.code }}
+                          @if (a.inclut_sous_structures) {
+                            et ses sous-structures
                           }
-                        </span>
-                      </p>
+                          <span class="doux"
+                            >· depuis le {{ a.date_debut }}
+                            @if (a.date_fin) {
+                              jusqu'au {{ a.date_fin }}
+                            }
+                          </span>
+                        </p>
+                        @if (peutGererRoles(compte)) {
+                          @if (finEnCours() === a.uuid) {
+                            <div class="champ">
+                              <label [for]="'motif-fin-' + a.uuid"
+                                >Motif de la fin (obligatoire)</label
+                              >
+                              <input
+                                [id]="'motif-fin-' + a.uuid"
+                                [ngModel]="motifFin()"
+                                (ngModelChange)="motifFin.set($event)"
+                                maxlength="500"
+                              />
+                            </div>
+                            @if (erreur(); as message) {
+                              <p class="message message--erreur" role="alert">{{ message }}</p>
+                            }
+                            <div class="boutons">
+                              <button
+                                type="button"
+                                class="bouton bouton--principal"
+                                [disabled]="envoi()"
+                                (click)="terminer(a)"
+                              >
+                                Mettre fin maintenant
+                              </button>
+                              <button
+                                type="button"
+                                class="bouton bouton--secondaire"
+                                (click)="preparerFin(null)"
+                              >
+                                Annuler
+                              </button>
+                            </div>
+                          } @else if (!finEnCours()) {
+                            <button
+                              type="button"
+                              class="lien"
+                              (click)="preparerFin(a.uuid ?? null)"
+                            >
+                              Mettre fin à ce rôle
+                            </button>
+                          }
+                        }
+                      </div>
                     } @empty {
                       <p class="detail__ligne doux">Aucun rôle en cours.</p>
+                    }
+
+                    @if (peutGererRoles(compte)) {
+                      @if (attributionOuverte()) {
+                        <pg-attribution-form
+                          [compteUuid]="compte.uuid!"
+                          (attribue)="roleAttribue($event)"
+                          (annuler)="attributionOuverte.set(false)"
+                        />
+                      } @else {
+                        <button
+                          type="button"
+                          class="bouton bouton--secondaire"
+                          (click)="attributionOuverte.set(true)"
+                        >
+                          Attribuer un rôle
+                        </button>
+                      }
                     }
                   </div>
 

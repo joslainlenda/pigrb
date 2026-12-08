@@ -136,6 +136,16 @@
   }
 }
 
+.lien {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pg-primaire);
+  font-size: 13px;
+  cursor: pointer;
+}
+
 .boutons {
   display: flex;
   flex-wrap: wrap;

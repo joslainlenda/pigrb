@@ -28,6 +28,11 @@ export class SessionService {
     return this.codes().has(permission);
   }
 
+  /** Structures (uuid) sur lesquelles le compte exerce la permission, sous-structures comprises. */
+  perimetres(permission: string): string[] {
+    return this.etat()?.permissions?.find((p) => p.code === permission)?.perimetres ?? [];
+  }
+
   /** GET /auth/moi, une seule fois : la session est ensuite tenue à jour localement. */
   verifier(): Observable<Session | null> {
     const connue = this.etat();

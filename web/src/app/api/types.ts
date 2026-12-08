@@ -12,6 +12,8 @@ export type AgentResume = Schemas['AgentResume'];
 export type Attribution = Schemas['Attribution'];
 export type Role = Schemas['Role'];
 export type MetaPagination = Schemas['MetaPagination'];
+export type Structure = Schemas['Structure'];
+export type AttributionSaisie = Schemas['AttributionSaisie'];
 
 /** Réponse des listes paginées du contrat. */
 export interface Page<T> {

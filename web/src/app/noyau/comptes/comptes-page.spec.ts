@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import type { Compte } from '../../api/types';
+import { veilleKinshasa } from '../../api/dates';
 import { SessionService } from '../../auth/session.service';
 import { ComptesPage } from './comptes-page';
 import { ComptesService } from './comptes.service';
@@ -39,7 +40,7 @@ const REVOQUE: Compte = {
 
 function rendre(options: { permissions?: string[]; agir?: () => Observable<unknown> } = {}) {
   const permissions = new Set(
-    options.permissions ?? ['noyau.compte.consulter', 'noyau.compte.gerer'],
+    options.permissions ?? ['noyau.compte.consulter', 'noyau.compte.gerer', 'noyau.role.attribuer'],
   );
   const service = {
     lister: vi.fn(() =>
@@ -47,6 +48,7 @@ function rendre(options: { permissions?: string[]; agir?: () => Observable<unkno
     ),
     roles: vi.fn(() => of([{ code: 'GEST_AGENTS', libelle: 'Gestionnaire des agents' }])),
     agir: vi.fn(options.agir ?? (() => of(AUTRE))),
+    terminer: vi.fn(() => of({})),
     creer: vi.fn(),
     agentsSansCompte: vi.fn(),
   };
@@ -120,9 +122,11 @@ describe('ComptesPage', () => {
 
     const detail = element.querySelector('tr.detail')!;
     expect(detail.textContent).toContain('Gestionnaire des agents sur DIV-RB');
-    expect(Array.from(detail.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual(
-      ['Désactiver', 'Envoyer un nouveau lien', 'Révoquer'],
-    );
+    expect(
+      Array.from(detail.querySelectorAll('.detail__actions button')).map((b) =>
+        b.textContent?.trim(),
+      ),
+    ).toEqual(['Désactiver', 'Envoyer un nouveau lien', 'Révoquer']);
   });
 
   it('ne propose aucune action sur son propre compte, ni sans noyau.compte.gerer', async () => {
@@ -195,5 +199,45 @@ describe('ComptesPage', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
       'Action impossible sur un compte au statut ACTIF.',
     );
+  });
+
+  it('met fin à un rôle à la veille, avec un motif', async () => {
+    const { fixture, element, service } = rendre();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    deplier(element, 1);
+    fixture.detectChanges();
+
+    bouton(element, 'Mettre fin à ce rôle').click();
+    fixture.detectChanges();
+    const motif = element.querySelector<HTMLInputElement>('#motif-fin-a1')!;
+    motif.value = 'Mutation';
+    motif.dispatchEvent(new Event('input'));
+    bouton(element, 'Mettre fin maintenant').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(service.terminer).toHaveBeenCalledWith('a1', veilleKinshasa(), 'Mutation');
+    expect(element.querySelector('[role="status"]')?.textContent).toContain(
+      'Fin du rôle Gestionnaire des agents',
+    );
+  });
+
+  it("propose d'attribuer un rôle seulement avec noyau.role.attribuer", async () => {
+    let rendu = rendre();
+    await rendu.fixture.whenStable();
+    rendu.fixture.detectChanges();
+    deplier(rendu.element, 1);
+    rendu.fixture.detectChanges();
+    expect(bouton(rendu.element, 'Attribuer un rôle')).toBeDefined();
+
+    TestBed.resetTestingModule();
+    rendu = rendre({ permissions: ['noyau.compte.consulter', 'noyau.compte.gerer'] });
+    await rendu.fixture.whenStable();
+    rendu.fixture.detectChanges();
+    deplier(rendu.element, 1);
+    rendu.fixture.detectChanges();
+    expect(bouton(rendu.element, 'Attribuer un rôle')).toBeUndefined();
+    expect(bouton(rendu.element, 'Mettre fin à ce rôle')).toBeUndefined();
   });
 });

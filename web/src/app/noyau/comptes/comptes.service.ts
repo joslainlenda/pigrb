@@ -1,7 +1,16 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import type { AgentResume, Compte, Page, Role, StatutCompte } from '../../api/types';
+import { Observable, map } from 'rxjs';
+import type {
+  AgentResume,
+  Attribution,
+  AttributionSaisie,
+  Compte,
+  Page,
+  Role,
+  StatutCompte,
+  Structure,
+} from '../../api/types';
 
 const API = '/api/v1/noyau';
 
@@ -60,4 +69,26 @@ export class ComptesService {
   roles(): Observable<Role[]> {
     return this.http.get<Role[]>(`${API}/roles`);
   }
+
+  /** POST /comptes/{uuid}/attributions (séparation des fonctions contrôlée par l'API). */
+  attribuer(compteUuid: string, saisie: AttributionSaisie): Observable<Attribution> {
+    return this.http.post<Attribution>(`${API}/comptes/${compteUuid}/attributions`, saisie);
+  }
+
+  /** PUT /attributions/{uuid}/fin : la date de fin est incluse. */
+  terminer(attributionUuid: string, dateFin: string, motif: string): Observable<Attribution> {
+    return this.http.put<Attribution>(`${API}/attributions/${attributionUuid}/fin`, {
+      date_fin: dateFin,
+      motif,
+    });
+  }
+
+  /** Arbre DEAMB → divisions → bureaux, mis à plat dans l'ordre d'affichage. */
+  structures(): Observable<Structure[]> {
+    return this.http.get<Structure>(`${API}/structures`).pipe(map((racine) => aplatir(racine)));
+  }
+}
+
+export function aplatir(structure: Structure): Structure[] {
+  return [structure, ...(structure.enfants ?? []).flatMap((enfant) => aplatir(enfant))];
 }

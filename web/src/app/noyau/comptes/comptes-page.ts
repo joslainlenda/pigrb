@@ -2,10 +2,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, map } from 'rxjs';
+import { veilleKinshasa } from '../../api/dates';
 import { probleme, statut } from '../../api/probleme';
-import type { Compte, StatutCompte } from '../../api/types';
+import type { Attribution, Compte, StatutCompte } from '../../api/types';
 import { SessionService } from '../../auth/session.service';
 import { ACTIONS_PAR_STATUT, ActionCompte, ComptesService } from './comptes.service';
+import { AttributionForm } from './attribution-form';
 import { CreationCompte } from './creation-compte';
 
 export const LIBELLES_STATUT: Record<StatutCompte, string> = {
@@ -46,7 +48,7 @@ const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
 /** Comptes utilisateurs du périmètre : liste, détail dépliable, actions motivées et création. */
 @Component({
   selector: 'pg-comptes-page',
-  imports: [ReactiveFormsModule, FormsModule, CreationCompte],
+  imports: [ReactiveFormsModule, FormsModule, CreationCompte, AttributionForm],
   templateUrl: './comptes-page.html',
   styleUrl: './comptes-page.scss',
 })
@@ -58,6 +60,7 @@ export class ComptesPage {
   protected readonly libellesAction = LIBELLES_ACTION;
   protected readonly statuts = Object.keys(LIBELLES_STATUT) as StatutCompte[];
   protected readonly peutGerer = computed(() => this.session.possede('noyau.compte.gerer'));
+  protected readonly peutAttribuer = computed(() => this.session.possede('noyau.role.attribuer'));
 
   // Filtres et page.
   protected readonly recherche = new FormControl('', { nonNullable: true });
@@ -97,6 +100,11 @@ export class ComptesPage {
   protected readonly annonce = signal<string | null>(null);
   protected readonly creationOuverte = signal(false);
 
+  // Rôles : formulaire d'attribution ouvert, fin d'attribution en cours de saisie.
+  protected readonly attributionOuverte = signal(false);
+  protected readonly finEnCours = signal<string | null>(null);
+  protected readonly motifFin = signal('');
+
   constructor() {
     // Toute nouvelle recherche repart de la première page.
     this.recherche.valueChanges.subscribe(() => this.page.set(1));
@@ -115,6 +123,58 @@ export class ComptesPage {
   protected basculer(compte: Compte): void {
     this.ouvert.set(this.ouvert() === compte.uuid ? null : (compte.uuid ?? null));
     this.preparer(null);
+    this.attributionOuverte.set(false);
+    this.preparerFin(null);
+  }
+
+  protected peutGererRoles(compte: Compte): boolean {
+    return this.peutAttribuer() && !this.estMoi(compte) && compte.statut !== 'REVOQUE';
+  }
+
+  protected roleAttribue(attribution: Attribution): void {
+    this.attributionOuverte.set(false);
+    this.annonce.set(
+      `Rôle ${attribution.role_libelle} attribué sur ${attribution.perimetre?.code}.`,
+    );
+    this.comptes.reload();
+  }
+
+  protected preparerFin(attributionUuid: string | null): void {
+    this.finEnCours.set(attributionUuid);
+    this.motifFin.set('');
+    this.erreur.set(null);
+  }
+
+  /** Fin immédiate : la date de fin étant incluse, c'est la veille (ou le début, s'il est plus tardif). */
+  protected terminer(attribution: Attribution): void {
+    const motif = this.motifFin().trim();
+    if (!attribution.uuid || motif.length < 3 || this.envoi()) {
+      this.erreur.set('Indiquez un motif (3 caractères au moins).');
+      return;
+    }
+    const veille = veilleKinshasa();
+    const dateFin =
+      attribution.date_debut && attribution.date_debut > veille ? attribution.date_debut : veille;
+
+    this.envoi.set(true);
+    this.service.terminer(attribution.uuid, dateFin, motif).subscribe({
+      next: () => {
+        this.envoi.set(false);
+        this.preparerFin(null);
+        this.annonce.set(`Fin du rôle ${attribution.role_libelle} enregistrée.`);
+        this.comptes.reload();
+      },
+      error: (e: unknown) => {
+        this.envoi.set(false);
+        this.erreur.set(
+          Object.values(probleme(e)?.erreurs ?? {})
+            .flat()
+            .join(' ') ||
+            probleme(e)?.detail ||
+            "La fin du rôle n'a pas pu être enregistrée.",
+        );
+      },
+    });
   }
 
   protected preparer(action: ActionCompte | null): void {
