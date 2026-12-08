@@ -111,6 +111,9 @@ Les 6 rôles de l'ancienne application (Super admin, Utilisateur, Agent de saisi
 
 ## État au 08/12/2026
 
-- Fait : socle du dépôt, Docker Compose, CI GitHub Actions, schémas, 6 référentiels avec leurs valeurs, `GET /api/v1/noyau/referentiels/{table}` + tests Pest, écran Angular des référentiels + tests Vitest.
-- Le code Laravel n'a encore jamais été exécuté (écrit sans accès à Packagist) : commencer par `composer install`, `php artisan migrate --seed` et `vendor/bin/pest`, et corriger ce qui échoue.
+- Fait : socle du dépôt, Docker Compose, CI GitHub Actions, schémas, 6 référentiels avec leurs valeurs, écran Angular des référentiels + tests Vitest.
+- API exécutée et testée (PHP 8.3 visé ; `composer.lock` résolu avec `config.platform.php = 8.3.0`).
+- Module « Utilisateurs et accès », partie API faite : 29 structures, fiche agent simplifiée (482 agents fictifs hors production), comptes, connexion Sanctum, activation 24 h, verrouillage, 8 rôles et 16 permissions avec périmètre, journal d'audit chaîné. Tests Pest dans `api/tests/Feature/Noyau/`.
+- Reste dans ce module : branchement Angular (connexion, activation, comptes, rôles), double authentification (`/auth/mfa`), création et modification des rôles et des structures.
+- Premier compte : `php artisan migrate --seed`, puis `php artisan noyau:compte-initial <matricule>`, qui affiche le lien d'activation.
 - Sécurité : l'ancienne application avait exposé une clé Google et des identifiants de base ; leur révocation est confirmée. Ne rien reprendre de l'ancien code ni de sa configuration.

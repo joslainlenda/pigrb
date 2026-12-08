@@ -17,3 +17,11 @@
 | 08/12/2026 | Style des écrans validé ; hébergement de test sur Laravel Cloud ; dépôt sur GitHub | DEAMB |
 | 08/12/2026 | La police Inter est servie avec l'application (aucun appel à Google Fonts) | Équipe projet |
 | 08/12/2026 | Contrat : `ValeurReferentiel.attributs` accepte les colonnes propres de chaque référentiel | Équipe projet |
+| 08/12/2026 | Répartition des 16 permissions entre les 8 rôles du noyau (`Acces/Catalogue.php`) : proposition à valider | Équipe projet, à valider DEAMB |
+| 08/12/2026 | Anti-escalade : un rôle donnant une permission d'administration (rôles, comptes, paramètres, structures, référentiels, audit) ne peut être attribué que par quelqu'un qui la détient | Équipe projet, à valider DEAMB |
+| 08/12/2026 | Un agent n'a qu'un compte non révoqué ; `motif_exception` est réservé (second compte refusé, 409) | Équipe projet, à valider DEAMB |
+| 08/12/2026 | Attributions : pas de date de début passée ; la date de fin est incluse (fin immédiate = veille) ; la révocation d'un compte clôt ses attributions | Équipe projet |
+| 08/12/2026 | Mot de passe : 12 caractères au moins, avec au moins une lettre et un chiffre | Équipe projet, à valider DEAMB |
+| 08/12/2026 | Identifiant d'un agent sans matricule : `NU-` suivi de son numéro interne sur 6 chiffres | Équipe projet |
+| 08/12/2026 | Premier administrateur créé par `php artisan noyau:compte-initial {matricule}`, refusé dès qu'un administrateur général existe | Équipe projet |
+| 08/12/2026 | Contrat 0.2.0 : codes d'erreur précisés (400, 404, 422, 429), réponses Compte et Attribution, `Agent.administratif` et `Agent.compte_utilisateur` détaillés | Équipe projet |

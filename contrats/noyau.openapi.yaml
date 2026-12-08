@@ -1,13 +1,15 @@
 openapi: 3.1.0
 info:
   title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
-  version: 0.1.0-conception
+  version: 0.2.0
   description: |
     Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
     d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
     rôles, permissions, notifications et audit.
 
-    Document de conception soumis à validation. Aucune implémentation n'existe encore.
+    Implémenté : authentification, structures (lecture), agents (consultation simplifiée), comptes,
+    attributions de rôles, rôles et permissions (lecture), référentiels (lecture), journal d'audit.
+    Le reste du document est la conception soumise à validation.
 
     Conventions :
     - JSON en snake_case, dates ISO 8601 (UTC pour les horodatages, AAAA-MM-JJ pour les dates).
@@ -20,6 +22,8 @@ info:
     - Authentification de l'application Angular : Laravel Sanctum en mode SPA
       (cookie de session + jeton XSRF). Les routes `/public` n'exigent pas d'authentification.
     - Chaque route protégée indique la permission requise dans `x-permission`.
+    - Avant la connexion, l'application appelle GET /sanctum/csrf-cookie (hors préfixe /api/v1/noyau)
+      pour obtenir le cookie XSRF-TOKEN.
   contact:
     name: DEAMB - Division Risques Budgétaires
 servers:
@@ -170,7 +174,7 @@ paths:
     post:
       tags: [Authentification]
       summary: Se connecter
-      description: Message d'erreur identique quel que soit le motif. Verrouillage progressif après 5 échecs.
+      description: Message d'erreur identique quel que soit le motif (identifiant inconnu, mot de passe faux, compte non actif). Verrouillage de 15 minutes après 5 échecs consécutifs. Limité à 20 essais par minute et par adresse IP.
       security: []
       requestBody:
         required: true
@@ -189,8 +193,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
+        '400': { description: "Requête hors de l'application (origine non déclarée dans SANCTUM_STATEFUL_DOMAINS)" }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
-        '423': { description: Compte temporairement verrouillé }
+        '422': { $ref: '#/components/responses/Validation' }
+        '423': { description: 'Compte temporairement verrouillé (15 minutes après 5 échecs consécutifs)' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
 
   /auth/deconnexion:
     post:
@@ -215,7 +222,7 @@ paths:
     post:
       tags: [Authentification]
       summary: Activer un compte ou réinitialiser son mot de passe avec un jeton
-      description: Le jeton d'activation est valable 24 heures et ne sert qu'une fois.
+      description: Le jeton d'activation est valable 24 heures et ne sert qu'une fois. Mot de passe d'au moins 12 caractères, avec au moins une lettre et un chiffre.
       security: []
       requestBody:
         required: true
@@ -231,6 +238,7 @@ paths:
         '204': { description: 'Mot de passe défini, compte actif' }
         '410': { description: Jeton expiré ou déjà utilisé }
         '422': { $ref: '#/components/responses/Validation' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
 
   /auth/mot-de-passe:
     put:
@@ -753,14 +761,16 @@ paths:
                   items: { $ref: '#/components/schemas/AttributionSaisie' }
                 motif_exception:
                   type: string
-                  description: Obligatoire seulement si l'agent a déjà un compte actif
+                  description: Réservé. Un agent n'a qu'un compte non révoqué ; un second compte est refusé (409).
       responses:
         '201':
           description: Compte créé au statut EN_ATTENTE_ACTIVATION
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Compte' }
-        '409': { description: "L'agent a déjà un compte actif, ou n'est pas ACTIF" }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: "L'agent a déjà un compte non révoqué, ou n'est pas ACTIF" }
+        '422': { description: "Données invalides, agent sans adresse électronique, ou attribution refusée (voir POST /comptes/{uuid}/attributions)", content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } } }
 
   /comptes/{uuid}:
     parameters: [ { $ref: '#/components/parameters/Uuid' } ]
@@ -780,7 +790,12 @@ paths:
     post:
       tags: [Comptes]
       summary: Activer, désactiver, réinitialiser ou révoquer
-      description: reinitialiser envoie un nouveau lien ; desactiver et revoquer ferment les sessions ouvertes. Interdit sur son propre compte.
+      description: |
+        activer : DESACTIVE → ACTIF (ou EN_ATTENTE_ACTIVATION si aucun mot de passe n'a été défini).
+        desactiver : ACTIF ou EN_ATTENTE_ACTIVATION → DESACTIVE.
+        reinitialiser : envoie un nouveau lien de 24 heures, invalide les précédents et lève le verrouillage ; statut inchangé.
+        revoquer : tout statut → REVOQUE (définitif) ; les attributions en cours prennent fin la veille.
+        desactiver et revoquer ferment les sessions ouvertes et invalident les liens. Interdit sur son propre compte.
       x-permission: noyau.compte.gerer
       requestBody:
         required: true
@@ -793,9 +808,15 @@ paths:
                 action: { type: string, enum: [activer, desactiver, reinitialiser, revoquer] }
                 motif: { type: string }
       responses:
-        '200': { description: Action effectuée }
+        '200':
+          description: Action effectuée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Compte' }
         '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
         '409': { description: Action impossible depuis le statut actuel }
+        '422': { $ref: '#/components/responses/Validation' }
 
   /comptes/{uuid}/attributions:
     parameters: [ { $ref: '#/components/parameters/Uuid' } ]
@@ -812,7 +833,15 @@ paths:
     post:
       tags: [Comptes]
       summary: Attribuer un rôle sur un périmètre
-      description: Interdit sur son propre compte.
+      description: |
+        Séparation des fonctions :
+        - interdit sur son propre compte (403) ;
+        - le périmètre doit être couvert par celui de l'auteur pour noyau.role.attribuer (403) ;
+        - un rôle donnant une permission d'administration (role.attribuer, role.definir, compte.gerer,
+          parametre.gerer, structure.gerer, referentiel.gerer, audit.consulter) que l'auteur ne détient pas est refusé (403) ;
+        - le rôle AUDITEUR ne se cumule pas avec un autre rôle sur des périodes qui se chevauchent (422) ;
+        - pas deux fois le même rôle sur le même périmètre pour des périodes qui se chevauchent (422) ;
+        - date_debut ne peut pas être passée (heure de Kinshasa) (422).
       x-permission: noyau.role.attribuer
       requestBody:
         required: true
@@ -820,14 +849,21 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/AttributionSaisie' }
       responses:
-        '201': { description: Rôle attribué }
+        '201':
+          description: Rôle attribué
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attribution' }
         '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '422': { $ref: '#/components/responses/Validation' }
 
   /attributions/{uuid}/fin:
     parameters: [ { $ref: '#/components/parameters/Uuid' } ]
     put:
       tags: [Comptes]
       summary: Mettre fin à une attribution de rôle
+      description: La date de fin est incluse ; pour une fin immédiate, indiquer la veille. Pas avant la veille ni avant date_debut. Interdit sur ses propres attributions.
       x-permission: noyau.role.attribuer
       requestBody:
         required: true
@@ -840,7 +876,14 @@ paths:
                 date_fin: { type: string, format: date }
                 motif: { type: string }
       responses:
-        '200': { description: Attribution close }
+        '200':
+          description: Attribution close
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attribution' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '422': { $ref: '#/components/responses/Validation' }
 
   /comptes/{uuid}/connexions:
     parameters: [ { $ref: '#/components/parameters/Uuid' } ]
@@ -1403,7 +1446,11 @@ components:
         matricule: { $ref: '#/components/schemas/Matricule' }
         nom_complet: { type: string }
         grade: { type: string }
-        bureau: { $ref: '#/components/schemas/StructureResume' }
+        bureau:
+          description: Structure de l'affectation en cours (bureau, division ou DEAMB)
+          oneOf:
+            - $ref: '#/components/schemas/StructureResume'
+            - type: 'null'
         statut: { $ref: '#/components/schemas/StatutAgent' }
         a_un_compte: { type: boolean }
 
@@ -1422,7 +1469,13 @@ components:
         - type: object
           properties:
             identite: { $ref: '#/components/schemas/DemandeSaisie/properties/identite' }
-            administratif: { type: object }
+            administratif:
+              type: object
+              description: Fiche simplifiée ; les autres champs administratifs viendront avec la gestion complète des agents.
+              properties:
+                matricule: { $ref: '#/components/schemas/Matricule' }
+                matricule_statut: { type: string, enum: [ATTRIBUE, NON_ATTRIBUE] }
+                grade_actuel_code: { type: [string, 'null'] }
             formation: { $ref: '#/components/schemas/DemandeSaisie/properties/formation' }
             affectation_en_cours: { $ref: '#/components/schemas/Affectation' }
             photo_uuid: { type: [string, 'null'], format: uuid }
@@ -1430,7 +1483,13 @@ components:
             famille: { $ref: '#/components/schemas/Famille' }
             remuneration: { type: array, items: { $ref: '#/components/schemas/ElementRemuneration' } }
             comptes_bancaires: { type: array, items: { $ref: '#/components/schemas/CompteBancaire' } }
-            compte_utilisateur: { $ref: '#/components/schemas/Compte' }
+            compte_utilisateur:
+              type: [object, 'null']
+              description: Compte non révoqué de l'agent (résumé, pour éviter la récursion Compte → Agent)
+              properties:
+                uuid: { type: string, format: uuid }
+                identifiant: { type: string }
+                statut: { $ref: '#/components/schemas/StatutCompte' }
 
     Affectation:
       type: object
@@ -1522,7 +1581,7 @@ components:
         inclut_sous_structures: { type: boolean }
         date_debut: { type: string, format: date }
         date_fin: { type: [string, 'null'], format: date }
-        attribue_par: { type: string }
+        attribue_par: { type: string, description: "Nom de l'auteur, ou « Système » pour le compte initial" }
         motif: { type: [string, 'null'] }
 
     AttributionSaisie:
