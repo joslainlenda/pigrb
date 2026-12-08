@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
+import { exigePermission } from './auth/permission.guard';
 
 export const routes: Routes = [
   // Écrans publics, sans le cadre de l'application.
@@ -29,6 +30,12 @@ export const routes: Routes = [
         path: 'referentiels/:table',
         title: 'Référentiels · PIGRB',
         loadComponent: () => import('./noyau/referentiels/referentiels-page').then((m) => m.ReferentielsPage),
+      },
+      {
+        path: 'comptes',
+        title: 'Comptes utilisateurs · PIGRB',
+        canActivate: [exigePermission('noyau.compte.consulter')],
+        loadComponent: () => import('./noyau/comptes/comptes-page').then((m) => m.ComptesPage),
       },
     ],
   },

@@ -5,7 +5,8 @@ import { SessionService } from '../auth/session.service';
 interface EntreeMenu {
   libelle: string;
   lien: string | null;
-  compteur?: number;
+  /** Permission requise pour voir l'entrée (x-permission du contrat). */
+  permission?: string;
 }
 
 /** Cadre commun des écrans authentifiés (maquette validée le 08/12/2026). */
@@ -37,17 +38,25 @@ export class Coque {
     this.session.deconnecter().subscribe(() => void this.router.navigateByUrl('/connexion'));
   }
 
-  protected readonly principal: EntreeMenu[] = [
+  private readonly menuPrincipal: EntreeMenu[] = [
     { libelle: 'Tableau de bord', lien: null },
-    { libelle: "Demandes d'enregistrement", lien: null },
-    { libelle: 'Agents', lien: null },
-    { libelle: 'Comptes utilisateurs', lien: null },
+    { libelle: "Demandes d'enregistrement", lien: null, permission: 'noyau.demande.consulter' },
+    { libelle: 'Agents', lien: null, permission: 'noyau.agent.consulter' },
+    { libelle: 'Comptes utilisateurs', lien: '/comptes', permission: 'noyau.compte.consulter' },
   ];
 
-  protected readonly administration: EntreeMenu[] = [
+  private readonly menuAdministration: EntreeMenu[] = [
     { libelle: 'Structures', lien: null },
     { libelle: 'Référentiels', lien: '/referentiels' },
-    { libelle: "Journal d'audit", lien: null },
-    { libelle: 'Paramètres', lien: null },
+    { libelle: "Journal d'audit", lien: null, permission: 'noyau.audit.consulter' },
+    { libelle: 'Paramètres', lien: null, permission: 'noyau.parametre.gerer' },
   ];
+
+  /** Seules les entrées autorisées par les permissions de la session sont affichées. */
+  protected readonly principal = computed(() => this.visibles(this.menuPrincipal));
+  protected readonly administration = computed(() => this.visibles(this.menuAdministration));
+
+  private visibles(entrees: EntreeMenu[]): EntreeMenu[] {
+    return entrees.filter((e) => !e.permission || this.session.possede(e.permission));
+  }
 }

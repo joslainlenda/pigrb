@@ -1,0 +1,209 @@
+<div class="entete">
+  <div>
+    <h1>Comptes utilisateurs</h1>
+    <p>
+      Comptes des agents de votre périmètre. Toute action est motivée et inscrite au journal
+      d'audit.
+    </p>
+  </div>
+  @if (peutGerer() && !creationOuverte()) {
+    <button type="button" class="bouton bouton--principal" (click)="creationOuverte.set(true)">
+      Créer un compte
+    </button>
+  }
+</div>
+
+@if (creationOuverte()) {
+  <pg-creation-compte (cree)="compteCree($event)" (fermer)="creationOuverte.set(false)" />
+}
+
+@if (annonce(); as message) {
+  <p class="message message--succes annonce" role="status">{{ message }}</p>
+}
+
+<div class="filtres">
+  <label class="filtres__recherche">
+    <span class="visuellement-masque">Rechercher un compte</span>
+    <input type="search" [formControl]="recherche" placeholder="Nom ou identifiant" />
+  </label>
+  <label>
+    <span class="visuellement-masque">Statut</span>
+    <select [ngModel]="statutFiltre()" (ngModelChange)="filtrerStatut($event)">
+      <option value="">Tous les statuts</option>
+      @for (s of statuts; track s) {
+        <option [value]="s">{{ libellesStatut[s] }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    <span class="visuellement-masque">Rôle</span>
+    <select [ngModel]="roleFiltre()" (ngModelChange)="filtrerRole($event)">
+      <option value="">Tous les rôles</option>
+      @for (r of roles.value() ?? []; track r.code) {
+        <option [value]="r.code">{{ r.libelle }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+<section class="liste" aria-label="Comptes">
+  @if (comptes.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les comptes n'ont pas pu être chargés. Réessayez dans un instant.
+    </p>
+  } @else if (comptes.isLoading() && !comptes.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Identifiant</th>
+          <th scope="col">Agent</th>
+          <th scope="col">Structure</th>
+          <th scope="col">Rôles en cours</th>
+          <th scope="col">Dernière connexion</th>
+          <th scope="col">Statut</th>
+          <th scope="col"><span class="visuellement-masque">Détail</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (compte of comptes.value()?.donnees ?? []; track compte.uuid) {
+          <tr [class.ouverte]="ouvert() === compte.uuid">
+            <td class="code">{{ compte.identifiant }}</td>
+            <td>
+              {{ compte.agent?.nom_complet }}
+              @if (estMoi(compte)) {
+                <span class="doux">(vous)</span>
+              }
+            </td>
+            <td class="doux">{{ compte.agent?.bureau?.code ?? '—' }}</td>
+            <td class="doux">{{ rolesEnCours(compte) }}</td>
+            <td class="doux">{{ date(compte.derniere_connexion_le) }}</td>
+            <td>
+              <span class="statut" [attr.data-statut]="compte.statut"
+                ><span class="statut__point"></span>{{ libellesStatut[compte.statut!] }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              <button
+                type="button"
+                class="ouvrir__bouton"
+                (click)="basculer(compte)"
+                [attr.aria-expanded]="ouvert() === compte.uuid"
+                [attr.aria-controls]="'detail-' + compte.uuid"
+              >
+                {{ ouvert() === compte.uuid ? 'Fermer' : 'Détail' }}
+              </button>
+            </td>
+          </tr>
+          @if (ouvert() === compte.uuid) {
+            <tr class="ouverte detail" [id]="'detail-' + compte.uuid">
+              <td colspan="7">
+                <div class="detail__corps">
+                  <div>
+                    <h2>Rôles en cours</h2>
+                    @for (a of compte.attributions_en_cours ?? []; track a.uuid) {
+                      <p class="detail__ligne">
+                        <strong>{{ a.role_libelle }}</strong> sur {{ a.perimetre?.code }}
+                        @if (a.inclut_sous_structures) {
+                          et ses sous-structures
+                        }
+                        <span class="doux"
+                          >· depuis le {{ a.date_debut }}
+                          @if (a.date_fin) {
+                            jusqu'au {{ a.date_fin }}
+                          }
+                        </span>
+                      </p>
+                    } @empty {
+                      <p class="detail__ligne doux">Aucun rôle en cours.</p>
+                    }
+                  </div>
+
+                  @if (actions(compte).length) {
+                    <div class="detail__actions">
+                      <h2>Actions</h2>
+                      @if (actionEnCours(); as action) {
+                        <div class="champ">
+                          <label [for]="'motif-' + compte.uuid">Motif (obligatoire)</label>
+                          <input
+                            [id]="'motif-' + compte.uuid"
+                            [ngModel]="motif()"
+                            (ngModelChange)="motif.set($event)"
+                            maxlength="500"
+                          />
+                        </div>
+                        @if (erreur(); as message) {
+                          <p class="message message--erreur" role="alert">{{ message }}</p>
+                        }
+                        <div class="boutons">
+                          <button
+                            type="button"
+                            class="bouton"
+                            [class.bouton--danger]="action === 'revoquer'"
+                            [class.bouton--principal]="action !== 'revoquer'"
+                            [disabled]="envoi()"
+                            (click)="confirmer(compte)"
+                          >
+                            {{ libellesAction[action].confirmation }}
+                          </button>
+                          <button
+                            type="button"
+                            class="bouton bouton--secondaire"
+                            (click)="preparer(null)"
+                          >
+                            Annuler
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="boutons">
+                          @for (action of actions(compte); track action) {
+                            <button
+                              type="button"
+                              class="bouton bouton--secondaire"
+                              (click)="preparer(action)"
+                            >
+                              {{ libellesAction[action].bouton }}
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  } @else if (estMoi(compte)) {
+                    <p class="doux">Aucune action n'est possible sur votre propre compte.</p>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="7" class="doux">Aucun compte ne correspond.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <nav class="pagination" aria-label="Pagination">
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() <= 1"
+        (click)="page.set(page() - 1)"
+      >
+        Précédent
+      </button>
+      <span
+        >Page {{ page() }} sur {{ pages() }} · {{ comptes.value()?.meta?.total ?? 0 }} comptes</span
+      >
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() >= pages()"
+        (click)="page.set(page() + 1)"
+      >
+        Suivant
+      </button>
+    </nav>
+  }
+</section>

@@ -1,0 +1,181 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { debounceTime, map } from 'rxjs';
+import { probleme, statut } from '../../api/probleme';
+import type { Compte, StatutCompte } from '../../api/types';
+import { SessionService } from '../../auth/session.service';
+import { ACTIONS_PAR_STATUT, ActionCompte, ComptesService } from './comptes.service';
+import { CreationCompte } from './creation-compte';
+
+export const LIBELLES_STATUT: Record<StatutCompte, string> = {
+  ACTIF: 'Actif',
+  EN_ATTENTE_ACTIVATION: "En attente d'activation",
+  DESACTIVE: 'Désactivé',
+  REVOQUE: 'Révoqué',
+};
+
+export const LIBELLES_ACTION: Record<
+  ActionCompte,
+  { bouton: string; confirmation: string; succes: string }
+> = {
+  activer: { bouton: 'Réactiver', confirmation: 'Réactiver le compte', succes: 'Compte réactivé.' },
+  desactiver: {
+    bouton: 'Désactiver',
+    confirmation: 'Désactiver le compte',
+    succes: 'Compte désactivé ; ses sessions sont fermées.',
+  },
+  reinitialiser: {
+    bouton: 'Envoyer un nouveau lien',
+    confirmation: 'Envoyer le lien',
+    succes: 'Nouveau lien envoyé (valable 24 heures) ; le compte est déverrouillé.',
+  },
+  revoquer: {
+    bouton: 'Révoquer',
+    confirmation: 'Révoquer définitivement',
+    succes: 'Compte révoqué ; ses rôles ont pris fin.',
+  },
+};
+
+const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'Africa/Kinshasa',
+});
+
+/** Comptes utilisateurs du périmètre : liste, détail dépliable, actions motivées et création. */
+@Component({
+  selector: 'pg-comptes-page',
+  imports: [ReactiveFormsModule, FormsModule, CreationCompte],
+  templateUrl: './comptes-page.html',
+  styleUrl: './comptes-page.scss',
+})
+export class ComptesPage {
+  private readonly service = inject(ComptesService);
+  private readonly session = inject(SessionService);
+
+  protected readonly libellesStatut = LIBELLES_STATUT;
+  protected readonly libellesAction = LIBELLES_ACTION;
+  protected readonly statuts = Object.keys(LIBELLES_STATUT) as StatutCompte[];
+  protected readonly peutGerer = computed(() => this.session.possede('noyau.compte.gerer'));
+
+  // Filtres et page.
+  protected readonly recherche = new FormControl('', { nonNullable: true });
+  private readonly q = toSignal(
+    this.recherche.valueChanges.pipe(
+      debounceTime(300),
+      map((v) => v.trim()),
+    ),
+    { initialValue: '' },
+  );
+  protected readonly statutFiltre = signal<StatutCompte | ''>('');
+  protected readonly roleFiltre = signal('');
+  protected readonly page = signal(1);
+
+  protected readonly comptes = rxResource({
+    params: () => ({
+      q: this.q(),
+      statut: this.statutFiltre(),
+      role: this.roleFiltre(),
+      page: this.page(),
+    }),
+    stream: ({ params }) => this.service.lister(params),
+  });
+  protected readonly roles = rxResource({ stream: () => this.service.roles() });
+
+  protected readonly pages = computed(() => {
+    const meta = this.comptes.value()?.meta;
+    return meta?.total && meta.par_page ? Math.max(1, Math.ceil(meta.total / meta.par_page)) : 1;
+  });
+
+  // Ligne dépliée et action en cours de saisie.
+  protected readonly ouvert = signal<string | null>(null);
+  protected readonly actionEnCours = signal<ActionCompte | null>(null);
+  protected readonly motif = signal('');
+  protected readonly envoi = signal(false);
+  protected readonly erreur = signal<string | null>(null);
+  protected readonly annonce = signal<string | null>(null);
+  protected readonly creationOuverte = signal(false);
+
+  constructor() {
+    // Toute nouvelle recherche repart de la première page.
+    this.recherche.valueChanges.subscribe(() => this.page.set(1));
+  }
+
+  protected filtrerStatut(valeur: string): void {
+    this.statutFiltre.set(valeur as StatutCompte | '');
+    this.page.set(1);
+  }
+
+  protected filtrerRole(valeur: string): void {
+    this.roleFiltre.set(valeur);
+    this.page.set(1);
+  }
+
+  protected basculer(compte: Compte): void {
+    this.ouvert.set(this.ouvert() === compte.uuid ? null : (compte.uuid ?? null));
+    this.preparer(null);
+  }
+
+  protected preparer(action: ActionCompte | null): void {
+    this.actionEnCours.set(action);
+    this.motif.set('');
+    this.erreur.set(null);
+  }
+
+  protected actions(compte: Compte): ActionCompte[] {
+    if (!this.peutGerer() || !compte.statut || compte.uuid === this.session.compte()?.uuid) {
+      return [];
+    }
+    return ACTIONS_PAR_STATUT[compte.statut];
+  }
+
+  protected estMoi(compte: Compte): boolean {
+    return compte.uuid === this.session.compte()?.uuid;
+  }
+
+  protected confirmer(compte: Compte): void {
+    const action = this.actionEnCours();
+    const motif = this.motif().trim();
+    if (!action || !compte.uuid || motif.length < 3 || this.envoi()) {
+      this.erreur.set('Indiquez un motif (3 caractères au moins).');
+      return;
+    }
+
+    this.envoi.set(true);
+    this.service.agir(compte.uuid, action, motif).subscribe({
+      next: () => {
+        this.envoi.set(false);
+        this.preparer(null);
+        this.annonce.set(LIBELLES_ACTION[action].succes);
+        this.comptes.reload();
+      },
+      error: (e: unknown) => {
+        this.envoi.set(false);
+        this.erreur.set(
+          statut(e) === 409
+            ? (probleme(e)?.detail ?? 'Action impossible depuis le statut actuel.')
+            : statut(e) === 403
+              ? (probleme(e)?.detail ?? "Vous n'avez pas le droit de faire cette action.")
+              : "L'action n'a pas abouti. Réessayez dans un instant.",
+        );
+      },
+    });
+  }
+
+  protected compteCree(compte: Compte): void {
+    this.creationOuverte.set(false);
+    this.annonce.set(
+      `Compte ${compte.identifiant} créé : le lien d'activation a été envoyé à l'agent.`,
+    );
+    this.comptes.reload();
+  }
+
+  protected rolesEnCours(compte: Compte): string {
+    return (compte.attributions_en_cours ?? []).map((a) => a.role).join(', ') || '—';
+  }
+
+  protected date(valeur: string | null | undefined): string {
+    return valeur ? HEURE_KINSHASA.format(new Date(valeur)) : 'Jamais';
+  }
+}

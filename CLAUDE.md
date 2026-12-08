@@ -114,7 +114,7 @@ Les 6 rôles de l'ancienne application (Super admin, Utilisateur, Agent de saisi
 - Fait : socle du dépôt, Docker Compose, CI GitHub Actions, schémas, 6 référentiels avec leurs valeurs, écran Angular des référentiels + tests Vitest.
 - API exécutée et testée (PHP 8.3 visé ; `composer.lock` résolu avec `config.platform.php = 8.3.0`).
 - Module « Utilisateurs et accès », partie API faite : 29 structures, fiche agent simplifiée (482 agents fictifs hors production), comptes, connexion Sanctum, activation 24 h, verrouillage, 8 rôles et 16 permissions avec périmètre, journal d'audit chaîné. Tests Pest dans `api/tests/Feature/Noyau/`.
-- Angular : connexion, activation, garde de route, intercepteur (401 → connexion) et déconnexion faits (`web/src/app/auth/`, `web/src/app/public/`).
-- Reste dans ce module : écrans des comptes, des rôles et du journal d'audit, menus selon les permissions, double authentification (`/auth/mfa`), création et modification des rôles et des structures.
+- Angular : connexion, activation, garde de route, intercepteur (401 → connexion), déconnexion, menus selon les permissions et écran des comptes (liste, actions motivées, création) faits.
+- Reste dans ce module : attribution et fin des rôles depuis l'écran des comptes, écrans des rôles et du journal d'audit, double authentification (`/auth/mfa`), création et modification des rôles et des structures.
 - Premier compte : `php artisan migrate --seed`, puis `php artisan noyau:compte-initial <matricule>`, qui affiche le lien d'activation.
 - Sécurité : l'ancienne application avait exposé une clé Google et des identifiants de base ; leur révocation est confirmée. Ne rien reprendre de l'ancien code ni de sa configuration.

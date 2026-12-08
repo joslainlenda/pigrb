@@ -1,0 +1,193 @@
+.entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  p {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--pg-texte-doux);
+  }
+}
+
+.annonce {
+  margin-top: 16px;
+}
+
+.filtres {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  input,
+  select {
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: var(--pg-rayon);
+    background: var(--pg-surface);
+  }
+
+  &__recherche {
+    flex: 1 1 260px;
+    input {
+      width: 100%;
+    }
+  }
+}
+
+/* Liste « liste d'employés » : lignes de 52 px, séparateurs très clairs, lignes dépliées en jaune pâle. */
+.liste {
+  margin-top: 12px;
+  background: var(--pg-surface);
+  border-radius: 4px;
+  box-shadow:
+    0 1px 3px rgb(17 24 39 / 6%),
+    0 0 0 1px rgb(17 24 39 / 3%);
+  overflow-x: auto;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th {
+    height: 46px;
+    padding: 0 16px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--pg-texte-pale);
+    white-space: nowrap;
+  }
+  td {
+    height: 52px;
+    padding: 0 16px;
+    border-top: 1px solid var(--pg-ligne);
+  }
+  tr.ouverte td {
+    background: #fdf6e3;
+  }
+  tr.detail td {
+    border-top: 0;
+    padding-bottom: 16px;
+  }
+
+  .code {
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .doux {
+    color: var(--pg-texte-doux);
+  }
+
+  &__etat {
+    padding: 24px 16px;
+    margin: 0;
+    color: var(--pg-texte-doux);
+  }
+  &__etat--erreur {
+    color: var(--pg-danger);
+  }
+}
+
+.ouvrir {
+  text-align: right;
+
+  &__bouton {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--pg-primaire);
+    cursor: pointer;
+  }
+}
+
+.detail {
+  &__corps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    padding-top: 4px;
+  }
+  &__corps > div {
+    flex: 1 1 280px;
+  }
+  &__ligne {
+    margin: 0 0 6px;
+  }
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pg-texte-doux);
+  }
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bouton--danger {
+  background: var(--pg-danger);
+  color: #fff;
+}
+
+.statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 500;
+  color: var(--pg-texte-doux);
+  white-space: nowrap;
+
+  &__point {
+    width: 11px;
+    height: 11px;
+    border-radius: 999px;
+    background: var(--pg-texte-pale);
+  }
+  &[data-statut='ACTIF'] {
+    color: var(--pg-succes);
+    .statut__point {
+      background: var(--pg-succes);
+    }
+  }
+  &[data-statut='EN_ATTENTE_ACTIVATION'] {
+    color: var(--pg-alerte);
+    .statut__point {
+      background: var(--pg-alerte);
+    }
+  }
+  &[data-statut='REVOQUE'] {
+    color: var(--pg-danger);
+    .statut__point {
+      background: var(--pg-danger);
+    }
+  }
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--pg-ligne);
+  font-size: 13px;
+  color: var(--pg-texte-pale);
+}

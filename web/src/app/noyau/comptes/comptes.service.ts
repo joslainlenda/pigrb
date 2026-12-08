@@ -1,0 +1,63 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import type { AgentResume, Compte, Page, Role, StatutCompte } from '../../api/types';
+
+const API = '/api/v1/noyau';
+
+export type ActionCompte = 'activer' | 'desactiver' | 'reinitialiser' | 'revoquer';
+
+export interface FiltresComptes {
+  q: string;
+  statut: StatutCompte | '';
+  role: string;
+  page: number;
+}
+
+/** Actions permises par l'API depuis chaque statut (POST /comptes/{uuid}/actions). */
+export const ACTIONS_PAR_STATUT: Record<StatutCompte, ActionCompte[]> = {
+  ACTIF: ['desactiver', 'reinitialiser', 'revoquer'],
+  EN_ATTENTE_ACTIVATION: ['desactiver', 'reinitialiser', 'revoquer'],
+  DESACTIVE: ['activer', 'revoquer'],
+  REVOQUE: [],
+};
+
+@Injectable({ providedIn: 'root' })
+export class ComptesService {
+  private readonly http = inject(HttpClient);
+
+  /** GET /comptes (limité au périmètre du demandeur). */
+  lister(filtres: FiltresComptes, parPage = 25): Observable<Page<Compte>> {
+    let params = new HttpParams().set('page', filtres.page).set('par_page', parPage);
+    for (const cle of ['q', 'statut', 'role'] as const) {
+      if (filtres[cle]) {
+        params = params.set(cle, filtres[cle]);
+      }
+    }
+    return this.http.get<Page<Compte>>(`${API}/comptes`, { params });
+  }
+
+  /** POST /comptes/{uuid}/actions : motif obligatoire, jamais sur son propre compte. */
+  agir(uuid: string, action: ActionCompte, motif: string): Observable<Compte> {
+    return this.http.post<Compte>(`${API}/comptes/${uuid}/actions`, { action, motif });
+  }
+
+  /** POST /comptes : crée le compte et envoie le lien d'activation (24 heures). */
+  creer(agentUuid: string): Observable<Compte> {
+    return this.http.post<Compte>(`${API}/comptes`, { agent_uuid: agentUuid });
+  }
+
+  /** Agents actifs encore sans compte, pour la création (GET /agents). */
+  agentsSansCompte(q: string): Observable<Page<AgentResume>> {
+    const params = new HttpParams()
+      .set('q', q)
+      .set('statut', 'ACTIF')
+      .set('avec_compte', 'false')
+      .set('par_page', 8);
+    return this.http.get<Page<AgentResume>>(`${API}/agents`, { params });
+  }
+
+  roles(): Observable<Role[]> {
+    return this.http.get<Role[]>(`${API}/roles`);
+  }
+}

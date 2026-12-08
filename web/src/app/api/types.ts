@@ -1,7 +1,20 @@
 // Types tirés du contrat OpenAPI (fichier noyau.ts généré par « npm run contrat:types », à ne pas modifier à la main).
 import type { components } from './noyau';
 
-export type ValeurReferentiel = components['schemas']['ValeurReferentiel'];
-export type Probleme = components['schemas']['Probleme'];
-export type Session = components['schemas']['Session'];
-export type Compte = components['schemas']['Compte'];
+type Schemas = components['schemas'];
+
+export type ValeurReferentiel = Schemas['ValeurReferentiel'];
+export type Probleme = Schemas['Probleme'];
+export type Session = Schemas['Session'];
+export type Compte = Schemas['Compte'];
+export type StatutCompte = Schemas['StatutCompte'];
+export type AgentResume = Schemas['AgentResume'];
+export type Attribution = Schemas['Attribution'];
+export type Role = Schemas['Role'];
+export type MetaPagination = Schemas['MetaPagination'];
+
+/** Réponse des listes paginées du contrat. */
+export interface Page<T> {
+  donnees: T[];
+  meta: MetaPagination;
+}

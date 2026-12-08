@@ -8,10 +8,10 @@
       <p class="menu__espace">DEAMB</p>
 
       <ul class="menu__liste">
-        @for (entree of principal; track entree.libelle) {
+        @for (entree of principal(); track entree.libelle) {
           <li>
             @if (entree.lien) {
-              <a class="menu__lien" [routerLink]="entree.lien" routerLinkActive="menu__lien--actif">{{ entree.libelle }}</a>
+              <a class="menu__lien" [routerLink]="entree.lien" routerLinkActive="menu__lien--actif" ariaCurrentWhenActive="page">{{ entree.libelle }}</a>
             } @else {
               <span class="menu__lien menu__lien--a-venir" title="Disponible dans une prochaine itération">{{ entree.libelle }}</span>
             }
@@ -21,7 +21,7 @@
 
       <p class="menu__section">Administration</p>
       <ul class="menu__liste">
-        @for (entree of administration; track entree.libelle) {
+        @for (entree of administration(); track entree.libelle) {
           <li>
             @if (entree.lien) {
               <a class="menu__lien" [routerLink]="entree.lien" routerLinkActive="menu__lien--actif" ariaCurrentWhenActive="page">{{ entree.libelle }}</a>
