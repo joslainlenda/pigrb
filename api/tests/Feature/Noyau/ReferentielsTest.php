@@ -4,7 +4,13 @@ use App\Modules\Noyau\Database\Seeders\ReferentielsSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(fn () => $this->seed(ReferentielsSeeder::class));
+beforeEach(fn () => $this->actingAs(creerCompte()));
+
+it('exige une session', function () {
+    auth()->guard('web')->logout();
+
+    $this->getJson('/api/v1/noyau/referentiels/grade')->assertUnauthorized();
+});
 
 it('renvoie les 10 grades dans l\'ordre, avec le marqueur de responsable', function () {
     $reponse = $this->getJson('/api/v1/noyau/referentiels/grade')->assertOk();

@@ -20,6 +20,10 @@ final class Probleme
     /** Titres en français des erreurs HTTP courantes (le message technique n'est jamais exposé). */
     private const TITRES = [
         400 => 'Requête invalide',
+        401 => 'Authentification requise',
+        403 => 'Accès refusé',
+        410 => 'Ressource expirée',
+        423 => 'Ressource verrouillée',
         404 => 'Ressource introuvable',
         405 => 'Méthode non autorisée',
         409 => 'Conflit avec l\'état actuel',
@@ -51,8 +55,13 @@ final class Probleme
                 'Un ou plusieurs champs sont invalides.', ['erreurs' => $e->errors()]),
             $e instanceof AuthenticationException => self::reponse(401, 'non-authentifie', 'Authentification requise'),
             $e instanceof AuthorizationException => self::reponse(403, 'acces-refuse', 'Accès refusé',
-                'Votre rôle ou votre périmètre ne permet pas cette action.'),
+                $e->getMessage() !== '' && $e->getMessage() !== 'This action is unauthorized.'
+                    ? $e->getMessage() : 'Votre rôle ou votre périmètre ne permet pas cette action.'),
             $e instanceof ModelNotFoundException => self::reponse(404, 'introuvable', 'Ressource introuvable'),
+            // Laravel convertit une AuthorizationException en 403 HTTP avant le rendu : son message est conservé.
+            $e instanceof HttpExceptionInterface && $e->getStatusCode() === 403 => self::reponse(403, 'acces-refuse', 'Accès refusé',
+                $e->getMessage() !== '' && $e->getMessage() !== 'This action is unauthorized.'
+                    ? $e->getMessage() : 'Votre rôle ou votre périmètre ne permet pas cette action.'),
             $e instanceof HttpExceptionInterface => self::reponse($e->getStatusCode(), 'http-'.$e->getStatusCode(),
                 self::TITRES[$e->getStatusCode()] ?? 'Erreur'),
             default => self::reponse(500, 'erreur-interne', 'Erreur interne',
