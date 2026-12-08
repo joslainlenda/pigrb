@@ -7,7 +7,8 @@ export const routes: Routes = [
   {
     path: 'enregistrement',
     title: "Enregistrement d'un agent · PIGRB",
-    loadComponent: () => import('./public/enregistrement/enregistrement').then((m) => m.Enregistrement),
+    loadComponent: () =>
+      import('./public/enregistrement/enregistrement').then((m) => m.Enregistrement),
   },
   {
     path: 'connexion',
@@ -29,13 +30,32 @@ export const routes: Routes = [
       {
         path: 'referentiels/:table',
         title: 'Référentiels · PIGRB',
-        loadComponent: () => import('./noyau/referentiels/referentiels-page').then((m) => m.ReferentielsPage),
+        loadComponent: () =>
+          import('./noyau/referentiels/referentiels-page').then((m) => m.ReferentielsPage),
       },
       {
         path: 'comptes',
         title: 'Comptes utilisateurs · PIGRB',
         canActivate: [exigePermission('noyau.compte.consulter')],
         loadComponent: () => import('./noyau/comptes/comptes-page').then((m) => m.ComptesPage),
+      },
+      {
+        path: 'roles',
+        title: 'Rôles et permissions · PIGRB',
+        canActivate: [exigePermission('noyau.compte.consulter')],
+        loadComponent: () => import('./noyau/roles/roles-page').then((m) => m.RolesPage),
+      },
+      {
+        path: 'audit',
+        title: "Journal d'audit · PIGRB",
+        canActivate: [exigePermission('noyau.audit.consulter')],
+        loadComponent: () => import('./noyau/audit/audit-page').then((m) => m.AuditPage),
+      },
+      {
+        path: 'mot-de-passe',
+        title: 'Mon mot de passe · PIGRB',
+        loadComponent: () =>
+          import('./noyau/mot-de-passe/mot-de-passe-page').then((m) => m.MotDePassePage),
       },
     ],
   },

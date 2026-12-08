@@ -1,0 +1,72 @@
+<div class="entete">
+  <div>
+    <h1>Changer mon mot de passe</h1>
+    <p>Vos autres sessions ouvertes (autres navigateurs, autres postes) seront fermées.</p>
+  </div>
+</div>
+
+@if (change()) {
+  <p class="message message--succes resultat" role="status">
+    Mot de passe changé. Utilisez-le dès votre prochaine connexion.
+  </p>
+}
+
+<form [formGroup]="formulaire" (ngSubmit)="changer()" novalidate>
+  <div class="champ">
+    <label for="actuel">Mot de passe actuel</label>
+    <input
+      id="actuel"
+      type="password"
+      formControlName="actuel"
+      autocomplete="current-password"
+      [attr.aria-invalid]="invalide('actuel') || !!erreurActuel()"
+    />
+    @if (erreurActuel(); as message) {
+      <p class="champ__erreur" role="alert">{{ message }}</p>
+    } @else if (invalide('actuel')) {
+      <p class="champ__erreur">Saisissez votre mot de passe actuel.</p>
+    }
+  </div>
+
+  <div class="champ">
+    <label for="nouveau">Nouveau mot de passe</label>
+    <input
+      id="nouveau"
+      type="password"
+      formControlName="motDePasse"
+      autocomplete="new-password"
+      [attr.aria-invalid]="invalide('motDePasse')"
+      aria-describedby="criteres"
+    />
+  </div>
+  <ul id="criteres" class="criteres" aria-label="Règles du mot de passe">
+    @for (critere of criteres; track critere.cle) {
+      <li [class.ok]="respectes().has(critere.cle)">{{ critere.libelle }}</li>
+    }
+    <li [class.ok]="different()">Différent du mot de passe actuel</li>
+  </ul>
+
+  <div class="champ">
+    <label for="confirmation">Confirmer le nouveau mot de passe</label>
+    <input
+      id="confirmation"
+      type="password"
+      formControlName="confirmation"
+      autocomplete="new-password"
+      [attr.aria-invalid]="
+        invalide('confirmation') || (tente() && formulaire.hasError('differents'))
+      "
+    />
+    @if (tente() && formulaire.hasError('differents')) {
+      <p class="champ__erreur">Les deux mots de passe ne sont pas identiques.</p>
+    }
+  </div>
+
+  @if (erreur(); as message) {
+    <p class="message message--erreur" role="alert">{{ message }}</p>
+  }
+
+  <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+    {{ envoi() ? 'Enregistrement…' : 'Changer le mot de passe' }}
+  </button>
+</form>

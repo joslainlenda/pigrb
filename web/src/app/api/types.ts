@@ -20,3 +20,5 @@ export interface Page<T> {
   donnees: T[];
   meta: MetaPagination;
 }
+export type Permission = Schemas['Permission'];
+export type EvenementAudit = Schemas['EvenementAudit'];

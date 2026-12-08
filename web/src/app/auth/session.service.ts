@@ -63,6 +63,14 @@ export class SessionService {
     );
   }
 
+  /** PUT /auth/mot-de-passe : les autres sessions du compte sont fermées. */
+  changerMotDePasse(actuel: string, nouveau: string): Observable<void> {
+    return this.http.put<void>(`${API}/auth/mot-de-passe`, {
+      mot_de_passe_actuel: actuel,
+      nouveau_mot_de_passe: nouveau,
+    });
+  }
+
   deconnecter(): Observable<void> {
     return this.http.post<void>(`${API}/auth/deconnexion`, {}).pipe(
       catchError(() => of(undefined)),

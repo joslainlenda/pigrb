@@ -1,34 +1,15 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { erreursDeChamp, statut } from '../../api/probleme';
+import {
+  CRITERES_MOT_DE_PASSE,
+  confirmationIdentique,
+  motDePasseRobuste,
+} from '../../auth/mot-de-passe';
 import { SessionService } from '../../auth/session.service';
 import { CadrePublic } from '../cadre-public';
-
-/** Règles de l'API (POST /auth/activation) : 12 caractères au moins, une lettre et un chiffre. */
-export const CRITERES_MOT_DE_PASSE = [
-  { cle: 'longueur', libelle: '12 caractères au moins', respecte: (v: string) => v.length >= 12 },
-  { cle: 'lettre', libelle: 'au moins une lettre', respecte: (v: string) => /\p{L}/u.test(v) },
-  { cle: 'chiffre', libelle: 'au moins un chiffre', respecte: (v: string) => /\d/.test(v) },
-] as const;
-
-function motDePasseRobuste(controle: AbstractControl<string>): ValidationErrors | null {
-  return CRITERES_MOT_DE_PASSE.every((c) => c.respecte(controle.value))
-    ? null
-    : { robustesse: true };
-}
-
-function identiques(groupe: AbstractControl): ValidationErrors | null {
-  const { motDePasse, confirmation } = groupe.value as { motDePasse: string; confirmation: string };
-  return confirmation && motDePasse !== confirmation ? { differents: true } : null;
-}
 
 type Etat = 'saisie' | 'active' | 'expire';
 
@@ -87,7 +68,7 @@ export class Activation {
       motDePasse: ['', [Validators.required, Validators.maxLength(255), motDePasseRobuste]],
       confirmation: ['', Validators.required],
     },
-    { validators: identiques },
+    { validators: confirmationIdentique },
   );
 
   private readonly saisie = toSignal(this.formulaire.controls.motDePasse.valueChanges, {

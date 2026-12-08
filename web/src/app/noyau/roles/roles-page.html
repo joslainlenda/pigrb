@@ -1,0 +1,63 @@
+<div class="entete">
+  <div>
+    <h1>Rôles et permissions</h1>
+    <p>
+      Un rôle est attribué à un compte sur un périmètre (DEAMB, une division ou un bureau) et pour
+      une période, depuis l'écran des comptes.
+    </p>
+  </div>
+</div>
+
+<section class="liste" aria-label="Permissions accordées par rôle">
+  @if (donnees.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les rôles n'ont pas pu être chargés. Réessayez dans un instant.
+    </p>
+  } @else if (donnees.isLoading()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else {
+    <table class="matrice">
+      <thead>
+        <tr>
+          <th scope="col" class="titre">Permission</th>
+          @for (r of roles(); track r.code) {
+            <th scope="col" [title]="r.description ?? ''">{{ r.libelle }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of modules(); track m.code) {
+          <tr class="module">
+            <td [attr.colspan]="roles().length + 1">Module {{ m.code }}</td>
+          </tr>
+          @for (p of m.permissions; track p.code) {
+            <tr>
+              <th scope="row" class="permission">
+                {{ p.libelle }}
+                @if (p.sensible) {
+                  <span class="badge">sensible</span>
+                }
+                <small>{{ p.code }}</small>
+              </th>
+              @for (r of roles(); track r.code) {
+                <td class="case">
+                  @if (accorde(r, p)) {
+                    <span class="accorde" aria-hidden="true">✓</span>
+                    <span class="visuellement-masque">accordée</span>
+                  } @else {
+                    <span class="visuellement-masque">non accordée</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+<p class="legende">
+  « Sensible » : donne accès aux données protégées des agents. Les rôles système ne sont pas
+  modifiables ; la création de rôles propres viendra avec les modules suivants.
+</p>

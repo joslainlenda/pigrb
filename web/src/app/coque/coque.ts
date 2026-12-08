@@ -43,12 +43,13 @@ export class Coque {
     { libelle: "Demandes d'enregistrement", lien: null, permission: 'noyau.demande.consulter' },
     { libelle: 'Agents', lien: null, permission: 'noyau.agent.consulter' },
     { libelle: 'Comptes utilisateurs', lien: '/comptes', permission: 'noyau.compte.consulter' },
+    { libelle: 'Rôles et permissions', lien: '/roles', permission: 'noyau.compte.consulter' },
   ];
 
   private readonly menuAdministration: EntreeMenu[] = [
     { libelle: 'Structures', lien: null },
     { libelle: 'Référentiels', lien: '/referentiels' },
-    { libelle: "Journal d'audit", lien: null, permission: 'noyau.audit.consulter' },
+    { libelle: "Journal d'audit", lien: '/audit', permission: 'noyau.audit.consulter' },
     { libelle: 'Paramètres', lien: null, permission: 'noyau.parametre.gerer' },
   ];
 

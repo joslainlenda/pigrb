@@ -48,6 +48,7 @@
         </label>
         <span class="barre__avatar" [title]="nomComplet() + ' · ' + identifiant()" aria-hidden="true">{{ initiales() }}</span>
         <span class="visuellement-masque">Connecté : {{ nomComplet() }}</span>
+        <a class="barre__sortie" routerLink="/mot-de-passe" routerLinkActive="barre__sortie--actif" ariaCurrentWhenActive="page">Mot de passe</a>
         <button type="button" class="barre__sortie" (click)="seDeconnecter()" [disabled]="deconnexionEnCours()">Se déconnecter</button>
       </header>
 
