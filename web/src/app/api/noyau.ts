@@ -267,7 +267,7 @@ export interface paths {
         put?: never;
         /**
          * Se connecter
-         * @description Message d'erreur identique quel que soit le motif. Verrouillage progressif après 5 échecs.
+         * @description Message d'erreur identique quel que soit le motif (identifiant inconnu, mot de passe faux, compte non actif). Verrouillage de 15 minutes après 5 échecs consécutifs. Limité à 20 essais par minute et par adresse IP.
          */
         post: {
             parameters: {
@@ -297,14 +297,23 @@ export interface paths {
                         "application/json": components["schemas"]["Session"];
                     };
                 };
+                /** @description Requête hors de l'application (origine non déclarée dans SANCTUM_STATEFUL_DOMAINS) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 401: components["responses"]["NonAuthentifie"];
-                /** @description Compte temporairement verrouillé */
+                422: components["responses"]["Validation"];
+                /** @description Compte temporairement verrouillé (15 minutes après 5 échecs consécutifs) */
                 423: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
+                429: components["responses"]["TropDeRequetes"];
             };
         };
         delete?: never;
@@ -395,7 +404,7 @@ export interface paths {
         put?: never;
         /**
          * Activer un compte ou réinitialiser son mot de passe avec un jeton
-         * @description Le jeton d'activation est valable 24 heures et ne sert qu'une fois.
+         * @description Le jeton d'activation est valable 24 heures et ne sert qu'une fois. Mot de passe d'au moins 12 caractères, avec au moins une lettre et un chiffre.
          */
         post: {
             parameters: {
@@ -429,6 +438,7 @@ export interface paths {
                     content?: never;
                 };
                 422: components["responses"]["Validation"];
+                429: components["responses"]["TropDeRequetes"];
             };
         };
         delete?: never;
@@ -1632,7 +1642,7 @@ export interface paths {
                         /** Format: uuid */
                         agent_uuid: string;
                         attributions?: components["schemas"]["AttributionSaisie"][];
-                        /** @description Obligatoire seulement si l'agent a déjà un compte actif */
+                        /** @description Réservé. Un agent n'a qu'un compte non révoqué ; un second compte est refusé (409). */
                         motif_exception?: string;
                     };
                 };
@@ -1647,12 +1657,22 @@ export interface paths {
                         "application/json": components["schemas"]["Compte"];
                     };
                 };
-                /** @description L'agent a déjà un compte actif, ou n'est pas ACTIF */
+                404: components["responses"]["Introuvable"];
+                /** @description L'agent a déjà un compte non révoqué, ou n'est pas ACTIF */
                 409: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Données invalides, agent sans adresse électronique, ou attribution refusée (voir POST /comptes/{uuid}/attributions) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Probleme"];
+                    };
                 };
             };
         };
@@ -1715,7 +1735,11 @@ export interface paths {
         put?: never;
         /**
          * Activer, désactiver, réinitialiser ou révoquer
-         * @description reinitialiser envoie un nouveau lien ; desactiver et revoquer ferment les sessions ouvertes. Interdit sur son propre compte.
+         * @description activer : DESACTIVE → ACTIF (ou EN_ATTENTE_ACTIVATION si aucun mot de passe n'a été défini).
+         *     desactiver : ACTIF ou EN_ATTENTE_ACTIVATION → DESACTIVE.
+         *     reinitialiser : envoie un nouveau lien de 24 heures, invalide les précédents et lève le verrouillage ; statut inchangé.
+         *     revoquer : tout statut → REVOQUE (définitif) ; les attributions en cours prennent fin la veille.
+         *     desactiver et revoquer ferment les sessions ouvertes et invalident les liens. Interdit sur son propre compte.
          */
         post: {
             parameters: {
@@ -1741,9 +1765,12 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Compte"];
+                    };
                 };
                 403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
                 /** @description Action impossible depuis le statut actuel */
                 409: {
                     headers: {
@@ -1751,6 +1778,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                422: components["responses"]["Validation"];
             };
         };
         delete?: never;
@@ -1794,7 +1822,14 @@ export interface paths {
         put?: never;
         /**
          * Attribuer un rôle sur un périmètre
-         * @description Interdit sur son propre compte.
+         * @description Séparation des fonctions :
+         *     - interdit sur son propre compte (403) ;
+         *     - le périmètre doit être couvert par celui de l'auteur pour noyau.role.attribuer (403) ;
+         *     - un rôle donnant une permission d'administration (role.attribuer, role.definir, compte.gerer,
+         *       parametre.gerer, structure.gerer, referentiel.gerer, audit.consulter) que l'auteur ne détient pas est refusé (403) ;
+         *     - le rôle AUDITEUR ne se cumule pas avec un autre rôle sur des périodes qui se chevauchent (422) ;
+         *     - pas deux fois le même rôle sur le même périmètre pour des périodes qui se chevauchent (422) ;
+         *     - date_debut ne peut pas être passée (heure de Kinshasa) (422).
          */
         post: {
             parameters: {
@@ -1816,9 +1851,13 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Attribution"];
+                    };
                 };
                 403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                422: components["responses"]["Validation"];
             };
         };
         delete?: never;
@@ -1837,7 +1876,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Mettre fin à une attribution de rôle */
+        /**
+         * Mettre fin à une attribution de rôle
+         * @description La date de fin est incluse ; pour une fin immédiate, indiquer la veille. Pas avant la veille ni avant date_debut. Interdit sur ses propres attributions.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -1862,8 +1904,13 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Attribution"];
+                    };
                 };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                422: components["responses"]["Validation"];
             };
         };
         post?: never;
@@ -2731,7 +2778,8 @@ export interface components {
             matricule?: components["schemas"]["Matricule"];
             nom_complet?: string;
             grade?: string;
-            bureau?: components["schemas"]["StructureResume"];
+            /** @description Structure de l'affectation en cours (bureau, division ou DEAMB) */
+            bureau?: components["schemas"]["StructureResume"] | null;
             statut?: components["schemas"]["StatutAgent"];
             a_un_compte?: boolean;
         };
@@ -2744,7 +2792,13 @@ export interface components {
         };
         Agent: components["schemas"]["AgentResume"] & {
             identite?: components["schemas"]["DemandeSaisie"]["identite"];
-            administratif?: Record<string, never>;
+            /** @description Fiche simplifiée ; les autres champs administratifs viendront avec la gestion complète des agents. */
+            administratif?: {
+                matricule?: components["schemas"]["Matricule"];
+                /** @enum {string} */
+                matricule_statut?: "ATTRIBUE" | "NON_ATTRIBUE";
+                grade_actuel_code?: string | null;
+            };
             formation?: components["schemas"]["DemandeSaisie"]["formation"];
             affectation_en_cours?: components["schemas"]["Affectation"];
             /** Format: uuid */
@@ -2754,7 +2808,13 @@ export interface components {
             famille?: components["schemas"]["Famille"];
             remuneration?: components["schemas"]["ElementRemuneration"][];
             comptes_bancaires?: components["schemas"]["CompteBancaire"][];
-            compte_utilisateur?: components["schemas"]["Compte"];
+            /** @description Compte non révoqué de l'agent (résumé, pour éviter la récursion Compte → Agent) */
+            compte_utilisateur?: {
+                /** Format: uuid */
+                uuid?: string;
+                identifiant?: string;
+                statut?: components["schemas"]["StatutCompte"];
+            } | null;
         };
         Affectation: {
             structure?: components["schemas"]["StructureResume"];
@@ -2842,6 +2902,7 @@ export interface components {
             date_debut?: string;
             /** Format: date */
             date_fin?: string | null;
+            /** @description Nom de l'auteur, ou « Système » pour le compte initial */
             attribue_par?: string;
             motif?: string | null;
         };
