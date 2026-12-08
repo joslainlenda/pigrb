@@ -28,6 +28,9 @@ final class Probleme
         429 => 'Trop de requêtes',
     ];
 
+    /**
+     * @param  array<string, mixed>  $extra
+     */
     public static function reponse(int $status, string $code, string $titre, ?string $detail = null, array $extra = []): JsonResponse
     {
         $corps = array_filter([

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
-    /** @var array<string, callable(Blueprint): void> */
+    /** @var array<string, callable(Blueprint): mixed> */
     private array $colonnesPropres;
 
     public function __construct()

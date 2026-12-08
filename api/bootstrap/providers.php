@@ -1,6 +1,9 @@
 <?php
 
+use App\Modules\Noyau\NoyauServiceProvider;
+use App\Providers\AppServiceProvider;
+
 return [
-    App\Providers\AppServiceProvider::class,
-    App\Modules\Noyau\NoyauServiceProvider::class,
+    AppServiceProvider::class,
+    NoyauServiceProvider::class,
 ];
