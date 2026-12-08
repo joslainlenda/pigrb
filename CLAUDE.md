@@ -15,8 +15,8 @@ Toujours répondre et commenter en **français**. Développeur unique, qui maît
 
 ## Ordre des modules
 
-1. **Utilisateurs et accès** (en cours) : comptes, connexion, activation, rôles, permissions, périmètres, journal d'audit. Comme un compte appartient toujours à un agent, ce module inclut le minimum nécessaire : les 29 structures et une fiche agent simplifiée alimentée par des agents fictifs.
-2. Formulaire public d'enregistrement et traitement des demandes.
+1. **Utilisateurs et accès** (terminé le 08/12/2026, voir les points reportés ci-dessous) : comptes, connexion, activation, rôles, permissions, périmètres, journal d'audit. Comme un compte appartient toujours à un agent, ce module inclut le minimum nécessaire : les 29 structures et une fiche agent simplifiée alimentée par des agents fictifs.
+2. Formulaire public d'enregistrement et traitement des demandes (en cours).
 3. Gestion complète des agents (affectations, transferts, famille, rémunération, comptes bancaires chiffrés).
 4. Reprise des données de l'ancienne application.
 5. Module PIGRB (lot 2) : gestion des risques budgétaires.
@@ -114,7 +114,7 @@ Les 6 rôles de l'ancienne application (Super admin, Utilisateur, Agent de saisi
 - Fait : socle du dépôt, Docker Compose, CI GitHub Actions, schémas, 6 référentiels avec leurs valeurs, écran Angular des référentiels + tests Vitest.
 - API exécutée et testée (PHP 8.3 visé ; `composer.lock` résolu avec `config.platform.php = 8.3.0`).
 - Module « Utilisateurs et accès », partie API faite : 29 structures, fiche agent simplifiée (482 agents fictifs hors production), comptes, connexion Sanctum, activation 24 h, verrouillage, 8 rôles et 16 permissions avec périmètre, journal d'audit chaîné. Tests Pest dans `api/tests/Feature/Noyau/`.
-- Angular : connexion, activation, garde de route, intercepteur (401 → connexion), déconnexion, menus selon les permissions et écran des comptes (liste, actions motivées, création, attribution et fin des rôles) faits.
-- Reste dans ce module : écrans des rôles et du journal d'audit, changement de son mot de passe, double authentification (`/auth/mfa`), création et modification des rôles et des structures.
+- Angular : connexion, activation, garde de route, intercepteur (401 → connexion), déconnexion, menus selon les permissions, écran des comptes (liste, actions motivées, création, attribution et fin des rôles), rôles et permissions (lecture), journal d'audit (filtres, détail avant/après, contrôle d'intégrité) et changement de son mot de passe faits. Styles des listes communs dans `web/src/styles.scss`.
+- Module 1 clos. Reportés à plus tard : double authentification (`/auth/mfa`), création et modification des rôles et des structures.
 - Premier compte : `php artisan migrate --seed`, puis `php artisan noyau:compte-initial <matricule>`, qui affiche le lien d'activation.
 - Sécurité : l'ancienne application avait exposé une clé Google et des identifiants de base ; leur révocation est confirmée. Ne rien reprendre de l'ancien code ni de sa configuration.

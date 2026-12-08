@@ -25,3 +25,5 @@
 | 08/12/2026 | Identifiant d'un agent sans matricule : `NU-` suivi de son numéro interne sur 6 chiffres | Équipe projet |
 | 08/12/2026 | Premier administrateur créé par `php artisan noyau:compte-initial {matricule}`, refusé dès qu'un administrateur général existe | Équipe projet |
 | 08/12/2026 | Contrat 0.2.0 : codes d'erreur précisés (400, 404, 422, 429), réponses Compte et Attribution, `Agent.administratif` et `Agent.compte_utilisateur` détaillés | Équipe projet |
+| 08/12/2026 | Module 1 « Utilisateurs et accès » clos (API et écrans : comptes, rôles en lecture, journal d'audit, changement de mot de passe). Reportés : double authentification (`/auth/mfa`), création et modification des rôles (`POST`/`PATCH /roles`) et des structures (`POST`/`PATCH /structures`) ; ces opérations restent au contrat | Équipe projet |
+| 08/12/2026 | Changer son mot de passe garde la session en cours et ferme les autres sessions du compte | Équipe projet |
