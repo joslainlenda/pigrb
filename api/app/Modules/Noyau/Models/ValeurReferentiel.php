@@ -44,4 +44,28 @@ class ValeurReferentiel extends Model
 
         return $modele->newQuery();
     }
+
+    /** @var array<string, array<int, string>> */
+    private static array $codes = [];
+
+    /**
+     * Correspondance id → code d'un référentiel, mémorisée pour la durée de la requête.
+     *
+     * @return array<int, string>
+     */
+    public static function codes(string $table): array
+    {
+        if (! isset(self::$codes[$table])) {
+            /** @var array<int, string> $codes */
+            $codes = self::de($table)->pluck('code', 'id')->all();
+            self::$codes[$table] = $codes;
+        }
+
+        return self::$codes[$table];
+    }
+
+    public static function viderCache(): void
+    {
+        self::$codes = [];
+    }
 }

@@ -20,6 +20,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public,reference,noyau,audit',
+            // Horodatages stockés et lus en UTC ; l'affichage en heure de Kinshasa se fait côté interface.
+            'timezone' => 'UTC',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
     ],
