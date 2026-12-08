@@ -117,6 +117,8 @@ export interface paths {
                          * @description JPEG ou PNG, 5 Mo au plus
                          */
                         photo?: string;
+                        /** @description Défi reçu de GET /public/defi (usage unique) */
+                        defi: string;
                         solution_defi: string;
                         /** @description Doit rester vide (détection des robots) */
                         champ_piege?: string;
@@ -136,6 +138,13 @@ export interface paths {
                             statut: components["schemas"]["StatutDemande"];
                         };
                     };
+                };
+                /** @description En-tête Idempotency-Key absent ou invalide */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 422: components["responses"]["Validation"];
                 429: components["responses"]["TropDeRequetes"];
@@ -227,6 +236,7 @@ export interface paths {
                         demande: components["schemas"]["DemandeSaisie"];
                         /** Format: binary */
                         photo?: string;
+                        defi: string;
                         solution_defi: string;
                     };
                 };

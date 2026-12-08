@@ -5,6 +5,7 @@ use App\Modules\Noyau\Http\Controllers\AttributionController;
 use App\Modules\Noyau\Http\Controllers\AuditController;
 use App\Modules\Noyau\Http\Controllers\AuthController;
 use App\Modules\Noyau\Http\Controllers\CompteController;
+use App\Modules\Noyau\Http\Controllers\PublicController;
 use App\Modules\Noyau\Http\Controllers\ReferentielController;
 use App\Modules\Noyau\Http\Controllers\RoleController;
 use App\Modules\Noyau\Http\Controllers\StructureController;
@@ -15,6 +16,15 @@ use Illuminate\Support\Facades\Route;
  * Routes du noyau (préfixe /api/v1/noyau). Chaque route protégée porte la permission
  * indiquée par « x-permission » dans contrats/noyau.openapi.yaml.
  */
+
+// Formulaire public d'enregistrement, sans authentification.
+Route::middleware('throttle:noyau-public')->prefix('public')->name('public.')->group(function () {
+    Route::get('referentiels', [PublicController::class, 'referentiels'])->name('referentiels');
+    Route::get('defi', [PublicController::class, 'defi'])->name('defi');
+    Route::post('demandes', [PublicController::class, 'soumettre'])->name('demandes.soumettre');
+    Route::post('demandes/suivi', [PublicController::class, 'suivi'])->middleware('throttle:noyau-suivi')->name('demandes.suivi');
+    Route::put('demandes/complement', [PublicController::class, 'complement'])->name('demandes.complement');
+});
 
 // Sans authentification.
 Route::middleware('throttle:noyau-auth')->group(function () {

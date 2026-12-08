@@ -1,14 +1,15 @@
 openapi: 3.1.0
 info:
   title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
     d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
     rôles, permissions, notifications et audit.
 
     Implémenté : authentification, structures (lecture), agents (consultation simplifiée), comptes,
-    attributions de rôles, rôles et permissions (lecture), référentiels (lecture), journal d'audit.
+    attributions de rôles, rôles et permissions (lecture), référentiels (lecture), journal d'audit,
+    formulaire public (référentiels, défi, envoi, suivi, complément).
     Le reste du document est la conception soumise à validation.
 
     Conventions :
@@ -92,13 +93,14 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [demande, solution_defi]
+              required: [demande, defi, solution_defi]
               properties:
                 demande: { $ref: '#/components/schemas/DemandeSaisie' }
                 photo:
                   type: string
                   format: binary
                   description: JPEG ou PNG, 5 Mo au plus
+                defi: { type: string, description: Défi reçu de GET /public/defi (usage unique) }
                 solution_defi: { type: string }
                 champ_piege:
                   type: string
@@ -114,6 +116,7 @@ paths:
                 properties:
                   numero_suivi: { type: string, example: DE-2026-7K4Q-92XM }
                   statut: { $ref: '#/components/schemas/StatutDemande' }
+        '400': { description: En-tête Idempotency-Key absent ou invalide }
         '422': { $ref: '#/components/responses/Validation' }
         '429': { $ref: '#/components/responses/TropDeRequetes' }
 
@@ -159,11 +162,12 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [jeton, demande, solution_defi]
+              required: [jeton, demande, defi, solution_defi]
               properties:
                 jeton: { type: string }
                 demande: { $ref: '#/components/schemas/DemandeSaisie' }
                 photo: { type: string, format: binary }
+                defi: { type: string }
                 solution_defi: { type: string }
       responses:
         '200': { description: Demande renvoyée }

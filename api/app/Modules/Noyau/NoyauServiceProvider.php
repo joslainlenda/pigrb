@@ -36,6 +36,9 @@ class NoyauServiceProvider extends ServiceProvider
 
         // Complète le verrouillage par compte : limite les essais par adresse IP.
         RateLimiter::for('noyau-auth', fn (Request $request) => Limit::perMinute(20)->by((string) $request->ip()));
+        // Formulaire public : volume global par IP, et suivi limité contre l'énumération des numéros.
+        RateLimiter::for('noyau-public', fn (Request $request) => Limit::perMinute(60)->by((string) $request->ip()));
+        RateLimiter::for('noyau-suivi', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
 
         Route::middleware('api')
             ->prefix('api/v1/noyau')

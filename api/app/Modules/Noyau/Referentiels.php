@@ -24,6 +24,6 @@ final class Referentiels
         'position_administrative' => [],
         'etat_civil' => ['exige_conjoint'],
         'banque' => ['code_swift'],
-        'type_element_remuneration' => ['question'],
+        'type_element_remuneration' => ['question', 'exige_compte'],
     ];
 }

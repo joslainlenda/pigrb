@@ -28,6 +28,7 @@ class ValeurReferentiel extends Model
         'ordre' => 'integer',
         'responsable_structure' => 'boolean',
         'exige_conjoint' => 'boolean',
+        'exige_compte' => 'boolean',
     ];
 
     /**

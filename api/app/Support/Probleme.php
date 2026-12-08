@@ -62,10 +62,26 @@ final class Probleme
             $e instanceof HttpExceptionInterface && $e->getStatusCode() === 403 => self::reponse(403, 'acces-refuse', 'Accès refusé',
                 $e->getMessage() !== '' && $e->getMessage() !== 'This action is unauthorized.'
                     ? $e->getMessage() : 'Votre rôle ou votre périmètre ne permet pas cette action.'),
-            $e instanceof HttpExceptionInterface => self::reponse($e->getStatusCode(), 'http-'.$e->getStatusCode(),
-                self::TITRES[$e->getStatusCode()] ?? 'Erreur'),
+            $e instanceof HttpExceptionInterface => self::avecEntetes(self::reponse($e->getStatusCode(), 'http-'.$e->getStatusCode(),
+                self::TITRES[$e->getStatusCode()] ?? 'Erreur'), $e->getHeaders()),
             default => self::reponse(500, 'erreur-interne', 'Erreur interne',
                 config('app.debug') ? $e->getMessage() : 'Une erreur inattendue est survenue.'),
         };
+    }
+
+    /**
+     * Conserve les en-têtes utiles de l'exception (Retry-After d'une limite de débit, Allow…).
+     *
+     * @param  array<array-key, mixed>  $entetes
+     */
+    private static function avecEntetes(JsonResponse $reponse, array $entetes): JsonResponse
+    {
+        foreach ($entetes as $nom => $valeur) {
+            if (is_string($nom) && (is_string($valeur) || is_int($valeur))) {
+                $reponse->headers->set($nom, (string) $valeur);
+            }
+        }
+
+        return $reponse;
     }
 }

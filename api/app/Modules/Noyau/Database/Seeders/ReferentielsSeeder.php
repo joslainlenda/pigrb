@@ -53,10 +53,10 @@ class ReferentielsSeeder extends Seeder
         ]);
 
         $this->charger('type_element_remuneration', [
-            ['SALAIRE_BASE', 'Salaire de base', ['question' => 'Percevez-vous le salaire de base ?']],
-            ['PRIME_DIRECTION', 'Prime de Direction (Prime DEAMB)', ['question' => 'Percevez-vous la Prime de Direction (Prime DEAMB) ?']],
-            ['PRIME_ETAT', 'Prime de rétro spécifique (État unique)', ['question' => 'Percevez-vous la Prime de rétro spécifique (État unique) ?']],
-            ['PRIME_ANALYSE_MACRO', "Prime d'analyses macro-budgétaires (dite « AJOUT »)", ['question' => "Percevez-vous la Prime d'analyses macro-budgétaires (« AJOUT ») ?"]],
+            ['SALAIRE_BASE', 'Salaire de base', ['question' => 'Percevez-vous le salaire de base ?', 'exige_compte' => true]],
+            ['PRIME_DIRECTION', 'Prime de Direction (Prime DEAMB)', ['question' => 'Percevez-vous la Prime de Direction (Prime DEAMB) ?', 'exige_compte' => true]],
+            ['PRIME_ETAT', 'Prime de rétro spécifique (État unique)', ['question' => 'Percevez-vous la Prime de rétro spécifique (État unique) ?', 'exige_compte' => true]],
+            ['PRIME_ANALYSE_MACRO', "Prime d'analyses macro-budgétaires (dite « AJOUT »)", ['question' => "Percevez-vous la Prime d'analyses macro-budgétaires (« AJOUT ») ?", 'exige_compte' => true]],
             ['FRAP', 'Enregistrement au FRAP', ['question' => 'Êtes-vous enregistré(e) au FRAP ?']],
         ]);
     }
