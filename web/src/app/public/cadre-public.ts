@@ -2,15 +2,21 @@ import { Component, input } from '@angular/core';
 
 /**
  * Cadre des écrans publics (connexion, activation, enregistrement) : bandeau tricolore
- * et en-tête institutionnel. Le logo officiel sera ajouté dès que le fichier sera fourni.
+ * et logo officiel du Ministère du Budget (public/images/logo-ministere-budget.png).
  */
 @Component({
   selector: 'pg-cadre-public',
   template: `
     <div class="bande" aria-hidden="true"><span></span><span></span><span></span></div>
     <header class="entete">
-      <p class="entete__pays">République Démocratique du Congo</p>
-      <p class="entete__ministere">Ministère du Budget · DEAMB</p>
+      <img
+        class="entete__logo"
+        src="images/logo-ministere-budget.png"
+        alt="République Démocratique du Congo, Ministère du Budget"
+        width="280"
+        height="118"
+      />
+      <p class="entete__direction">Direction des Enquêtes et Analyses Macro-Budgétaires</p>
     </header>
     <main class="carte" [style.max-width.px]="largeur()">
       <ng-content />
@@ -40,21 +46,19 @@ import { Component, input } from '@angular/core';
     }
     .entete {
       text-align: center;
-      padding: 40px 24px 0;
+      padding: 32px 24px 0;
     }
-    .entete p {
-      margin: 0;
+    .entete__logo {
+      display: block;
+      width: 280px;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
     }
-    .entete__pays {
-      font-size: 12px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+    .entete__direction {
+      margin: 12px 0 0;
+      font-size: 13px;
       color: var(--pg-texte-doux);
-    }
-    .entete__ministere {
-      margin-top: 4px !important;
-      font-size: 15px;
-      font-weight: 600;
     }
     .carte {
       margin: 24px auto 48px;
