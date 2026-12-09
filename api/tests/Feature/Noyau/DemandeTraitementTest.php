@@ -51,6 +51,8 @@ it('liste les demandes du périmètre seulement, avec les doublons potentiels', 
         ->and($reponse->json('donnees.0.doublons_potentiels'))->toBe(1);
 
     $this->getJson(DEMANDES.'?q=tshala')->assertJsonPath('meta.total', 1);
+    $numero = DemandeEnregistrement::query()->where('nom', 'MBUYI')->value('numero_suivi');
+    $this->getJson(DEMANDES.'?q='.strtolower(substr((string) $numero, 8, 4)))->assertJsonPath('meta.total', 1);
     $this->getJson(DEMANDES.'?statut=ACCEPTEE')->assertJsonPath('meta.total', 0);
 });
 
@@ -329,4 +331,24 @@ it('clôt les demandes non complétées, purge les rejets anciens et alerte les 
     Mail::assertSent(AlerteDemandes::class, 1);
     Mail::assertSent(AlerteDemandes::class, fn (AlerteDemandes $m) => $m->hasTo($gestionnaire->agent->email)
         && $m->demandes[0]['numero_suivi'] === $enRetard->numero_suivi);
+});
+
+it('vérifie au déploiement que l\'antivirus répond et détecte EICAR', function () {
+    app()->instance(Antivirus::class, new class implements Antivirus
+    {
+        public function estSain(string $contenu): bool
+        {
+            return ! str_contains($contenu, 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE');
+        }
+    });
+    $this->artisan('noyau:verifier-antivirus')->assertSuccessful();
+
+    app()->instance(Antivirus::class, new class implements Antivirus
+    {
+        public function estSain(string $contenu): bool
+        {
+            return true;
+        }
+    });
+    $this->artisan('noyau:verifier-antivirus')->assertFailed();
 });

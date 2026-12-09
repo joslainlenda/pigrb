@@ -57,3 +57,27 @@ npm run contrat:types      # régénère les types depuis contrats/noyau.openapi
 
 - Front : Vercel (`web/vercel.json`, remplacer `API_LARAVEL_CLOUD` par l'adresse de l'API).
 - API : Laravel Cloud, avec PostgreSQL, Redis et un stockage compatible S3.
+
+### Mise en service du module 2 (demandes d'enregistrement)
+
+Variables d'environnement de l'API (aucune valeur secrète dans Git) :
+
+| Variable | Rôle |
+| --- | --- |
+| `FRONTEND_URL` | Adresse du front (Vercel) : base des liens d'activation et de complément envoyés par courriel |
+| `NOYAU_DISQUE_DOCUMENTS` | `s3` : photos et pièces sur le stockage compatible S3 |
+| `NOYAU_ANTIVIRUS` | `clamd` (seule valeur admise hors du poste local) |
+| `NOYAU_CLAMD_HOTE`, `NOYAU_CLAMD_PORT` | Adresse du démon ClamAV |
+| `MAIL_*` | Envoi des courriels (liens, compléments, alertes) |
+
+Étapes :
+
+1. Activer le **planificateur** (scheduler) de l'application sur Laravel Cloud. Il exécute `routes/console.php` :
+   `noyau:analyser-documents` toutes les 5 minutes, `noyau:echeances-demandes` chaque jour à 6 h (Kinshasa).
+2. Vérifier l'antivirus depuis la console Laravel Cloud : `php artisan noyau:verifier-antivirus`
+   (doit répondre « fichier sain accepté, EICAR détecté »).
+3. Tant que l'antivirus n'est pas joignable, les photos restent en quarantaine : elles ne sont jamais servies.
+
+Poste local : `docker compose -f infra/docker-compose.yml up clamav` fournit clamd sur `127.0.0.1:3310`
+(premier démarrage long : téléchargement des signatures). Sans Docker, `NOYAU_ANTIVIRUS=developpement`
+dans `api/.env` déclare les fichiers sains sans analyse ; ce pilote est refusé hors des environnements local et testing.

@@ -67,7 +67,7 @@ class DemandeController extends Controller
             $chiffres = preg_replace('/\D/', '', $q) ?? '';
             $requete->where(function (Builder $r) use ($q, $chiffres) {
                 $r->whereRaw("concat_ws(' ', nom, postnom, prenom) ILIKE ?", ['%'.$q.'%'])
-                    ->orWhere('numero_suivi', NumeroSuivi::normaliser($q));
+                    ->orWhere('numero_suivi', 'like', '%'.NumeroSuivi::normaliser($q).'%');
                 $matricule = Matricule::normaliser($chiffres);
                 if ($matricule !== null) {
                     $r->orWhere('matricule', $matricule);
