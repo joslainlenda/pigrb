@@ -1,0 +1,57 @@
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.titre-statut {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Onglets de la fiche, soulignés comme les liens de la coque. */
+.onglets {
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--pg-ligne);
+  overflow-x: auto;
+
+  &__onglet {
+    height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--pg-texte-doux);
+    font: inherit;
+    font-size: 13.5px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--pg-texte);
+    }
+    &[aria-selected='true'] {
+      border-bottom-color: var(--pg-texte-fort);
+      color: var(--pg-texte-fort);
+      font-weight: 500;
+    }
+  }
+}
+
+.carte__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 12px;
+  font-size: 13.5px;
+}

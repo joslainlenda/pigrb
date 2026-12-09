@@ -65,6 +65,7 @@ export const ICONES = {
   ],
   modules: ['m12 3 9 5-9 5-9-5z', 'm3 13 9 5 9-5'],
   plus: ['M12 5v14M5 12h14'],
+  telecharger: ['M12 4v11m-4.5-4.5L12 15l4.5-4.5', 'M5 19h14'],
   filtre: ['M4 5h16l-6 7.5V19l-4 2v-8.5z'],
   tri: ['M7 4v16M3.5 7.5 7 4l3.5 3.5', 'M17 20V4M13.5 16.5 17 20l3.5-3.5'],
   chevronBas: ['m6 9 6 6 6-6'],

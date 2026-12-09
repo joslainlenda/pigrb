@@ -51,6 +51,18 @@ export const routes: Routes = [
         loadComponent: () => import('./noyau/demandes/demande-page').then((m) => m.DemandePage),
       },
       {
+        path: 'agents',
+        title: 'Agents · PIGRB',
+        canActivate: [exigePermission('noyau.agent.consulter')],
+        loadComponent: () => import('./noyau/agents/agents-page').then((m) => m.AgentsPage),
+      },
+      {
+        path: 'agents/:uuid',
+        title: 'Fiche agent · PIGRB',
+        canActivate: [exigePermission('noyau.agent.consulter')],
+        loadComponent: () => import('./noyau/agents/agent-page').then((m) => m.AgentPage),
+      },
+      {
         path: 'comptes',
         title: 'Comptes utilisateurs · PIGRB',
         canActivate: [exigePermission('noyau.compte.consulter')],

@@ -1,0 +1,528 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/agents"><pg-icone nom="chevronGauche" [taille]="14" />Agents</a>
+    @if (agent(); as a) {
+      <h1>
+        {{ a.nom_complet }}
+        <span class="statut titre-statut" [attr.data-statut]="a.statut"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ a.statut ? libellesStatut[a.statut] : '' }}</span
+        >
+      </h1>
+      <p>
+        {{ a.matricule ?? 'Sans matricule (N.U)' }} · {{ libelle('grades', a.grade) }} ·
+        {{ a.bureau?.code ?? 'sans affectation' }}
+        @if (a.statut !== 'ACTIF' && a.statut_date) {
+          · depuis le {{ jour(a.statut_date) }}
+        }
+      </p>
+    } @else {
+      <h1>Fiche agent</h1>
+    }
+  </div>
+  @if (agent() && peutGerer()) {
+    <div class="entete__actions">
+      <button type="button" class="bouton bouton--secondaire" (click)="ouvrirStatut()">
+        <pg-icone nom="statut" />Changer le statut
+      </button>
+    </div>
+  }
+</div>
+
+@if (action.annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+@if (action.erreur() && !edition() && !panneau()) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--erreur" role="alert">
+      {{ action.erreur() }}
+      @if (action.versionDepassee()) {
+        <button type="button" class="lien" (click)="recharger()">Recharger la fiche</button>
+      }
+    </p>
+  </div>
+}
+
+@if (lecture.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">
+      Cette fiche est introuvable ou hors de votre périmètre.
+    </p>
+  </div>
+} @else if (!agent()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let a = agent()!;
+
+  @if (panneau() === 'statut') {
+    <section class="action" aria-labelledby="titre-statut">
+      <h2 id="titre-statut">Changer le statut</h2>
+      <p class="aide">
+        Hors du statut « Actif », les comptes utilisateurs de l'agent sont désactivés
+        automatiquement.
+      </p>
+      <form [formGroup]="formulaireStatut" (ngSubmit)="changerStatut()" novalidate>
+        <div class="grille">
+          <div class="champ">
+            <label for="statut">Nouveau statut *</label>
+            <select id="statut" formControlName="statut">
+              @for (s of statuts; track s) {
+                <option [value]="s">{{ libellesStatut[s] }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="date_statut">Date *</label>
+            <input id="date_statut" type="date" formControlName="date_statut" />
+          </div>
+        </div>
+        <div class="champ">
+          <label for="motif_statut">Motif</label>
+          <textarea id="motif_statut" rows="2" formControlName="motif"></textarea>
+        </div>
+        @if (action.erreur()) {
+          <p class="message message--erreur" role="alert">{{ action.erreur() }}</p>
+        }
+        <div class="boutons">
+          <button type="submit" class="bouton bouton--principal" [disabled]="action.envoi()">
+            Enregistrer le statut
+          </button>
+          <button type="button" class="bouton bouton--secondaire" (click)="panneau.set(null)">
+            Annuler
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <div class="onglets" role="tablist" aria-label="Rubriques de la fiche">
+    @for (o of onglets(); track o.cle) {
+      <button
+        type="button"
+        role="tab"
+        class="onglets__onglet"
+        [id]="'onglet-' + o.cle"
+        [attr.aria-selected]="onglet() === o.cle"
+        [attr.aria-controls]="'panneau-' + o.cle"
+        [attr.tabindex]="onglet() === o.cle ? 0 : -1"
+        (click)="onglet.set(o.cle)"
+      >
+        {{ o.libelle }}
+      </button>
+    }
+  </div>
+
+  <div class="disposition">
+    <div
+      class="fiche"
+      role="tabpanel"
+      [id]="'panneau-' + onglet()"
+      [attr.aria-labelledby]="'onglet-' + onglet()"
+    >
+      @switch (onglet()) {
+        @case ('carriere') {
+          <!-- Identité -->
+          <section class="bloc">
+            <h2>
+              <pg-icone nom="utilisateur" />Identité
+              @if (peutGerer() && edition() !== 'identite') {
+                <button
+                  type="button"
+                  class="lien bloc__modifier"
+                  (click)="modifierBloc('identite')"
+                >
+                  Modifier
+                </button>
+              }
+            </h2>
+            @if (edition() === 'identite') {
+              <form
+                [formGroup]="formulaires.identite"
+                (ngSubmit)="enregistrerBloc('identite')"
+                novalidate
+              >
+                <div class="grille">
+                  <div class="champ">
+                    <label for="i-nom">Nom *</label><input id="i-nom" formControlName="nom" />
+                  </div>
+                  <div class="champ">
+                    <label for="i-postnom">Postnom *</label
+                    ><input id="i-postnom" formControlName="postnom" />
+                  </div>
+                  <div class="champ">
+                    <label for="i-prenom">Prénom *</label
+                    ><input id="i-prenom" formControlName="prenom" />
+                  </div>
+                  <div class="champ">
+                    <label for="i-sexe">Sexe *</label>
+                    <select id="i-sexe" formControlName="sexe">
+                      <option value="M">Masculin</option>
+                      <option value="F">Féminin</option>
+                    </select>
+                  </div>
+                  <div class="champ">
+                    <label for="i-naissance">Date de naissance *</label
+                    ><input id="i-naissance" type="date" formControlName="date_naissance" />
+                  </div>
+                  <div class="champ">
+                    <label for="i-ville">Ville de naissance</label
+                    ><input id="i-ville" formControlName="ville_naissance" />
+                  </div>
+                  <div class="champ">
+                    <label for="i-pays">Pays de naissance</label
+                    ><input id="i-pays" formControlName="pays_naissance" />
+                  </div>
+                  <div class="champ">
+                    <label for="i-tel">Téléphone</label
+                    ><input id="i-tel" type="tel" formControlName="telephone" />
+                  </div>
+                  <div class="champ">
+                    <label for="i-email">Courriel</label
+                    ><input id="i-email" type="email" formControlName="email" />
+                  </div>
+                </div>
+                <div class="champ">
+                  <label for="i-adresse">Adresse</label
+                  ><input id="i-adresse" formControlName="adresse" />
+                </div>
+                <ng-container *ngTemplateOutlet="piedEdition" />
+              </form>
+            } @else {
+              <dl>
+                <dt>Nom complet</dt>
+                <dd>{{ a.identite?.nom }} {{ a.identite?.postnom }} {{ a.identite?.prenom }}</dd>
+                <dt>Sexe</dt>
+                <dd>{{ a.identite?.sexe === 'F' ? 'Féminin' : 'Masculin' }}</dd>
+                <dt>Naissance</dt>
+                <dd>
+                  {{ jour(a.identite?.date_naissance) }} · {{ texte(a.identite?.ville_naissance) }},
+                  {{ texte(a.identite?.pays_naissance) }}
+                </dd>
+                <dt>Téléphone</dt>
+                <dd>{{ texte(a.identite?.telephone) }}</dd>
+                <dt>Courriel</dt>
+                <dd>{{ texte(a.identite?.email) }}</dd>
+                <dt>Adresse</dt>
+                <dd>{{ texte(a.identite?.adresse) }}</dd>
+              </dl>
+            }
+          </section>
+
+          <!-- Carrière -->
+          <section class="bloc">
+            <h2>
+              <pg-icone nom="structures" />Carrière
+              @if (peutGerer() && edition() !== 'administratif') {
+                <button
+                  type="button"
+                  class="lien bloc__modifier"
+                  (click)="modifierBloc('administratif')"
+                >
+                  Modifier
+                </button>
+              }
+            </h2>
+            @if (edition() === 'administratif') {
+              <form
+                [formGroup]="formulaires.administratif"
+                (ngSubmit)="enregistrerBloc('administratif')"
+                novalidate
+              >
+                <div class="grille">
+                  <div class="champ">
+                    <label for="a-matricule">Matricule *</label
+                    ><input
+                      id="a-matricule"
+                      formControlName="matricule"
+                      placeholder="1 234 567 ou N.U"
+                    />
+                  </div>
+                  <div class="champ">
+                    <label for="a-grade">Grade actuel</label>
+                    <select id="a-grade" formControlName="grade_actuel_code">
+                      <option value="">Non renseigné</option>
+                      @for (g of valeurs('grades'); track g.code) {
+                        <option [value]="g.code">{{ g.libelle }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="champ">
+                    <label for="a-avancement">Réf. de l'avancement</label
+                    ><input id="a-avancement" formControlName="reference_avancement_grade" />
+                  </div>
+                  <div class="champ">
+                    <label for="a-engagement">Grade d'engagement</label>
+                    <select id="a-engagement" formControlName="grade_engagement_code">
+                      <option value="">Non renseigné</option>
+                      @for (g of valeurs('grades'); track g.code) {
+                        <option [value]="g.code">{{ g.libelle }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="champ">
+                    <label for="a-arrete">Réf. de l'arrêté d'admission</label
+                    ><input id="a-arrete" formControlName="reference_arrete_admission" />
+                  </div>
+                  <div class="champ">
+                    <label for="a-date-arrete">Date de l'arrêté</label
+                    ><input
+                      id="a-date-arrete"
+                      type="date"
+                      formControlName="date_arrete_admission"
+                    />
+                  </div>
+                </div>
+                <ng-container *ngTemplateOutlet="piedEdition" />
+              </form>
+            } @else {
+              <dl>
+                <dt>Matricule</dt>
+                <dd>{{ a.administratif?.matricule ?? 'N.U (non attribué)' }}</dd>
+                <dt>Grade actuel</dt>
+                <dd>
+                  {{ libelle('grades', a.administratif?.grade_actuel_code) }}
+                  @if (a.administratif?.reference_avancement_grade) {
+                    <span class="doux"> · {{ a.administratif?.reference_avancement_grade }}</span>
+                  }
+                </dd>
+                <dt>Grade d'engagement</dt>
+                <dd>{{ libelle('grades', a.administratif?.grade_engagement_code) }}</dd>
+                <dt>Admission</dt>
+                <dd>
+                  {{ texte(a.administratif?.reference_arrete_admission) }} ·
+                  {{ jour(a.administratif?.date_arrete_admission) }}
+                </dd>
+                <dt>Affectation</dt>
+                <dd>
+                  @if (a.affectation_en_cours; as af) {
+                    {{ af.structure?.code }} · {{ af.structure?.libelle }}, depuis le
+                    {{ jour(af.date_debut) }}
+                  } @else {
+                    —
+                  }
+                </dd>
+              </dl>
+            }
+          </section>
+
+          <!-- Position -->
+          <section class="bloc">
+            <h2>
+              <pg-icone nom="dossier" />Position administrative
+              @if (peutGerer() && edition() !== 'position') {
+                <button
+                  type="button"
+                  class="lien bloc__modifier"
+                  (click)="modifierBloc('position')"
+                >
+                  Modifier
+                </button>
+              }
+            </h2>
+            @if (edition() === 'position') {
+              <form
+                [formGroup]="formulaires.position"
+                (ngSubmit)="enregistrerBloc('position')"
+                novalidate
+              >
+                <div class="grille">
+                  <div class="champ">
+                    <label for="p-position">Position *</label>
+                    <select id="p-position" formControlName="position_administrative_code">
+                      @for (p of valeurs('positions_administratives'); track p.code) {
+                        <option [value]="p.code">{{ p.libelle }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+                <ng-container *ngTemplateOutlet="piedEdition" />
+              </form>
+            } @else {
+              <dl>
+                <dt>Position</dt>
+                <dd>
+                  {{
+                    libelle('positions_administratives', a.position?.position_administrative_code)
+                  }}
+                </dd>
+              </dl>
+            }
+          </section>
+
+          <!-- Formation -->
+          <section class="bloc">
+            <h2>
+              <pg-icone nom="referentiels" />Formation
+              @if (peutGerer() && edition() !== 'formation') {
+                <button
+                  type="button"
+                  class="lien bloc__modifier"
+                  (click)="modifierBloc('formation')"
+                >
+                  Modifier
+                </button>
+              }
+            </h2>
+            @if (edition() === 'formation') {
+              <form
+                [formGroup]="formulaires.formation"
+                (ngSubmit)="enregistrerBloc('formation')"
+                novalidate
+              >
+                <div class="grille">
+                  <div class="champ">
+                    <label for="f-niveau">Niveau d'études</label>
+                    <select id="f-niveau" formControlName="niveau_etudes_code">
+                      <option value="">Non renseigné</option>
+                      @for (n of valeurs('niveaux_etudes'); track n.code) {
+                        <option [value]="n.code">{{ n.libelle }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="champ">
+                    <label for="f-domaine">Domaine d'études</label
+                    ><input id="f-domaine" formControlName="domaine_etudes" />
+                  </div>
+                  <div class="champ">
+                    <label for="f-complementaire">Formation complémentaire</label
+                    ><input id="f-complementaire" formControlName="formation_complementaire" />
+                  </div>
+                </div>
+                <label class="case">
+                  <input type="checkbox" formControlName="besoin_formation" />
+                  Besoin de formation exprimé
+                </label>
+                @if (formulaires.formation.controls.besoin_formation.value) {
+                  <div class="champ">
+                    <label for="f-souhait">Domaine souhaité *</label>
+                    <input id="f-souhait" formControlName="domaine_formation_souhaite" />
+                  </div>
+                }
+                <ng-container *ngTemplateOutlet="piedEdition" />
+              </form>
+            } @else {
+              <dl>
+                <dt>Niveau d'études</dt>
+                <dd>{{ libelle('niveaux_etudes', a.formation?.niveau_etudes_code) }}</dd>
+                <dt>Domaine</dt>
+                <dd>{{ texte(a.formation?.domaine_etudes) }}</dd>
+                <dt>Formation complémentaire</dt>
+                <dd>{{ texte(a.formation?.formation_complementaire) }}</dd>
+                <dt>Besoin de formation</dt>
+                <dd>
+                  {{
+                    a.formation?.besoin_formation
+                      ? 'Oui · ' + texte(a.formation?.domaine_formation_souhaite)
+                      : 'Non'
+                  }}
+                </dd>
+              </dl>
+            }
+          </section>
+        }
+        @case ('affectations') {
+          <pg-agent-affectations
+            [agent]="a"
+            [peutGerer]="peutGerer()"
+            (modifie)="ficheModifiee()"
+          />
+        }
+        @case ('famille') {
+          <pg-agent-famille
+            [agent]="a"
+            [peutGerer]="peutGererSensible()"
+            (modifie)="ficheModifiee()"
+          />
+        }
+        @case ('remuneration') {
+          <pg-agent-remuneration [agent]="a" [peutGerer]="peutGererSensible()" />
+        }
+        @case ('comptes') {
+          <pg-agent-comptes [agent]="a" [peutGerer]="peutGererSensible()" />
+        }
+      }
+    </div>
+
+    <aside class="cote" aria-label="Photo et accès">
+      <section class="carte">
+        <h2><pg-icone nom="photo" />Photo</h2>
+        @if (photo.value(); as url) {
+          <img class="photo" [src]="url" alt="Photo de {{ a.nom_complet }}" />
+        } @else {
+          <pg-avatar [taille]="96" />
+          <p class="doux">
+            {{ a.photo_uuid ? 'Photo en cours d’analyse antivirus.' : 'Aucune photo.' }}
+          </p>
+        }
+        @if (peutGerer()) {
+          <div class="carte__actions">
+            <label class="bouton bouton--secondaire">
+              <pg-icone nom="dossier" />Choisir un fichier
+              <input
+                class="visuellement-masque"
+                type="file"
+                accept="image/jpeg,image/png"
+                (change)="photoChoisie($event)"
+              />
+            </label>
+            @if (camera) {
+              <button
+                type="button"
+                class="bouton bouton--secondaire"
+                (click)="cameraOuverte.set(true)"
+              >
+                <pg-icone nom="camera" />Prendre une photo
+              </button>
+            }
+          </div>
+        }
+        @if (cameraOuverte()) {
+          <pg-camera (capture)="envoyerPhoto($event)" (fermer)="cameraOuverte.set(false)" />
+        }
+      </section>
+
+      <section class="carte">
+        <h2><pg-icone nom="cle" />Compte utilisateur</h2>
+        @if (a.compte_utilisateur; as c) {
+          <p>
+            <span class="code">{{ c.identifiant }}</span> ·
+            <span class="statut" [attr.data-statut]="c.statut"
+              ><span class="statut__point" aria-hidden="true"></span
+              >{{ c.statut ? libellesCompte[c.statut] : '' }}</span
+            >
+          </p>
+        } @else {
+          <p class="doux">Pas de compte sur la plateforme.</p>
+        }
+      </section>
+    </aside>
+  </div>
+}
+
+<ng-template #piedEdition>
+  @if (action.erreur()) {
+    <div class="message message--erreur" role="alert">
+      {{ action.erreur() }}
+      @if (action.champs().length) {
+        <ul>
+          @for (m of action.champs(); track $index) {
+            <li>{{ m }}</li>
+          }
+        </ul>
+      }
+      @if (action.versionDepassee()) {
+        <button type="button" class="lien" (click)="recharger()">Recharger la fiche</button>
+      }
+    </div>
+  }
+  <div class="boutons">
+    <button type="submit" class="bouton bouton--principal" [disabled]="action.envoi()">
+      Enregistrer
+    </button>
+    <button type="button" class="bouton bouton--secondaire" (click)="edition.set(null)">
+      Annuler
+    </button>
+  </div>
+</ng-template>

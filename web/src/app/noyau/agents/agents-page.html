@@ -1,0 +1,328 @@
+<div class="entete">
+  <div>
+    <h1>Agents</h1>
+    <p>
+      Fiches des agents de votre périmètre : identité, carrière, affectations et, selon vos droits,
+      famille, rémunération et comptes.
+    </p>
+  </div>
+  <div class="entete__actions">
+    @if (peutExporter()) {
+      <div class="deroulant">
+        <button
+          type="button"
+          class="bouton bouton--secondaire"
+          (click)="menuExport.set(!menuExport())"
+          [attr.aria-expanded]="menuExport()"
+          aria-controls="menu-export"
+          [disabled]="exportEnCours()"
+        >
+          <pg-icone nom="telecharger" />{{ exportEnCours() ? 'Export…' : 'Exporter' }}
+        </button>
+        @if (menuExport()) {
+          <div class="deroulant__menu" id="menu-export" role="group" aria-label="Format d'export">
+            <button type="button" (click)="exporter('xlsx')">Classeur Excel (.xlsx)</button>
+            <button type="button" (click)="exporter('csv')">Texte CSV (.csv)</button>
+            <p>Liste filtrée, sans coordonnées ni données sensibles. L'export est journalisé.</p>
+          </div>
+        }
+      </div>
+    }
+    @if (peutGerer()) {
+      <button type="button" class="bouton bouton--principal" (click)="ouvrirSaisie()">
+        <pg-icone nom="plus" />Nouvel agent
+      </button>
+    }
+  </div>
+</div>
+
+@if (erreur() && !saisieOuverte()) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--erreur" role="alert">{{ erreur() }}</p>
+  </div>
+}
+
+@if (saisieOuverte()) {
+  <section class="action" aria-labelledby="titre-saisie">
+    <h2 id="titre-saisie">Nouvel agent</h2>
+    <p class="aide">
+      Saisie directe par la RH. Formation, famille, rémunération et comptes se complètent ensuite
+      sur la fiche.
+    </p>
+    <form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+      <fieldset class="groupe" formGroupName="identite">
+        <legend>Identité</legend>
+        <div class="grille">
+          <div class="champ">
+            <label for="nom">Nom *</label>
+            <input id="nom" formControlName="nom" autocomplete="off" />
+          </div>
+          <div class="champ">
+            <label for="postnom">Postnom *</label>
+            <input id="postnom" formControlName="postnom" autocomplete="off" />
+          </div>
+          <div class="champ">
+            <label for="prenom">Prénom *</label>
+            <input id="prenom" formControlName="prenom" autocomplete="off" />
+          </div>
+          <div class="champ">
+            <label for="sexe">Sexe *</label>
+            <select id="sexe" formControlName="sexe">
+              <option value="M">Masculin</option>
+              <option value="F">Féminin</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="date_naissance">Date de naissance *</label>
+            <input id="date_naissance" type="date" formControlName="date_naissance" />
+          </div>
+          <div class="champ">
+            <label for="telephone">Téléphone</label>
+            <input
+              id="telephone"
+              type="tel"
+              formControlName="telephone"
+              placeholder="+243 8XX XXX XXX"
+            />
+          </div>
+          <div class="champ">
+            <label for="email">Courriel</label>
+            <input id="email" type="email" formControlName="email" />
+          </div>
+        </div>
+      </fieldset>
+      <fieldset class="groupe" formGroupName="administratif">
+        <legend>Affectation et grade</legend>
+        <div class="grille">
+          <div class="champ">
+            <label for="matricule">Matricule *</label>
+            <input id="matricule" formControlName="matricule" placeholder="1 234 567 ou N.U" />
+          </div>
+          <div class="champ">
+            <label for="bureau">Bureau d'affectation *</label>
+            <select id="bureau" formControlName="bureau_uuid">
+              <option value="">Choisir…</option>
+              @for (division of divisions(); track division.uuid) {
+                <optgroup [label]="division.code + ' · ' + division.libelle">
+                  @for (bureau of division.enfants ?? []; track bureau.uuid) {
+                    <option [value]="bureau.uuid">{{ bureau.code }} · {{ bureau.libelle }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="grade">Grade actuel</label>
+            <select id="grade" formControlName="grade_actuel_code">
+              <option value="">Non renseigné</option>
+              @for (g of grades(); track g.code) {
+                <option [value]="g.code">{{ g.libelle }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="date_commission">Affecté depuis le</label>
+            <input id="date_commission" type="date" formControlName="date_commission_affectation" />
+          </div>
+        </div>
+      </fieldset>
+      <fieldset class="groupe" formGroupName="position">
+        <legend>Position</legend>
+        <div class="grille">
+          <div class="champ">
+            <label for="position">Position administrative *</label>
+            <select id="position" formControlName="position_administrative_code">
+              @for (p of positions(); track p.code) {
+                <option [value]="p.code">{{ p.libelle }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </fieldset>
+      @if (formulaire.touched && formulaire.invalid) {
+        <p class="champ__erreur">Remplissez les champs marqués d'un astérisque.</p>
+      }
+      @if (erreur()) {
+        <div class="message message--erreur" role="alert">
+          {{ erreur() }}
+          @if (erreursChamps().length) {
+            <ul>
+              @for (m of erreursChamps(); track $index) {
+                <li>{{ m }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+          {{ envoi() ? 'Enregistrement…' : 'Enregistrer l’agent' }}
+        </button>
+        <button type="button" class="bouton bouton--secondaire" (click)="saisieOuverte.set(false)">
+          Annuler
+        </button>
+      </div>
+    </form>
+  </section>
+}
+
+<div class="filtres">
+  <span class="outil outil--fixe"><pg-icone nom="tableau" />Tableau</span>
+  <span class="separateur" aria-hidden="true"></span>
+  <button
+    type="button"
+    class="outil"
+    [class.outil--actif]="nombreFiltres() > 0"
+    (click)="menuFiltres.set(!menuFiltres())"
+    [attr.aria-expanded]="menuFiltres()"
+    aria-controls="menu-filtres"
+  >
+    <pg-icone nom="filtre" />Filtrer
+    @if (nombreFiltres()) {
+      <span class="outil__compte">{{ nombreFiltres() }}</span>
+    }
+  </button>
+
+  @if (menuFiltres()) {
+    <div class="menu-filtres" id="menu-filtres" role="group" aria-label="Filtres">
+      <div class="menu-filtres__ligne">
+        <span>Où</span>
+        <span class="menu-filtres__champ"><pg-icone nom="statut" />Statut</span>
+        <label>
+          <span class="visuellement-masque">Statut</span>
+          <select [ngModel]="statutFiltre()" (ngModelChange)="filtrer('statut', $event)">
+            <option value="">est quelconque</option>
+            @for (s of statuts; track s) {
+              <option [value]="s">est « {{ libelles[s] }} »</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="menu-filtres__ligne">
+        <span>et</span>
+        <span class="menu-filtres__champ"><pg-icone nom="etiquette" />Grade</span>
+        <label>
+          <span class="visuellement-masque">Grade</span>
+          <select [ngModel]="gradeFiltre()" (ngModelChange)="filtrer('grade', $event)">
+            <option value="">est quelconque</option>
+            @for (g of grades(); track g.code) {
+              <option [value]="g.code">est « {{ g.code }} »</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="menu-filtres__ligne">
+        <span>et</span>
+        <span class="menu-filtres__champ"><pg-icone nom="structures" />Structure</span>
+        <label>
+          <span class="visuellement-masque">Structure</span>
+          <select [ngModel]="structureFiltre()" (ngModelChange)="filtrer('structure', $event)">
+            <option value="">est quelconque</option>
+            @for (division of divisions(); track division.uuid) {
+              <option [value]="division.uuid">relève de {{ division.code }}</option>
+              @for (bureau of division.enfants ?? []; track bureau.uuid) {
+                <option [value]="bureau.uuid">&nbsp;&nbsp;est {{ bureau.code }}</option>
+              }
+            }
+          </select>
+        </label>
+      </div>
+      <div class="menu-filtres__pied">
+        <button type="button" class="lien" (click)="effacerFiltres()">Effacer les filtres</button>
+        <button type="button" class="lien" (click)="menuFiltres.set(false)">Fermer</button>
+      </div>
+    </div>
+  }
+
+  <label class="filtres__recherche">
+    <pg-icone nom="recherche" [taille]="14" />
+    <span class="visuellement-masque">Rechercher un agent</span>
+    <input
+      type="search"
+      [formControl]="recherche"
+      placeholder="Nom, postnom, prénom ou matricule"
+    />
+  </label>
+</div>
+
+<section class="liste" aria-label="Agents">
+  @if (agents.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les agents n'ont pas pu être chargés. Réessayez dans un instant.
+    </p>
+  } @else if (agents.isLoading() && !agents.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else if (!agents.value()?.donnees?.length) {
+    <p class="liste__etat">Aucun agent ne correspond.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="utilisateur" [taille]="14" />Agent</th>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Matricule</th>
+          <th scope="col"><pg-icone nom="etiquette" [taille]="14" />Grade</th>
+          <th scope="col"><pg-icone nom="structures" [taille]="14" />Structure</th>
+          <th scope="col"><pg-icone nom="cle" [taille]="14" />Compte</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
+          <th scope="col"><span class="visuellement-masque">Fiche</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of agents.value()?.donnees ?? []; track a.uuid) {
+          <tr>
+            <td>
+              <span class="personne"><pg-avatar />{{ a.nom_complet }}</span>
+            </td>
+            <td class="code">{{ a.matricule ?? 'N.U' }}</td>
+            <td>
+              @if (a.grade) {
+                <span class="puce">{{ a.grade }}</span>
+              } @else {
+                <span class="doux">—</span>
+              }
+            </td>
+            <td>
+              <span class="puce" [title]="a.bureau?.libelle ?? ''">{{
+                a.bureau?.code ?? '—'
+              }}</span>
+            </td>
+            <td>{{ a.a_un_compte ? 'Oui' : 'Non' }}</td>
+            <td>
+              <span class="statut" [attr.data-statut]="a.statut"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ a.statut ? libelles[a.statut] : '' }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              <a class="ouvrir__bouton" [routerLink]="['/agents', a.uuid]"
+                >Ouvrir<span class="visuellement-masque"> la fiche de {{ a.nom_complet }}</span
+                ><pg-icone nom="chevronDroite" [taille]="14"
+              /></a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <nav class="pagination" aria-label="Pagination">
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() <= 1"
+        (click)="page.set(page() - 1)"
+      >
+        <pg-icone nom="chevronGauche" [taille]="14" />Précédent
+      </button>
+      <span
+        >Page {{ page() }} sur {{ pages() }} · {{ agents.value()?.meta?.total ?? 0 }} agents</span
+      >
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() >= pages()"
+        (click)="page.set(page() + 1)"
+      >
+        Suivant<pg-icone nom="chevronDroite" [taille]="14" />
+      </button>
+    </nav>
+  }
+</section>

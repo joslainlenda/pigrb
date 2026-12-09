@@ -223,7 +223,7 @@ export class Coque implements OnDestroy {
       lien: '/demandes',
       permission: 'noyau.demande.consulter',
     },
-    { libelle: 'Agents', icone: 'agents', lien: null, permission: 'noyau.agent.consulter' },
+    { libelle: 'Agents', icone: 'agents', lien: '/agents', permission: 'noyau.agent.consulter' },
     {
       libelle: 'Comptes utilisateurs',
       icone: 'comptes',
