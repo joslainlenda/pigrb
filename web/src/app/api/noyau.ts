@@ -883,7 +883,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Obtenir un lien de téléchargement signé (5 minutes) pour une photo ou une pièce
+         * Obtenir un lien signé relatif (5 minutes) vers une photo ou une pièce
          * @description Refusé tant que le fichier n'est pas déclaré SAIN par l'antivirus.
          */
         get: {
@@ -904,7 +904,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** Format: uri */
+                            /** @description Chemin relatif signé */
                             url?: string;
                             /** Format: date-time */
                             expire_le?: string;

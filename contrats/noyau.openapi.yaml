@@ -428,7 +428,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Uuid' } ]
     get:
       tags: [Demandes]
-      summary: Obtenir un lien de téléchargement signé (5 minutes) pour une photo ou une pièce
+      summary: Obtenir un lien signé relatif (5 minutes) vers une photo ou une pièce
       description: Refusé tant que le fichier n'est pas déclaré SAIN par l'antivirus.
       x-permission: noyau.demande.consulter | noyau.agent.consulter
       responses:
@@ -439,7 +439,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  url: { type: string, format: uri }
+                  url: { type: string, description: Chemin relatif signé, servi par la même origine que l'API }
                   expire_le: { type: string, format: date-time }
         '409': { description: Fichier en quarantaine ou infecté }
 

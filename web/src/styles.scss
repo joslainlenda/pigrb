@@ -552,6 +552,22 @@ button, input, select, textarea { font: inherit; }
   &[data-statut='DESACTIVE'] .statut__point {
     background: #a1a1aa;
   }
+  /* Demandes d'enregistrement. */
+  &[data-statut='EN_ATTENTE'] .statut__point {
+    background: #a1a1aa;
+  }
+  &[data-statut='EN_VERIFICATION'] .statut__point {
+    background: #3b82f6;
+  }
+  &[data-statut='A_COMPLETER'] .statut__point {
+    background: #e8a317;
+  }
+  &[data-statut='ACCEPTEE'] .statut__point {
+    background: #22a84a;
+  }
+  &[data-statut='REJETEE'] .statut__point {
+    background: var(--pg-danger);
+  }
 }
 
 /* Pied de liste : position et navigation, centrés. */

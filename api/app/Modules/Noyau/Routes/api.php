@@ -30,7 +30,7 @@ Route::middleware('throttle:noyau-public')->prefix('public')->name('public.')->g
 
 // Lien signé (5 minutes) vers une photo ou une pièce déclarée saine : la signature tient lieu de session.
 Route::get('documents/{uuid}/fichier', [DocumentController::class, 'fichier'])
-    ->whereUuid('uuid')->middleware('signed')->name('documents.fichier');
+    ->whereUuid('uuid')->middleware('signed:relative')->name('documents.fichier');
 
 // Sans authentification.
 Route::middleware('throttle:noyau-auth')->group(function () {

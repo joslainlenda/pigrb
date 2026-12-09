@@ -54,7 +54,7 @@ class DocumentController extends Controller
         $expire = now()->addMinutes(is_numeric($minutes) ? (int) $minutes : 5);
 
         return response()->json([
-            'url' => URL::temporarySignedRoute('noyau.documents.fichier', $expire, ['uuid' => $document->uuid]),
+            'url' => URL::temporarySignedRoute('noyau.documents.fichier', $expire, ['uuid' => $document->uuid], absolute: false),
             'expire_le' => $expire->utc()->toIso8601ZuluString(),
         ]);
     }

@@ -1,0 +1,529 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/demandes"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Demandes d'enregistrement</a
+    >
+    @if (demande(); as d) {
+      <h1>
+        {{ d.nom_complet }}
+        <span class="statut titre-statut" [attr.data-statut]="d.statut"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ d.statut ? libellesStatut[d.statut] : '' }}</span
+        >
+      </h1>
+      <p>
+        Demande {{ d.numero_suivi }} · soumise le {{ heure(d.soumise_le) }} (il y a
+        {{ anciennete() }} j) · {{ d.bureau?.code }}
+      </p>
+    } @else {
+      <h1>Demande d'enregistrement</h1>
+    }
+  </div>
+  @if (demande()) {
+    <div class="entete__actions">
+      @if (possible('prendre_en_charge')) {
+        <button
+          type="button"
+          class="bouton bouton--principal"
+          (click)="prendreEnCharge()"
+          [disabled]="envoi()"
+        >
+          <pg-icone nom="coche" />Prendre en charge
+        </button>
+      }
+      @if (possible('demander_complement')) {
+        <button type="button" class="bouton bouton--secondaire" (click)="ouvrir('correction')">
+          <pg-icone nom="taches" />Corriger
+        </button>
+        <button type="button" class="bouton bouton--secondaire" (click)="ouvrir('complement')">
+          <pg-icone nom="courriel" />Demander un complément
+        </button>
+      }
+      @if (possible('rejeter')) {
+        <button type="button" class="bouton bouton--secondaire" (click)="ouvrir('rejet')">
+          <pg-icone nom="fermer" />Rejeter
+        </button>
+      }
+      @if (possible('accepter')) {
+        <button type="button" class="bouton bouton--principal" (click)="ouvrir('acceptation')">
+          <pg-icone nom="coche" />Accepter
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+@if (erreur() && !fenetre()) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--erreur" role="alert">
+      {{ erreur() }}
+      @if (versionDepassee()) {
+        <button type="button" class="lien" (click)="recharger()">Recharger la demande</button>
+      }
+    </p>
+  </div>
+}
+
+@if (lecture.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">
+      Cette demande est introuvable ou hors de votre périmètre.
+    </p>
+  </div>
+} @else if (!demande()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let d = demande()!;
+  @let s = saisie()!;
+
+  <!-- Fenêtre d'action, sous la barre de titre. -->
+  @if (fenetre(); as f) {
+    <section class="action" [attr.aria-label]="'Action sur la demande'">
+      @switch (f) {
+        @case ('complement') {
+          <h2>Demander un complément</h2>
+          <p class="aide">
+            Le demandeur reçoit ce motif par courriel avec un lien valable 20 jours pour corriger sa
+            demande. Sans réponse, elle sera close.
+          </p>
+          <div class="champ">
+            <label for="motif">Ce qu'il faut compléter ou corriger *</label>
+            <textarea id="motif" rows="3" [formControl]="motif"></textarea>
+            @if (motif.touched && motif.invalid) {
+              <p class="champ__erreur">Le motif est obligatoire (5 caractères au moins).</p>
+            }
+          </div>
+          <div class="boutons">
+            <button
+              type="button"
+              class="bouton bouton--principal"
+              (click)="demanderComplement()"
+              [disabled]="envoi()"
+            >
+              Envoyer la demande de complément
+            </button>
+            <button type="button" class="bouton bouton--secondaire" (click)="fermer()">
+              Annuler
+            </button>
+          </div>
+        }
+        @case ('rejet') {
+          <h2>Rejeter la demande</h2>
+          <p class="aide">
+            Le motif est visible par le demandeur dans le suivi. Les données d'une demande rejetée
+            sont effacées après 3 mois.
+          </p>
+          <div class="champ">
+            <label for="motif">Motif du rejet *</label>
+            <textarea id="motif" rows="3" [formControl]="motif"></textarea>
+            @if (motif.touched && motif.invalid) {
+              <p class="champ__erreur">Le motif est obligatoire (5 caractères au moins).</p>
+            }
+          </div>
+          <div class="boutons">
+            <button
+              type="button"
+              class="bouton bouton--danger"
+              (click)="rejeter()"
+              [disabled]="envoi()"
+            >
+              Rejeter
+            </button>
+            <button type="button" class="bouton bouton--secondaire" (click)="fermer()">
+              Annuler
+            </button>
+          </div>
+        }
+        @case ('acceptation') {
+          <h2>Accepter la demande</h2>
+          <form [formGroup]="decision" (ngSubmit)="accepter()">
+            <fieldset class="choix">
+              <legend class="visuellement-masque">Décision</legend>
+              <label class="choix__option">
+                <input type="radio" formControlName="type" value="CREATION" />
+                <span>
+                  <strong>Créer une fiche agent</strong>
+                  <span class="aide"
+                    >Identité, matricule, grade et affectation au bureau {{ d.bureau?.code }}. Aucun
+                    compte utilisateur n'est créé.</span
+                  >
+                </span>
+              </label>
+              <label
+                class="choix__option"
+                [class.choix__option--inactif]="!agentsCandidats().length"
+              >
+                <input
+                  type="radio"
+                  formControlName="type"
+                  value="FUSION"
+                  [attr.disabled]="agentsCandidats().length ? null : true"
+                />
+                <span>
+                  <strong>Compléter une fiche existante</strong>
+                  <span class="aide">
+                    @if (agentsCandidats().length) {
+                      Les valeurs vides de la fiche sont reprises de la demande ; rien n'est écrasé.
+                    } @else {
+                      Aucune fiche agent ne ressemble à ce demandeur.
+                    }
+                  </span>
+                </span>
+              </label>
+            </fieldset>
+            @if (decision.controls.type.value === 'FUSION') {
+              <fieldset class="choix choix--agents">
+                <legend>Fiche à compléter</legend>
+                @for (c of agentsCandidats(); track c.uuid) {
+                  <label class="choix__option">
+                    <input type="radio" formControlName="agent_uuid" [value]="c.uuid" />
+                    <span>
+                      <strong>{{ c.nom_complet }}</strong> · {{ c.matricule ?? 'N.U' }}
+                      <span class="aide">Ressemblance {{ scorePourcent(c) }} %</span>
+                    </span>
+                  </label>
+                }
+              </fieldset>
+            }
+            @if (erreur(); as m) {
+              <p class="message message--erreur" role="alert">{{ m }}</p>
+            }
+            <div class="boutons">
+              <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+                Confirmer l'acceptation
+              </button>
+              <button type="button" class="bouton bouton--secondaire" (click)="fermer()">
+                Annuler
+              </button>
+            </div>
+          </form>
+        }
+        @case ('correction') {
+          <h2>Corriger la demande</h2>
+          <p class="aide">
+            Les valeurs soumises et corrigées sont conservées dans l'historique. Les autres blocs
+            restent tels que le demandeur les a saisis.
+          </p>
+          <form [formGroup]="correction" (ngSubmit)="corriger()">
+            <div class="grille" formGroupName="identite">
+              <div class="champ">
+                <label for="c-nom">Nom *</label><input id="c-nom" formControlName="nom" />
+              </div>
+              <div class="champ">
+                <label for="c-postnom">Postnom *</label
+                ><input id="c-postnom" formControlName="postnom" />
+              </div>
+              <div class="champ">
+                <label for="c-prenom">Prénom *</label
+                ><input id="c-prenom" formControlName="prenom" />
+              </div>
+              <div class="champ">
+                <label for="c-sexe">Sexe *</label>
+                <select id="c-sexe" formControlName="sexe">
+                  <option value="M">Masculin</option>
+                  <option value="F">Féminin</option>
+                </select>
+              </div>
+              <div class="champ">
+                <label for="c-naissance">Date de naissance *</label
+                ><input id="c-naissance" type="date" formControlName="date_naissance" />
+              </div>
+              <div class="champ">
+                <label for="c-ville">Ville de naissance</label
+                ><input id="c-ville" formControlName="ville_naissance" />
+              </div>
+              <div class="champ">
+                <label for="c-pays">Pays de naissance</label
+                ><input id="c-pays" formControlName="pays_naissance" />
+              </div>
+              <div class="champ">
+                <label for="c-tel">Téléphone *</label
+                ><input id="c-tel" type="tel" formControlName="telephone" />
+              </div>
+              <div class="champ">
+                <label for="c-email">Courriel *</label
+                ><input id="c-email" type="email" formControlName="email" />
+              </div>
+              <div class="champ">
+                <label for="c-adresse">Adresse</label
+                ><input id="c-adresse" formControlName="adresse" />
+              </div>
+            </div>
+            <div class="grille" formGroupName="administratif">
+              <div class="champ">
+                <label for="c-matricule">Matricule * (ou N.U)</label
+                ><input id="c-matricule" formControlName="matricule" />
+              </div>
+              <div class="champ">
+                <label for="c-bureau">Bureau *</label>
+                <select id="c-bureau" formControlName="bureau_uuid">
+                  @for (division of divisions(); track division.uuid) {
+                    <optgroup [label]="division.code + ' · ' + division.libelle">
+                      @for (b of division.enfants ?? []; track b.uuid) {
+                        <option [value]="b.uuid">{{ b.code }} · {{ b.libelle }}</option>
+                      }
+                    </optgroup>
+                  }
+                </select>
+              </div>
+              <div class="champ">
+                <label for="c-grade">Grade actuel</label>
+                <select id="c-grade" formControlName="grade_actuel_code">
+                  <option value="">—</option>
+                  @for (g of referentiels.value()?.grades ?? []; track g.code) {
+                    <option [value]="g.code">{{ g.libelle }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="champ">
+              <label for="c-commentaire">Motif de la correction *</label>
+              <textarea id="c-commentaire" rows="2" formControlName="commentaire"></textarea>
+              @if (
+                correction.controls.commentaire.touched && correction.controls.commentaire.invalid
+              ) {
+                <p class="champ__erreur">Expliquez la correction (5 caractères au moins).</p>
+              }
+            </div>
+            @if (erreur(); as m) {
+              <div class="message message--erreur" role="alert">
+                {{ m }}
+                @if (erreursChamps().length) {
+                  <ul>
+                    @for (e of erreursChamps(); track $index) {
+                      <li>{{ e }}</li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+            <div class="boutons">
+              <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+                Enregistrer les corrections
+              </button>
+              <button type="button" class="bouton bouton--secondaire" (click)="fermer()">
+                Annuler
+              </button>
+            </div>
+          </form>
+        }
+      }
+      @if (erreur() && (f === 'complement' || f === 'rejet')) {
+        <p class="message message--erreur" role="alert">
+          {{ erreur() }}
+          @if (versionDepassee()) {
+            <button type="button" class="lien" (click)="recharger()">Recharger la demande</button>
+          }
+        </p>
+      }
+    </section>
+  }
+
+  <div class="disposition">
+    <div class="fiche">
+      @if (d.statut === 'REJETEE' || d.statut === 'A_COMPLETER') {
+        <p class="message message--avertissement">
+          <strong>{{ d.statut === 'REJETEE' ? 'Motif du rejet' : 'Complément demandé' }} :</strong>
+          {{ d.motif_decision }}
+        </p>
+      }
+      @if (d.statut === 'ACCEPTEE') {
+        <p class="message message--succes">
+          Acceptée le {{ heure(d.traitee_le) }} par {{ d.traitee_par ?? '—' }} ({{
+            d.decision === 'FUSION' ? 'fiche existante complétée' : 'fiche créée'
+          }}).
+        </p>
+      }
+
+      <section class="bloc">
+        <h2><pg-icone nom="utilisateur" />Identité</h2>
+        <dl>
+          <dt>Nom complet</dt>
+          <dd>{{ s.identite.nom }} {{ s.identite.postnom }} {{ s.identite.prenom }}</dd>
+          <dt>Sexe</dt>
+          <dd>{{ s.identite.sexe === 'F' ? 'Féminin' : 'Masculin' }}</dd>
+          <dt>Naissance</dt>
+          <dd>
+            {{ jour(s.identite.date_naissance) }} · {{ texte(s.identite.ville_naissance) }},
+            {{ texte(s.identite.pays_naissance) }}
+          </dd>
+          <dt>Téléphone</dt>
+          <dd>{{ s.identite.telephone }}</dd>
+          <dt>Courriel</dt>
+          <dd>{{ s.identite.email }}</dd>
+          <dt>Adresse</dt>
+          <dd>{{ texte(s.identite.adresse) }}</dd>
+        </dl>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="structures" />Situation administrative</h2>
+        <dl>
+          <dt>Matricule</dt>
+          <dd>{{ s.administratif.matricule }}</dd>
+          <dt>Bureau</dt>
+          <dd>{{ structure(s.administratif.bureau_uuid) }}</dd>
+          <dt>Grade d'engagement</dt>
+          <dd>{{ libelle('grades', s.administratif.grade_engagement_code) }}</dd>
+          <dt>Admission</dt>
+          <dd>
+            {{ texte(s.administratif.reference_arrete_admission) }} ·
+            {{ jour(s.administratif.date_arrete_admission) }}
+          </dd>
+          <dt>Grade actuel</dt>
+          <dd>{{ libelle('grades', s.administratif.grade_actuel_code) }}</dd>
+          <dt>Avancement</dt>
+          <dd>{{ texte(s.administratif.reference_avancement_grade) }}</dd>
+          <dt>Commission d'affectation</dt>
+          <dd>
+            {{ texte(s.administratif.reference_commission_affectation) }} ·
+            {{ jour(s.administratif.date_commission_affectation) }}
+          </dd>
+          <dt>Position</dt>
+          <dd>
+            {{ libelle('positions_administratives', s.position.position_administrative_code) }}
+          </dd>
+          @if (s.position.reference_arrete_transfert) {
+            <dt>Arrêté de transfert</dt>
+            <dd>
+              {{ s.position.reference_arrete_transfert }} ·
+              {{ jour(s.position.date_arrete_transfert) }}
+            </dd>
+          }
+        </dl>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="referentiels" />Formation</h2>
+        <dl>
+          <dt>Niveau d'études</dt>
+          <dd>{{ libelle('niveaux_etudes', s.formation.niveau_etudes_code) }}</dd>
+          <dt>Domaine</dt>
+          <dd>{{ texte(s.formation.domaine_etudes) }}</dd>
+          <dt>Formation complémentaire</dt>
+          <dd>{{ texte(s.formation.formation_complementaire) }}</dd>
+          <dt>Besoin de formation</dt>
+          <dd>
+            {{
+              s.formation.besoin_formation
+                ? 'Oui · ' + texte(s.formation.domaine_formation_souhaite)
+                : 'Non'
+            }}
+          </dd>
+        </dl>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="cle" />Rémunération et comptes</h2>
+        <dl>
+          @for (t of referentiels.value()?.types_remuneration ?? []; track t.code) {
+            <dt>{{ t.libelle }}</dt>
+            <dd>{{ percu(t.code!) }}</dd>
+          }
+          @for (c of s.comptes_bancaires ?? []; track $index) {
+            <dt>Compte {{ c.principal ? '(principal)' : '' }}</dt>
+            <dd class="code">{{ libelle('banques', c.banque_code) }} · {{ c.numero }}</dd>
+          } @empty {
+            <dt>Comptes bancaires</dt>
+            <dd>Aucun</dd>
+          }
+        </dl>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="agents" />Famille</h2>
+        <dl>
+          <dt>État civil</dt>
+          <dd>{{ libelle('etats_civils', s.famille.etat_civil_code) }}</dd>
+          @if (s.famille.nom_conjoint) {
+            <dt>Conjoint</dt>
+            <dd>{{ s.famille.nom_conjoint }}</dd>
+          }
+          <dt>Contact familial</dt>
+          <dd>{{ texte(s.famille.contact_famille) }}</dd>
+          <dt>Enfants</dt>
+          <dd>
+            {{ s.famille.nombre_enfants }}
+            @for (e of s.famille.enfants ?? []; track $index) {
+              <br />{{ e.nom_complet }} · {{ jour(e.date_naissance) }}
+            }
+          </dd>
+        </dl>
+      </section>
+    </div>
+
+    <aside class="cote">
+      <section class="carte">
+        <h2><pg-icone nom="photo" />Photo</h2>
+        @if (!d.photo_uuid) {
+          <p class="doux">Aucune photo jointe.</p>
+        } @else if (photo.value(); as url) {
+          <img class="photo" [src]="url" alt="Photo d'identité du demandeur" />
+        } @else if (photo.error()) {
+          <p class="doux">
+            Photo en cours d'analyse antivirus : elle s'affichera une fois déclarée saine.
+          </p>
+        } @else {
+          <p class="doux" role="status">Chargement…</p>
+        }
+      </section>
+
+      @if (peutTraiter()) {
+        <section class="carte">
+          <h2><pg-icone nom="partage" />Doublons possibles</h2>
+          @for (c of doublons.value() ?? []; track c.uuid) {
+            <div class="candidat">
+              <div class="candidat__tete">
+                <strong>{{ c.nom_complet }}</strong>
+                <span class="score">{{ scorePourcent(c) }} %</span>
+              </div>
+              <span class="doux"
+                >{{ c.type === 'AGENT' ? 'Fiche agent' : 'Autre demande' }} ·
+                {{ c.matricule ?? 'N.U' }} · {{ jour(c.date_naissance) }}</span
+              >
+              <div>
+                @for (critere of c.criteres ?? []; track critere) {
+                  <span class="puce">{{ libellesCritere[critere] ?? critere }}</span>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p class="doux">Aucun agent ni aucune autre demande ne ressemble à ce demandeur.</p>
+          }
+        </section>
+      }
+
+      <section class="carte">
+        <h2><pg-icone nom="horloge" />Historique</h2>
+        <ol class="historique">
+          @for (e of historique.value() ?? []; track $index) {
+            <li>
+              <span class="historique__quand">{{ heure(e.horodatage) }}</span>
+              <span>
+                <strong>{{ e.acteur ?? 'Demandeur' }}</strong>
+                @if (e.statut_avant !== e.statut_apres && e.statut_apres) {
+                  · {{ libelleStatut(e.statut_apres) }}
+                } @else {
+                  · Correction
+                }
+              </span>
+              @if (e.commentaire) {
+                <span class="doux">{{ e.commentaire }}</span>
+              }
+              @for (c of corrections(e); track c.champ) {
+                <span class="ecart"
+                  >{{ c.champ }} : <del>{{ c.avant }}</del> → {{ c.apres }}</span
+                >
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    </aside>
+  </div>
+}

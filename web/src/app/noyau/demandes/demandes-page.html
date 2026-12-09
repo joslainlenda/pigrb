@@ -1,0 +1,164 @@
+<div class="entete">
+  <div>
+    <h1>Demandes d'enregistrement</h1>
+    <p>
+      Demandes reçues par le formulaire public pour les bureaux de votre périmètre. Une demande non
+      traitée est signalée après {{ joursAlerte }} jours.
+    </p>
+  </div>
+  <div class="entete__actions">
+    <a class="bouton bouton--secondaire" href="/enregistrement" target="_blank" rel="noopener">
+      <pg-icone nom="lien" />Formulaire public
+    </a>
+  </div>
+</div>
+
+<div class="filtres">
+  <span class="outil outil--fixe"><pg-icone nom="tableau" />Tableau</span>
+  <span class="separateur" aria-hidden="true"></span>
+  <button
+    type="button"
+    class="outil"
+    [class.outil--actif]="nombreFiltres() > 0"
+    (click)="menuFiltres.set(!menuFiltres())"
+    [attr.aria-expanded]="menuFiltres()"
+    aria-controls="menu-filtres"
+  >
+    <pg-icone nom="filtre" />Filtrer
+    @if (nombreFiltres()) {
+      <span class="outil__compte">{{ nombreFiltres() }}</span>
+    }
+  </button>
+  <label class="outil">
+    <pg-icone nom="tri" />
+    <span class="visuellement-masque">Trier</span>
+    <select class="tri" [ngModel]="tri()" (ngModelChange)="trier($event)">
+      <option value="-soumise_le">Plus récentes</option>
+      <option value="soumise_le">Plus anciennes</option>
+      <option value="nom">Nom (A → Z)</option>
+      <option value="-nom">Nom (Z → A)</option>
+    </select>
+  </label>
+
+  @if (menuFiltres()) {
+    <div class="menu-filtres" id="menu-filtres" role="group" aria-label="Filtres">
+      <div class="menu-filtres__ligne">
+        <span>Où</span>
+        <span class="menu-filtres__champ"><pg-icone nom="statut" />Statut</span>
+        <label>
+          <span class="visuellement-masque">Statut</span>
+          <select [ngModel]="statutFiltre()" (ngModelChange)="filtrerStatut($event)">
+            <option value="">est quelconque</option>
+            @for (s of statuts; track s) {
+              <option [value]="s">est « {{ libelles[s] }} »</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="menu-filtres__pied">
+        <button type="button" class="lien" (click)="effacerFiltres()">Effacer les filtres</button>
+        <button type="button" class="lien" (click)="menuFiltres.set(false)">Fermer</button>
+      </div>
+    </div>
+  }
+
+  <label class="filtres__recherche">
+    <pg-icone nom="recherche" [taille]="14" />
+    <span class="visuellement-masque">Rechercher une demande</span>
+    <input
+      type="search"
+      [formControl]="recherche"
+      placeholder="Nom, matricule, téléphone ou n° de suivi"
+    />
+  </label>
+</div>
+
+<section class="liste" aria-label="Demandes">
+  @if (demandes.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les demandes n'ont pas pu être chargées. Réessayez dans un instant.
+    </p>
+  } @else if (demandes.isLoading() && !demandes.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else if (!demandes.value()?.donnees?.length) {
+    <p class="liste__etat">Aucune demande ne correspond.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />N° de suivi</th>
+          <th scope="col"><pg-icone nom="utilisateur" [taille]="14" />Demandeur</th>
+          <th scope="col"><pg-icone nom="etiquette" [taille]="14" />Matricule</th>
+          <th scope="col"><pg-icone nom="structures" [taille]="14" />Bureau</th>
+          <th scope="col"><pg-icone nom="calendrier" [taille]="14" />Soumise le</th>
+          <th scope="col"><pg-icone nom="partage" [taille]="14" />Doublons</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
+          <th scope="col"><span class="visuellement-masque">Détail</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (d of demandes.value()?.donnees ?? []; track d.uuid) {
+          <tr>
+            <td class="code">{{ d.numero_suivi }}</td>
+            <td>
+              <span class="personne"><pg-avatar />{{ d.nom_complet }}</span>
+            </td>
+            <td class="code">{{ d.matricule ?? 'N.U' }}</td>
+            <td>
+              <span class="puce">{{ d.bureau?.code }}</span>
+            </td>
+            <td>
+              {{ soumiseLe(d) }}
+              @if (enRetard(d)) {
+                <span class="retard" title="Non traitée depuis plus de {{ joursAlerte }} jours"
+                  >{{ anciennete(d) }} j</span
+                >
+              }
+            </td>
+            <td>
+              @if (d.doublons_potentiels) {
+                <span class="doublons">{{ d.doublons_potentiels }} possible(s)</span>
+              } @else {
+                <span class="doux">—</span>
+              }
+            </td>
+            <td>
+              <span class="statut" [attr.data-statut]="d.statut"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ d.statut ? libelles[d.statut] : '' }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              <a class="ouvrir__bouton" [routerLink]="['/demandes', d.uuid]"
+                >Ouvrir<span class="visuellement-masque"> la demande {{ d.numero_suivi }}</span
+                ><pg-icone nom="chevronDroite" [taille]="14"
+              /></a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <nav class="pagination" aria-label="Pagination">
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() <= 1"
+        (click)="page.set(page() - 1)"
+      >
+        <pg-icone nom="chevronGauche" [taille]="14" />Précédent
+      </button>
+      <span
+        >Page {{ page() }} sur {{ pages() }} ·
+        {{ demandes.value()?.meta?.total ?? 0 }} demandes</span
+      >
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() >= pages()"
+        (click)="page.set(page() + 1)"
+      >
+        Suivant<pg-icone nom="chevronDroite" [taille]="14" />
+      </button>
+    </nav>
+  }
+</section>

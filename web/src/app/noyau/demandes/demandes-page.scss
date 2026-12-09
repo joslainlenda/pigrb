@@ -1,0 +1,32 @@
+.tri {
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.retard {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--pg-alerte-fond);
+  color: var(--pg-alerte);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.doublons {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--pg-alerte-fond);
+  color: var(--pg-alerte);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ouvrir__bouton {
+  text-decoration: none;
+}

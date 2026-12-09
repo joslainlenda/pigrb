@@ -25,3 +25,7 @@ export type EvenementAudit = Schemas['EvenementAudit'];
 export type DemandeSaisie = Schemas['DemandeSaisie'];
 export type StatutDemande = Schemas['StatutDemande'];
 export type ReferentielsPublics = Schemas['ReferentielsPublics'];
+export type DemandeResume = Schemas['DemandeResume'];
+export type Demande = Schemas['Demande'];
+export type CandidatDoublon = Schemas['CandidatDoublon'];
+export type EvenementHistorique = Schemas['EvenementHistorique'];

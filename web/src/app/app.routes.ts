@@ -39,6 +39,18 @@ export const routes: Routes = [
           import('./noyau/referentiels/referentiels-page').then((m) => m.ReferentielsPage),
       },
       {
+        path: 'demandes',
+        title: "Demandes d'enregistrement · PIGRB",
+        canActivate: [exigePermission('noyau.demande.consulter')],
+        loadComponent: () => import('./noyau/demandes/demandes-page').then((m) => m.DemandesPage),
+      },
+      {
+        path: 'demandes/:uuid',
+        title: "Demande d'enregistrement · PIGRB",
+        canActivate: [exigePermission('noyau.demande.consulter')],
+        loadComponent: () => import('./noyau/demandes/demande-page').then((m) => m.DemandePage),
+      },
+      {
         path: 'comptes',
         title: 'Comptes utilisateurs · PIGRB',
         canActivate: [exigePermission('noyau.compte.consulter')],
