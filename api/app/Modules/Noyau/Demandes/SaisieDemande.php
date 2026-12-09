@@ -334,7 +334,7 @@ final class SaisieDemande
      *
      * @return list<string>
      */
-    private function codes(string $table, ?string $drapeau = null): array
+    public function codes(string $table, ?string $drapeau = null): array
     {
         $cle = $table.'|'.$drapeau;
         if (! isset($this->actifs[$cle])) {

@@ -1,13 +1,14 @@
 openapi: 3.1.0
 info:
   title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
     d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
     rôles, permissions, notifications et audit.
 
-    Implémenté : authentification, structures (lecture), agents (consultation simplifiée), comptes,
+    Implémenté : authentification, structures (lecture), agents (fiche complète, saisie RH,
+    affectations, transferts, famille, rémunération, comptes bancaires, photo, export), comptes,
     attributions de rôles, rôles et permissions (lecture), référentiels (lecture), journal d'audit,
     formulaire public (référentiels, défi, envoi, suivi, complément).
     Le reste du document est la conception soumise à validation.
@@ -439,7 +440,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  url: { type: string, description: Chemin relatif signé, servi par la même origine que l'API }
+                  url: { type: string, description: "Chemin relatif signé, servi par la même origine que l'API" }
                   expire_le: { type: string, format: date-time }
         '409': { description: Fichier en quarantaine ou infecté }
 
@@ -508,10 +509,15 @@ paths:
     get:
       tags: [Agents]
       summary: Exporter la liste filtrée (Excel ou CSV), sans données sensibles
+      description: Matricule, nom, postnom, prénom, sexe, grade, structure, date d'affectation et statut ; ni coordonnées ni données sensibles. Chaque export est journalisé.
       x-permission: noyau.agent.exporter
       parameters:
         - { name: format, in: query, schema: { type: string, enum: [xlsx, csv], default: xlsx } }
+        - { name: q, in: query, schema: { type: string } }
         - { name: structure, in: query, schema: { type: string, format: uuid } }
+        - { name: grade, in: query, schema: { type: string } }
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutAgent' } }
+        - { name: avec_compte, in: query, schema: { type: boolean } }
       responses:
         '200':
           description: Fichier
@@ -537,6 +543,7 @@ paths:
     patch:
       tags: [Agents]
       summary: Modifier les informations d'un agent
+      description: Chaque bloc envoyé est validé en entier et remplace les valeurs de la fiche ; un bloc absent ne change pas. Le bureau ne se change pas ici (nouvelle affectation datée).
       x-permission: noyau.agent.gerer
       parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
       requestBody:
@@ -545,7 +552,13 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/AgentSaisie' }
       responses:
-        '200': { description: Agent modifié }
+        '200':
+          description: Agent modifié
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Agent' }
+        '409': { description: Matricule déjà attribué à un autre agent }
         '412': { $ref: '#/components/responses/VersionDepassee' }
         '422': { $ref: '#/components/responses/Validation' }
 
@@ -564,10 +577,14 @@ paths:
               required: [statut, date_statut]
               properties:
                 statut: { $ref: '#/components/schemas/StatutAgent' }
-                date_statut: { type: string, format: date }
-                motif: { type: string }
+                date_statut: { type: string, format: date, description: Pas dans le futur }
+                motif: { type: string, maxLength: 500 }
       responses:
-        '200': { description: Statut changé }
+        '200':
+          description: Statut changé ; hors ACTIF, les comptes actifs ou en attente sont désactivés
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Agent' }
 
   /agents/{uuid}/photo:
     parameters: [ { $ref: '#/components/parameters/Uuid' } ]
@@ -575,15 +592,14 @@ paths:
       tags: [Agents]
       summary: Remplacer la photo
       x-permission: noyau.agent.gerer
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [photo]
-              properties:
-                photo: { type: string, format: binary }
+      requestBody: { $ref: '#/components/requestBodies/PhotoAgent' }
+      responses:
+        '204': { description: Photo remplacée (en quarantaine jusqu'à l'analyse) }
+    post:
+      tags: [Agents]
+      summary: Remplacer la photo (équivalent de PUT, pour les clients qui n'envoient pas de multipart en PUT)
+      x-permission: noyau.agent.gerer
+      requestBody: { $ref: '#/components/requestBodies/PhotoAgent' }
       responses:
         '204': { description: Photo remplacée (en quarantaine jusqu'à l'analyse) }
 
@@ -602,6 +618,7 @@ paths:
     post:
       tags: [Agents]
       summary: Nouvelle affectation (clôt l'affectation en cours à la veille de date_debut)
+      description: date_debut doit suivre le début de l'affectation en cours ; la structure doit relever du périmètre du demandeur.
       x-permission: noyau.agent.gerer
       requestBody:
         required: true
@@ -609,7 +626,11 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/AffectationSaisie' }
       responses:
-        '201': { description: Affectation créée }
+        '201':
+          description: Affectation créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Affectation' }
         '422': { $ref: '#/components/responses/Validation' }
 
   /agents/{uuid}/transferts:
@@ -634,7 +655,11 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/Transfert' }
       responses:
-        '201': { description: Transfert ajouté }
+        '201':
+          description: Transfert ajouté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfert' }
 
   /agents/{uuid}/famille:
     parameters: [ { $ref: '#/components/parameters/Uuid' } ]
@@ -645,6 +670,7 @@ paths:
       responses:
         '200':
           description: Famille
+          headers: { ETag: { $ref: '#/components/headers/ETag', description: Version de la fiche agent } }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Famille' }
@@ -659,7 +685,13 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/Famille' }
       responses:
-        '200': { description: Situation enregistrée }
+        '200':
+          description: Situation enregistrée (enfants remplacés)
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Famille' }
+        '422': { $ref: '#/components/responses/Validation' }
         '412': { $ref: '#/components/responses/VersionDepassee' }
 
   /agents/{uuid}/remuneration:
@@ -677,6 +709,7 @@ paths:
     put:
       tags: [Agents]
       summary: Mettre à jour les éléments perçus (une ligne historisée par changement)
+      description: La ligne en cours est close la veille de date_effet (aujourd'hui par défaut) ; un changement daté du même jour que la ligne en cours la corrige. Sans ligne, l'élément est réputé non perçu.
       x-permission: noyau.agent.gerer_sensible
       requestBody:
         required: true
@@ -692,13 +725,17 @@ paths:
                   percu: { type: boolean }
                   date_effet: { type: string, format: date }
       responses:
-        '200': { description: Éléments mis à jour }
+        '200':
+          description: Éléments mis à jour (un par type actif)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ElementRemuneration' } }
 
   /agents/{uuid}/comptes-bancaires:
     parameters: [ { $ref: '#/components/parameters/Uuid' } ]
     get:
       tags: [Agents]
-      summary: Comptes bancaires (numéros masqués)
+      summary: Comptes bancaires (numéros masqués), ouverts puis clos
       x-permission: noyau.agent.consulter_sensible
       responses:
         '200':
@@ -709,6 +746,7 @@ paths:
     post:
       tags: [Agents]
       summary: Ajouter un compte bancaire
+      description: Le premier compte ouvert devient principal ; un nouveau compte principal retire ce statut à l'ancien.
       x-permission: noyau.agent.gerer_sensible
       requestBody:
         required: true
@@ -716,8 +754,12 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/CompteBancaireSaisie' }
       responses:
-        '201': { description: Compte ajouté }
-        '409': { description: Numéro déjà rattaché à un autre agent }
+        '201':
+          description: Compte ajouté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompteBancaire' }
+        '409': { description: Numéro déjà rattaché à un autre agent (ou déjà enregistré pour celui-ci) }
 
   /agents/{uuid}/comptes-bancaires/{compte_uuid}:
     parameters:
@@ -749,10 +791,15 @@ paths:
             schema:
               type: object
               properties:
-                principal: { type: boolean }
-                date_fin: { type: string, format: date }
+                principal: { type: boolean, enum: [true], description: Désigne ce compte comme principal }
+                date_fin: { type: string, format: date, description: "Clôture (pas avant l'ouverture, pas dans le futur)" }
       responses:
-        '200': { description: Compte modifié }
+        '200':
+          description: Compte modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompteBancaire' }
+        '409': { description: Compte déjà clos }
 
   /comptes:
     get:
@@ -1182,6 +1229,17 @@ components:
       name: pigrb_session
       description: Cookie de session Laravel Sanctum ; chaque requête modifiante envoie aussi l'en-tête X-XSRF-TOKEN.
 
+  requestBodies:
+    PhotoAgent:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [photo]
+            properties:
+              photo: { type: string, format: binary, description: 'JPEG ou PNG, 5 Mo au plus' }
+
   headers:
     ETag:
       description: Version de la ressource, à renvoyer dans If-Match
@@ -1496,7 +1554,10 @@ components:
 
     AgentSaisie:
       type: object
-      description: Mêmes blocs que DemandeSaisie, sans la confirmation ni les données sensibles (gérées par leurs propres routes).
+      description: |
+        Mêmes blocs que DemandeSaisie, sans la confirmation ni les données sensibles (gérées par leurs propres routes).
+        En création, identite, administratif (avec bureau_uuid) et position sont exigés ; téléphone et courriel y sont facultatifs.
+        En modification, administratif.bureau_uuid est refusé.
       properties:
         identite: { $ref: '#/components/schemas/DemandeSaisie/properties/identite' }
         administratif: { $ref: '#/components/schemas/DemandeSaisie/properties/administratif' }
@@ -1511,14 +1572,21 @@ components:
             identite: { $ref: '#/components/schemas/DemandeSaisie/properties/identite' }
             administratif:
               type: object
-              description: Fiche simplifiée ; les autres champs administratifs viendront avec la gestion complète des agents.
               properties:
                 matricule: { $ref: '#/components/schemas/Matricule' }
                 matricule_statut: { type: string, enum: [ATTRIBUE, NON_ATTRIBUE] }
+                date_arrete_admission: { type: [string, 'null'], format: date }
+                grade_engagement_code: { type: [string, 'null'] }
+                reference_arrete_admission: { type: [string, 'null'] }
                 grade_actuel_code: { type: [string, 'null'] }
+                reference_avancement_grade: { type: [string, 'null'] }
             formation: { $ref: '#/components/schemas/DemandeSaisie/properties/formation' }
+            position:
+              type: object
+              properties:
+                position_administrative_code: { type: [string, 'null'] }
             affectation_en_cours: { $ref: '#/components/schemas/Affectation' }
-            photo_uuid: { type: [string, 'null'], format: uuid }
+            photo_uuid: { type: [string, 'null'], format: uuid, description: 'Photo, à demander par GET /documents/{uuid}/lien' }
             statut_date: { type: [string, 'null'], format: date }
             famille: { $ref: '#/components/schemas/Famille' }
             remuneration: { type: array, items: { $ref: '#/components/schemas/ElementRemuneration' } }
@@ -1553,7 +1621,8 @@ components:
       type: object
       required: [reference_arrete]
       properties:
-        reference_arrete: { type: string }
+        uuid: { type: string, format: uuid, readOnly: true }
+        reference_arrete: { type: string, maxLength: 255 }
         date_arrete: { type: [string, 'null'], format: date }
         commentaire: { type: [string, 'null'] }
 

@@ -904,7 +904,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description Chemin relatif signé */
+                            /** @description Chemin relatif signé, servi par la même origine que l'API */
                             url?: string;
                             /** Format: date-time */
                             expire_le?: string;
@@ -1073,12 +1073,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Exporter la liste filtrée (Excel ou CSV), sans données sensibles */
+        /**
+         * Exporter la liste filtrée (Excel ou CSV), sans données sensibles
+         * @description Matricule, nom, postnom, prénom, sexe, grade, structure, date d'affectation et statut ; ni coordonnées ni données sensibles. Chaque export est journalisé.
+         */
         get: {
             parameters: {
                 query?: {
                     format?: "xlsx" | "csv";
+                    q?: string;
                     structure?: string;
+                    grade?: string;
+                    statut?: components["schemas"]["StatutAgent"];
+                    avec_compte?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -1148,7 +1155,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Modifier les informations d'un agent */
+        /**
+         * Modifier les informations d'un agent
+         * @description Chaque bloc envoyé est validé en entier et remplace les valeurs de la fiche ; un bloc absent ne change pas. Le bureau ne se change pas ici (nouvelle affectation datée).
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1168,6 +1178,16 @@ export interface paths {
             responses: {
                 /** @description Agent modifié */
                 200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Agent"];
+                    };
+                };
+                /** @description Matricule déjà attribué à un autre agent */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1203,19 +1223,24 @@ export interface paths {
                 content: {
                     "application/json": {
                         statut: components["schemas"]["StatutAgent"];
-                        /** Format: date */
+                        /**
+                         * Format: date
+                         * @description Pas dans le futur
+                         */
                         date_statut: string;
                         motif?: string;
                     };
                 };
             };
             responses: {
-                /** @description Statut changé */
+                /** @description Statut changé ; hors ACTIF, les comptes actifs ou en attente sont désactivés */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Agent"];
+                    };
                 };
             };
         };
@@ -1246,14 +1271,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "multipart/form-data": {
-                        /** Format: binary */
-                        photo: string;
-                    };
-                };
-            };
+            requestBody: components["requestBodies"]["PhotoAgent"];
             responses: {
                 /** @description Photo remplacée (en quarantaine jusqu'à l'analyse) */
                 204: {
@@ -1264,7 +1282,27 @@ export interface paths {
                 };
             };
         };
-        post?: never;
+        /** Remplacer la photo (équivalent de PUT, pour les clients qui n'envoient pas de multipart en PUT) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["PhotoAgent"];
+            responses: {
+                /** @description Photo remplacée (en quarantaine jusqu'à l'analyse) */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1304,7 +1342,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Nouvelle affectation (clôt l'affectation en cours à la veille de date_debut) */
+        /**
+         * Nouvelle affectation (clôt l'affectation en cours à la veille de date_debut)
+         * @description date_debut doit suivre le début de l'affectation en cours ; la structure doit relever du périmètre du demandeur.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1325,7 +1366,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Affectation"];
+                    };
                 };
                 422: components["responses"]["Validation"];
             };
@@ -1390,7 +1433,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Transfert"];
+                    };
                 };
             };
         };
@@ -1424,6 +1469,8 @@ export interface paths {
                 /** @description Famille */
                 200: {
                     headers: {
+                        /** @description Version de la fiche agent */
+                        ETag: components["headers"]["ETag"];
                         [name: string]: unknown;
                     };
                     content: {
@@ -1450,14 +1497,18 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Situation enregistrée */
+                /** @description Situation enregistrée (enfants remplacés) */
                 200: {
                     headers: {
+                        ETag: components["headers"]["ETag"];
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Famille"];
+                    };
                 };
                 412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
             };
         };
         post?: never;
@@ -1499,7 +1550,10 @@ export interface paths {
                 };
             };
         };
-        /** Mettre à jour les éléments perçus (une ligne historisée par changement) */
+        /**
+         * Mettre à jour les éléments perçus (une ligne historisée par changement)
+         * @description La ligne en cours est close la veille de date_effet (aujourd'hui par défaut) ; un changement daté du même jour que la ligne en cours la corrige. Sans ligne, l'élément est réputé non perçu.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -1521,12 +1575,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Éléments mis à jour */
+                /** @description Éléments mis à jour (un par type actif) */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["ElementRemuneration"][];
+                    };
                 };
             };
         };
@@ -1546,7 +1602,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Comptes bancaires (numéros masqués) */
+        /** Comptes bancaires (numéros masqués), ouverts puis clos */
         get: {
             parameters: {
                 query?: never;
@@ -1570,7 +1626,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Ajouter un compte bancaire */
+        /**
+         * Ajouter un compte bancaire
+         * @description Le premier compte ouvert devient principal ; un nouveau compte principal retire ce statut à l'ancien.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1591,9 +1650,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["CompteBancaire"];
+                    };
                 };
-                /** @description Numéro déjà rattaché à un autre agent */
+                /** @description Numéro déjà rattaché à un autre agent (ou déjà enregistré pour celui-ci) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1663,8 +1724,15 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        principal?: boolean;
-                        /** Format: date */
+                        /**
+                         * @description Désigne ce compte comme principal
+                         * @enum {boolean}
+                         */
+                        principal?: true;
+                        /**
+                         * Format: date
+                         * @description Clôture (pas avant l'ouverture, pas dans le futur)
+                         */
                         date_fin?: string;
                     };
                 };
@@ -1672,6 +1740,15 @@ export interface paths {
             responses: {
                 /** @description Compte modifié */
                 200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CompteBancaire"];
+                    };
+                };
+                /** @description Compte déjà clos */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2882,7 +2959,11 @@ export interface components {
             statut?: components["schemas"]["StatutAgent"];
             a_un_compte?: boolean;
         };
-        /** @description Mêmes blocs que DemandeSaisie, sans la confirmation ni les données sensibles (gérées par leurs propres routes). */
+        /**
+         * @description Mêmes blocs que DemandeSaisie, sans la confirmation ni les données sensibles (gérées par leurs propres routes).
+         *     En création, identite, administratif (avec bureau_uuid) et position sont exigés ; téléphone et courriel y sont facultatifs.
+         *     En modification, administratif.bureau_uuid est refusé.
+         */
         AgentSaisie: {
             identite?: components["schemas"]["DemandeSaisie"]["identite"];
             administratif?: components["schemas"]["DemandeSaisie"]["administratif"];
@@ -2891,16 +2972,26 @@ export interface components {
         };
         Agent: components["schemas"]["AgentResume"] & {
             identite?: components["schemas"]["DemandeSaisie"]["identite"];
-            /** @description Fiche simplifiée ; les autres champs administratifs viendront avec la gestion complète des agents. */
             administratif?: {
                 matricule?: components["schemas"]["Matricule"];
                 /** @enum {string} */
                 matricule_statut?: "ATTRIBUE" | "NON_ATTRIBUE";
+                /** Format: date */
+                date_arrete_admission?: string | null;
+                grade_engagement_code?: string | null;
+                reference_arrete_admission?: string | null;
                 grade_actuel_code?: string | null;
+                reference_avancement_grade?: string | null;
             };
             formation?: components["schemas"]["DemandeSaisie"]["formation"];
+            position?: {
+                position_administrative_code?: string | null;
+            };
             affectation_en_cours?: components["schemas"]["Affectation"];
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Photo, à demander par GET /documents/{uuid}/lien
+             */
             photo_uuid?: string | null;
             /** Format: date */
             statut_date?: string | null;
@@ -2935,6 +3026,8 @@ export interface components {
             date_debut: string;
         };
         Transfert: {
+            /** Format: uuid */
+            readonly uuid?: string;
             reference_arrete: string;
             /** Format: date */
             date_arrete?: string | null;
@@ -3164,7 +3257,19 @@ export interface components {
         /** @description Identifiant unique généré par le navigateur ; un renvoi après coupure réseau ne crée pas de doublon. */
         IdempotencyKey: string;
     };
-    requestBodies: never;
+    requestBodies: {
+        PhotoAgent: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description JPEG ou PNG, 5 Mo au plus
+                     */
+                    photo: string;
+                };
+            };
+        };
+    };
     headers: {
         /** @description Version de la ressource, à renvoyer dans If-Match */
         ETag: string;

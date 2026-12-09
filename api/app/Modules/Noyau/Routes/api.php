@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Noyau\Http\Controllers\AgentController;
+use App\Modules\Noyau\Http\Controllers\AgentDossierController;
 use App\Modules\Noyau\Http\Controllers\AttributionController;
 use App\Modules\Noyau\Http\Controllers\AuditController;
 use App\Modules\Noyau\Http\Controllers\AuthController;
@@ -63,9 +64,35 @@ Route::middleware(['auth:sanctum', 'compte.actif'])->group(function () {
     Route::get('documents/{uuid}/lien', [DocumentController::class, 'lien'])
         ->whereUuid('uuid')->middleware('permission:noyau.demande.consulter|noyau.agent.consulter')->name('documents.lien');
 
+    Route::get('agents/export', [AgentController::class, 'export'])->middleware('permission:noyau.agent.exporter')->name('agents.export');
     Route::middleware('permission:noyau.agent.consulter')->group(function () {
         Route::get('agents', [AgentController::class, 'index'])->name('agents.index');
         Route::get('agents/{uuid}', [AgentController::class, 'show'])->whereUuid('uuid')->name('agents.show');
+        Route::get('agents/{uuid}/affectations', [AgentDossierController::class, 'affectations'])->whereUuid('uuid')->name('agents.affectations');
+        Route::get('agents/{uuid}/transferts', [AgentDossierController::class, 'transferts'])->whereUuid('uuid')->name('agents.transferts');
+    });
+    Route::middleware('permission:noyau.agent.gerer')->group(function () {
+        Route::post('agents', [AgentController::class, 'store'])->name('agents.store');
+        Route::patch('agents/{uuid}', [AgentController::class, 'update'])->whereUuid('uuid')->name('agents.update');
+        Route::put('agents/{uuid}/statut', [AgentController::class, 'statut'])->whereUuid('uuid')->name('agents.statut');
+        Route::post('agents/{uuid}/photo', [AgentController::class, 'photo'])->whereUuid('uuid')->name('agents.photo.post');
+        Route::put('agents/{uuid}/photo', [AgentController::class, 'photo'])->whereUuid('uuid')->name('agents.photo');
+        Route::post('agents/{uuid}/affectations', [AgentDossierController::class, 'affecter'])->whereUuid('uuid')->name('agents.affecter');
+        Route::post('agents/{uuid}/transferts', [AgentDossierController::class, 'ajouterTransfert'])->whereUuid('uuid')->name('agents.transferts.ajouter');
+    });
+    Route::middleware('permission:noyau.agent.consulter_sensible')->group(function () {
+        Route::get('agents/{uuid}/famille', [AgentDossierController::class, 'famille'])->whereUuid('uuid')->name('agents.famille');
+        Route::get('agents/{uuid}/remuneration', [AgentDossierController::class, 'remuneration'])->whereUuid('uuid')->name('agents.remuneration');
+        Route::get('agents/{uuid}/comptes-bancaires', [AgentDossierController::class, 'comptesBancaires'])->whereUuid('uuid')->name('agents.comptes-bancaires');
+        Route::get('agents/{uuid}/comptes-bancaires/{compte_uuid}', [AgentDossierController::class, 'compteBancaire'])
+            ->whereUuid(['uuid', 'compte_uuid'])->name('agents.compte-bancaire');
+    });
+    Route::middleware('permission:noyau.agent.gerer_sensible')->group(function () {
+        Route::put('agents/{uuid}/famille', [AgentDossierController::class, 'remplacerFamille'])->whereUuid('uuid')->name('agents.famille.remplacer');
+        Route::put('agents/{uuid}/remuneration', [AgentDossierController::class, 'majRemuneration'])->whereUuid('uuid')->name('agents.remuneration.maj');
+        Route::post('agents/{uuid}/comptes-bancaires', [AgentDossierController::class, 'ajouterCompte'])->whereUuid('uuid')->name('agents.comptes-bancaires.ajouter');
+        Route::patch('agents/{uuid}/comptes-bancaires/{compte_uuid}', [AgentDossierController::class, 'modifierCompte'])
+            ->whereUuid(['uuid', 'compte_uuid'])->name('agents.compte-bancaire.modifier');
     });
 
     Route::middleware('permission:noyau.compte.consulter')->group(function () {

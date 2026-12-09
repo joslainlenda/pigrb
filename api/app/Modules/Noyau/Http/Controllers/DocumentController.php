@@ -4,6 +4,7 @@ namespace App\Modules\Noyau\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Noyau\Acces\Autorisation;
+use App\Modules\Noyau\Models\Agent;
 use App\Modules\Noyau\Models\CompteUtilisateur;
 use App\Modules\Noyau\Models\DemandeEnregistrement;
 use App\Modules\Noyau\Models\Document;
@@ -33,12 +34,15 @@ class DocumentController extends Controller
             throw new AuthorizationException;
         }
 
-        // Pour l'instant, seules les pièces des demandes existent ; les photos des agents suivront.
+        // Pièce d'une demande du périmètre, ou photo d'un agent du périmètre.
         $document = Document::query()->where('uuid', $uuid)->firstOrFail();
         $visible = DemandeEnregistrement::query()
             ->whereIn('bureau_id', $this->autorisation->perimetre($moi, 'noyau.demande.consulter'))
             ->whereHas('pieces', fn (Builder $p) => $p->where('document_id', $document->id))
-            ->exists();
+            ->exists()
+            || Agent::query()->where('photo_document_id', $document->id)
+                ->dansStructures($this->autorisation->perimetre($moi, 'noyau.agent.consulter'))
+                ->exists();
         if (! $visible) {
             throw new ModelNotFoundException;
         }
