@@ -2,6 +2,7 @@
 
 namespace App\Modules\Noyau\Demandes;
 
+use App\Modules\Noyau\Agents\RepriseDemande;
 use App\Modules\Noyau\Audit\Journal;
 use App\Modules\Noyau\Enums\StatutAgent;
 use App\Modules\Noyau\Enums\StatutDemande;
@@ -11,7 +12,6 @@ use App\Modules\Noyau\Models\AgentAffectation;
 use App\Modules\Noyau\Models\CompteUtilisateur;
 use App\Modules\Noyau\Models\DemandeEnregistrement;
 use App\Modules\Noyau\Models\DemandeHistorique;
-use App\Modules\Noyau\Models\ValeurReferentiel;
 use App\Modules\Noyau\Support\Dates;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
@@ -40,6 +40,7 @@ final class CycleDemande
     public function __construct(
         private readonly Journal $journal,
         private readonly SaisieDemande $saisie,
+        private readonly RepriseDemande $reprise,
     ) {}
 
     public function prendreEnCharge(DemandeEnregistrement $demande): void
@@ -85,8 +86,8 @@ final class CycleDemande
 
     /**
      * Accepte la demande : CREATION crée la fiche agent et son affectation ; FUSION complète une
-     * fiche existante sans rien écraser. Les blocs que la fiche simplifiée ne porte pas encore
-     * (formation, famille, rémunération, comptes) restent dans la demande pour le module Agents.
+     * fiche existante sans rien écraser. Dans les deux cas, la fiche reçoit aussi la formation, la
+     * famille, la position, les éléments perçus, les comptes bancaires et la photo (RepriseDemande).
      */
     public function accepter(CompteUtilisateur $moi, DemandeEnregistrement $demande, string $decision, ?Agent $cible): Agent
     {
@@ -203,7 +204,7 @@ final class CycleDemande
             'telephone' => $demande->telephone,
             'email' => $demande->email,
             'adresse' => $identite['adresse'] ?? null,
-            'grade_id' => $this->grade($administratif['grade_actuel_code'] ?? null),
+            'grade_id' => Agent::idDe('grade', $administratif['grade_actuel_code'] ?? null),
         ];
         foreach ($candidats as $colonne => $valeur) {
             if ($valeur !== null && $agent->getAttribute($colonne) === null) {
@@ -223,6 +224,7 @@ final class CycleDemande
             $this->affecter($agent, $demande);
             $repris[] = 'affectation';
         }
+        $repris = [...$repris, ...$this->reprise->reprendre($agent, $demande)];
 
         return [$agent, $repris === []
             ? 'Rattachée à une fiche existante ; aucune donnée nouvelle.'
@@ -251,11 +253,12 @@ final class CycleDemande
             'telephone' => $demande->telephone,
             'email' => $demande->email,
             'adresse' => $identite['adresse'] ?? null,
-            'grade_id' => $this->grade($administratif['grade_actuel_code'] ?? null),
+            'grade_id' => Agent::idDe('grade', $administratif['grade_actuel_code'] ?? null),
             'statut' => StatutAgent::Actif,
             'statut_date' => Dates::aujourdhui(),
         ]);
         $this->affecter($agent, $demande);
+        $this->reprise->reprendre($agent, $demande);
 
         return $agent;
     }
@@ -282,16 +285,6 @@ final class CycleDemande
         if ($pris) {
             throw new ConflictHttpException('Un agent porte déjà ce matricule : rattachez la demande à sa fiche (FUSION).');
         }
-    }
-
-    private function grade(mixed $code): ?int
-    {
-        if (! is_string($code)) {
-            return null;
-        }
-        $id = array_search($code, ValeurReferentiel::codes('grade'), true);
-
-        return is_int($id) ? $id : null;
     }
 
     private function exigerDepart(DemandeEnregistrement $demande, string $action): void

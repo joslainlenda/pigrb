@@ -7,10 +7,13 @@ use App\Modules\Noyau\Enums\StatutDemande;
 use App\Modules\Noyau\Mail\AlerteDemandes;
 use App\Modules\Noyau\Mail\ComplementDemande;
 use App\Modules\Noyau\Models\Agent;
+use App\Modules\Noyau\Models\AgentCompteBancaire;
+use App\Modules\Noyau\Models\AgentElementRemuneration;
 use App\Modules\Noyau\Models\DemandeEnregistrement;
 use App\Modules\Noyau\Models\DemandePiece;
 use App\Modules\Noyau\Models\Document;
 use App\Modules\Noyau\Models\EvenementAudit;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -167,6 +170,48 @@ it('accepte une demande en créant la fiche agent et son affectation', function 
         ->and(EvenementAudit::query()->where('action', 'noyau.demande.accepter')->exists())->toBeTrue();
 });
 
+it('reporte toute la demande dans la fiche à l\'acceptation', function () {
+    $demande = creerDemande(['position.reference_arrete_transfert' => 'ARR/TR/0007/2025',
+        'position.date_arrete_transfert' => '2025-03-10'], StatutDemande::EnVerification);
+    $this->actingAs(compteAvecRole('DCS'));
+    $uuid = transition($this, $demande, ['action' => 'accepter', 'decision' => 'CREATION'])->assertOk()->json('agent_uuid');
+
+    $agent = Agent::query()->where('uuid', $uuid)->sole();
+    $types = AgentElementRemuneration::query()->where('agent_id', $agent->id)
+        ->join('reference.type_element_remuneration as t', 't.id', '=', 'type_id')->pluck('t.code')->sort()->values()->all();
+    $compte = $agent->comptesBancaires->sole();
+
+    expect(Agent::code('niveau_etudes', $agent->niveau_etudes_id))->toBe('LICENCE')
+        ->and($agent->domaine_etudes)->toBe('Économie')
+        ->and(Agent::code('etat_civil', $agent->etat_civil_id))->toBe('MARIE')
+        ->and($agent->nom_conjoint)->toBe('KASONGO Pierre')
+        ->and($agent->nombre_enfants)->toBe(1)
+        ->and($agent->enfants->sole()->nom_complet)->toBe('KASONGO Élie')
+        ->and(Agent::code('position_administrative', $agent->position_administrative_id))->toBe('ACTIVITE')
+        ->and($types)->toBe(['FRAP', 'SALAIRE_BASE'])
+        ->and($compte->numero())->toBe('0001234567894821')
+        ->and($compte->numero_fin)->toBe('4821')
+        ->and($compte->principal)->toBeTrue()
+        ->and($agent->transferts->sole()->reference_arrete)->toBe('ARR/TR/0007/2025');
+});
+
+it('refuse l\'acceptation si le compte bancaire appartient déjà à un autre agent', function () {
+    $autre = creerAgent('BUR-RB-MACRO', 'ATA1');
+    AgentCompteBancaire::query()->create([
+        'uuid' => (string) Str::uuid(), 'agent_id' => $autre->id,
+        'banque_id' => Agent::idDe('banque', 'FBN'),
+        'numero_chiffre' => Crypt::encryptString('0001234567894821'), 'numero_fin' => '4821',
+        'numero_empreinte' => AgentCompteBancaire::empreinte('0001234567894821'),
+        'principal' => true, 'date_debut' => '2026-01-01',
+    ]);
+    $demande = creerDemande([], StatutDemande::EnVerification);
+    $this->actingAs(compteAvecRole('DCS'));
+
+    transition($this, $demande, ['action' => 'accepter', 'decision' => 'CREATION'])
+        ->assertStatus(409)->assertJsonPath('detail', fn (string $d) => str_contains($d, '4821'));
+    expect(Agent::query()->where('matricule', '1234567')->exists())->toBeFalse();
+});
+
 it('interdit la décision à qui a traité la demande et au demandeur lui-même', function () {
     $demande = creerDemande();
     $this->actingAs(compteAvecRole('ADMIN_GENERAL'));
@@ -199,6 +244,8 @@ it('refuse une création si le matricule existe et complète la fiche par fusion
 
     $existant->refresh();
     expect($existant->email)->toBe('grace.fictive@example.cd')
+        ->and($existant->enfants)->toHaveCount(1)
+        ->and($existant->comptesBancaires)->toHaveCount(1)
         ->and($existant->telephone)->toBe('+243812345678')
         ->and($existant->nom)->toBe('FICTIF')
         ->and(Agent::query()->count())->toBeGreaterThan(0);
