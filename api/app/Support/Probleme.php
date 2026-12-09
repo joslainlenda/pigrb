@@ -62,8 +62,11 @@ final class Probleme
             $e instanceof HttpExceptionInterface && $e->getStatusCode() === 403 => self::reponse(403, 'acces-refuse', 'Accès refusé',
                 $e->getMessage() !== '' && $e->getMessage() !== 'This action is unauthorized.'
                     ? $e->getMessage() : 'Votre rôle ou votre périmètre ne permet pas cette action.'),
+            // Conflits et versions : le message, rédigé en français par l'API, explique quoi faire.
             $e instanceof HttpExceptionInterface => self::avecEntetes(self::reponse($e->getStatusCode(), 'http-'.$e->getStatusCode(),
-                self::TITRES[$e->getStatusCode()] ?? 'Erreur'), $e->getHeaders()),
+                self::TITRES[$e->getStatusCode()] ?? 'Erreur',
+                in_array($e->getStatusCode(), [409, 412, 428], true) && $e->getMessage() !== '' ? $e->getMessage() : null),
+                $e->getHeaders()),
             default => self::reponse(500, 'erreur-interne', 'Erreur interne',
                 config('app.debug') ? $e->getMessage() : 'Une erreur inattendue est survenue.'),
         };

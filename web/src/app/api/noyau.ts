@@ -657,7 +657,8 @@ export interface paths {
         head?: never;
         /**
          * Corriger une demande en vérification
-         * @description La valeur soumise et la valeur corrigée sont conservées dans l'historique.
+         * @description La valeur soumise et la valeur corrigée sont conservées dans l'historique. Un numéro de compte laissé masqué (« •••• 4821 ») garde sa valeur ;
+         *     sans noyau.agent.gerer_sensible, les comptes bancaires ne sont pas modifiables. Les erreurs portent le chemin « demande.… », comme au formulaire public.
          */
         patch: {
             parameters: {
@@ -695,6 +696,13 @@ export interface paths {
                 };
                 412: components["responses"]["VersionDepassee"];
                 422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         trace?: never;
@@ -755,6 +763,10 @@ export interface paths {
          * @description prendre_en_charge (EN_ATTENTE → EN_VERIFICATION) et demander_complement : noyau.demande.traiter.
          *     accepter et rejeter : noyau.demande.decider.
          *     accepter exige `decision` ; FUSION exige `agent_uuid`. demander_complement et rejeter exigent `motif`.
+         *     Départs autorisés : prendre_en_charge depuis EN_ATTENTE ; demander_complement et accepter depuis EN_VERIFICATION ;
+         *     rejeter depuis EN_ATTENTE, EN_VERIFICATION ou A_COMPLETER. demander_complement envoie au demandeur un lien de 20 jours.
+         *     CREATION crée la fiche agent (identité, matricule, grade, affectation au bureau) sans compte utilisateur ;
+         *     FUSION complète une fiche existante sans écraser ses valeurs.
          */
         post: {
             parameters: {
@@ -790,7 +802,14 @@ export interface paths {
                         "application/json": components["schemas"]["Demande"];
                     };
                 };
-                /** @description Transition interdite depuis le statut actuel */
+                /** @description Permission absente, ou séparation des fonctions : la décision ne revient ni à qui a traité la demande, ni au demandeur */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Transition interdite depuis le statut actuel, ou matricule déjà porté par un agent (CREATION) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -799,6 +818,13 @@ export interface paths {
                 };
                 412: components["responses"]["VersionDepassee"];
                 422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -892,6 +918,61 @@ export interface paths {
                     };
                     content?: never;
                 };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{uuid}/fichier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Contenu du fichier, par le lien signé obtenu de /documents/{uuid}/lien
+         * @description Sans session ; la signature (paramètres expires et signature) tient lieu d'autorisation. Réponse non mise en cache.
+         */
+        get: {
+            parameters: {
+                query: {
+                    expires: number;
+                    signature: string;
+                };
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Le fichier */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                    };
+                };
+                /** @description Signature invalide ou expirée */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Introuvable"];
             };
         };
         put?: never;
@@ -2757,6 +2838,7 @@ export interface components {
             decision?: "CREATION" | "FUSION" | null;
             /** Format: uuid */
             agent_uuid?: string | null;
+            /** @description Nom de la personne qui a décidé */
             traitee_par?: string | null;
             /** Format: date-time */
             traitee_le?: string | null;
@@ -2781,6 +2863,13 @@ export interface components {
             statut_avant?: string | null;
             statut_apres?: string;
             commentaire?: string | null;
+            /** @description Pour une correction, champs modifiés par chemin pointé (« identite.prenom ») ; les numéros de compte n'y figurent que par leurs 4 derniers chiffres. */
+            corrections?: {
+                [key: string]: {
+                    avant?: unknown;
+                    apres?: unknown;
+                };
+            } | null;
         };
         AgentResume: {
             /** Format: uuid */

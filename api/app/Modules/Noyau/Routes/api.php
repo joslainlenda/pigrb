@@ -5,6 +5,8 @@ use App\Modules\Noyau\Http\Controllers\AttributionController;
 use App\Modules\Noyau\Http\Controllers\AuditController;
 use App\Modules\Noyau\Http\Controllers\AuthController;
 use App\Modules\Noyau\Http\Controllers\CompteController;
+use App\Modules\Noyau\Http\Controllers\DemandeController;
+use App\Modules\Noyau\Http\Controllers\DocumentController;
 use App\Modules\Noyau\Http\Controllers\PublicController;
 use App\Modules\Noyau\Http\Controllers\ReferentielController;
 use App\Modules\Noyau\Http\Controllers\RoleController;
@@ -26,6 +28,10 @@ Route::middleware('throttle:noyau-public')->prefix('public')->name('public.')->g
     Route::put('demandes/complement', [PublicController::class, 'complement'])->name('demandes.complement');
 });
 
+// Lien signé (5 minutes) vers une photo ou une pièce déclarée saine : la signature tient lieu de session.
+Route::get('documents/{uuid}/fichier', [DocumentController::class, 'fichier'])
+    ->whereUuid('uuid')->middleware('signed')->name('documents.fichier');
+
 // Sans authentification.
 Route::middleware('throttle:noyau-auth')->group(function () {
     Route::post('auth/connexion', [AuthController::class, 'connexion'])->name('auth.connexion');
@@ -42,6 +48,20 @@ Route::middleware(['auth:sanctum', 'compte.actif'])->group(function () {
         ->name('referentiels.index');
 
     Route::get('structures', [StructureController::class, 'index'])->name('structures.index');
+
+    Route::middleware('permission:noyau.demande.consulter')->group(function () {
+        Route::get('demandes', [DemandeController::class, 'index'])->name('demandes.index');
+        Route::get('demandes/{uuid}', [DemandeController::class, 'show'])->whereUuid('uuid')->name('demandes.show');
+        Route::get('demandes/{uuid}/historique', [DemandeController::class, 'historique'])->whereUuid('uuid')->name('demandes.historique');
+    });
+    Route::middleware('permission:noyau.demande.traiter')->group(function () {
+        Route::patch('demandes/{uuid}', [DemandeController::class, 'update'])->whereUuid('uuid')->name('demandes.update');
+        Route::get('demandes/{uuid}/doublons', [DemandeController::class, 'doublons'])->whereUuid('uuid')->name('demandes.doublons');
+    });
+    Route::post('demandes/{uuid}/transitions', [DemandeController::class, 'transition'])
+        ->whereUuid('uuid')->middleware('permission:noyau.demande.traiter|noyau.demande.decider')->name('demandes.transitions');
+    Route::get('documents/{uuid}/lien', [DocumentController::class, 'lien'])
+        ->whereUuid('uuid')->middleware('permission:noyau.demande.consulter|noyau.agent.consulter')->name('documents.lien');
 
     Route::middleware('permission:noyau.agent.consulter')->group(function () {
         Route::get('agents', [AgentController::class, 'index'])->name('agents.index');

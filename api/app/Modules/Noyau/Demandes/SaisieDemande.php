@@ -39,6 +39,27 @@ final class SaisieDemande
         return $this->normaliser($valide['demande']);
     }
 
+    /**
+     * Colonnes de la demande tirées des données normalisées : copies indexées (recherche, doublons).
+     *
+     * @param  array<string, mixed>  $donnees
+     * @return array<string, mixed>
+     */
+    public static function colonnes(array $donnees, Structure $bureau): array
+    {
+        return [
+            'donnees' => $donnees,
+            'nom' => data_get($donnees, 'identite.nom'),
+            'postnom' => data_get($donnees, 'identite.postnom'),
+            'prenom' => data_get($donnees, 'identite.prenom'),
+            'date_naissance' => data_get($donnees, 'identite.date_naissance'),
+            'matricule' => data_get($donnees, 'administratif.matricule'),
+            'telephone' => data_get($donnees, 'identite.telephone'),
+            'email' => data_get($donnees, 'identite.email'),
+            'bureau_id' => $bureau->id,
+        ];
+    }
+
     /** @return array<string, mixed> */
     private function regles(): array
     {

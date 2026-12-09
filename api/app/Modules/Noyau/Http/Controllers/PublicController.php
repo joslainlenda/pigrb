@@ -107,7 +107,7 @@ class PublicController extends Controller
                 'statut' => StatutDemande::EnAttente,
                 'cle_idempotence' => $cle,
                 'soumise_le' => now(),
-            ] + $this->colonnes($donnees, $bureau));
+            ] + SaisieDemande::colonnes($donnees, $bureau));
 
             $this->joindrePhoto($demande, $photo);
             DemandeHistorique::query()->create([
@@ -174,7 +174,7 @@ class PublicController extends Controller
         [$donnees, $bureau, $photo] = $this->recevoir($request);
 
         DB::transaction(function () use ($demande, $donnees, $bureau, $photo): void {
-            $demande->fill($this->colonnes($donnees, $bureau) + [
+            $demande->fill(SaisieDemande::colonnes($donnees, $bureau) + [
                 'statut' => StatutDemande::EnAttente,
                 'jeton_complement' => null,
                 'jeton_complement_expire_le' => null,
@@ -225,27 +225,6 @@ class PublicController extends Controller
         $photo = $request->file('photo');
 
         return [$donnees, $bureau, $photo instanceof UploadedFile ? $photo : null];
-    }
-
-    /**
-     * Copies indexées des données (recherche, doublons).
-     *
-     * @param  array<string, mixed>  $donnees
-     * @return array<string, mixed>
-     */
-    private function colonnes(array $donnees, Structure $bureau): array
-    {
-        return [
-            'donnees' => $donnees,
-            'nom' => data_get($donnees, 'identite.nom'),
-            'postnom' => data_get($donnees, 'identite.postnom'),
-            'prenom' => data_get($donnees, 'identite.prenom'),
-            'date_naissance' => data_get($donnees, 'identite.date_naissance'),
-            'matricule' => data_get($donnees, 'administratif.matricule'),
-            'telephone' => data_get($donnees, 'identite.telephone'),
-            'email' => data_get($donnees, 'identite.email'),
-            'bureau_id' => $bureau->id,
-        ];
     }
 
     private function joindrePhoto(DemandeEnregistrement $demande, ?UploadedFile $photo): void

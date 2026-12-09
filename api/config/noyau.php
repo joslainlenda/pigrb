@@ -17,4 +17,16 @@ return [
         // Disque des documents : s3 (MinIO) en déploiement, local en développement.
         'disque' => env('NOYAU_DISQUE_DOCUMENTS', env('FILESYSTEM_DISK', 'local')),
     ],
+
+    // Analyse antivirus des fichiers reçus : clamd (démon ClamAV) ; « developpement » sur le poste local seulement.
+    'antivirus' => [
+        'pilote' => env('NOYAU_ANTIVIRUS', 'clamd'),
+        'hote' => env('NOYAU_CLAMD_HOTE', '127.0.0.1'),
+        'port' => (int) env('NOYAU_CLAMD_PORT', 3310),
+    ],
+
+    // Durée de validité d'un lien signé vers un document.
+    'documents' => [
+        'minutes_lien' => 5,
+    ],
 ];

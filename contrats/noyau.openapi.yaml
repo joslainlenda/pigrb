@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
     d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
@@ -333,7 +333,9 @@ paths:
     patch:
       tags: [Demandes]
       summary: Corriger une demande en vérification
-      description: La valeur soumise et la valeur corrigée sont conservées dans l'historique.
+      description: |
+        La valeur soumise et la valeur corrigée sont conservées dans l'historique. Un numéro de compte laissé masqué (« •••• 4821 ») garde sa valeur ;
+        sans noyau.agent.gerer_sensible, les comptes bancaires ne sont pas modifiables. Les erreurs portent le chemin « demande.… », comme au formulaire public.
       x-permission: noyau.demande.traiter
       parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
       requestBody:
@@ -349,6 +351,7 @@ paths:
       responses:
         '200': { description: Demande corrigée }
         '409': { description: Statut ne permettant pas la correction }
+        '428': { description: En-tête If-Match absent }
         '412': { $ref: '#/components/responses/VersionDepassee' }
         '422': { $ref: '#/components/responses/Validation' }
 
@@ -376,6 +379,10 @@ paths:
         prendre_en_charge (EN_ATTENTE → EN_VERIFICATION) et demander_complement : noyau.demande.traiter.
         accepter et rejeter : noyau.demande.decider.
         accepter exige `decision` ; FUSION exige `agent_uuid`. demander_complement et rejeter exigent `motif`.
+        Départs autorisés : prendre_en_charge depuis EN_ATTENTE ; demander_complement et accepter depuis EN_VERIFICATION ;
+        rejeter depuis EN_ATTENTE, EN_VERIFICATION ou A_COMPLETER. demander_complement envoie au demandeur un lien de 20 jours.
+        CREATION crée la fiche agent (identité, matricule, grade, affectation au bureau) sans compte utilisateur ;
+        FUSION complète une fiche existante sans écraser ses valeurs.
       x-permission: noyau.demande.traiter | noyau.demande.decider
       parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
       requestBody:
@@ -396,8 +403,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Demande' }
-        '409': { description: Transition interdite depuis le statut actuel }
+        '403': { description: "Permission absente, ou séparation des fonctions : la décision ne revient ni à qui a traité la demande, ni au demandeur" }
+        '409': { description: "Transition interdite depuis le statut actuel, ou matricule déjà porté par un agent (CREATION)" }
         '412': { $ref: '#/components/responses/VersionDepassee' }
+        '428': { description: En-tête If-Match absent }
         '422': { $ref: '#/components/responses/Validation' }
 
   /demandes/{uuid}/historique:
@@ -433,6 +442,25 @@ paths:
                   url: { type: string, format: uri }
                   expire_le: { type: string, format: date-time }
         '409': { description: Fichier en quarantaine ou infecté }
+
+  /documents/{uuid}/fichier:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Demandes]
+      summary: Contenu du fichier, par le lien signé obtenu de /documents/{uuid}/lien
+      description: Sans session ; la signature (paramètres expires et signature) tient lieu d'autorisation. Réponse non mise en cache.
+      security: []
+      parameters:
+        - { name: expires, in: query, required: true, schema: { type: integer } }
+        - { name: signature, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Le fichier
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        '403': { description: Signature invalide ou expirée }
+        '404': { $ref: '#/components/responses/Introuvable' }
 
   /agents:
     get:
@@ -1420,7 +1448,7 @@ components:
             motif_decision: { type: [string, 'null'] }
             decision: { type: [string, 'null'], enum: [CREATION, FUSION, null] }
             agent_uuid: { type: [string, 'null'], format: uuid }
-            traitee_par: { type: [string, 'null'] }
+            traitee_par: { type: [string, 'null'], description: Nom de la personne qui a décidé }
             traitee_le: { type: [string, 'null'], format: date-time }
 
     CandidatDoublon:
@@ -1442,6 +1470,14 @@ components:
         statut_avant: { type: [string, 'null'] }
         statut_apres: { type: string }
         commentaire: { type: [string, 'null'] }
+        corrections:
+          type: [object, 'null']
+          description: Pour une correction, champs modifiés par chemin pointé (« identite.prenom ») ; les numéros de compte n'y figurent que par leurs 4 derniers chiffres.
+          additionalProperties:
+            type: object
+            properties:
+              avant: {}
+              apres: {}
 
     AgentResume:
       type: object

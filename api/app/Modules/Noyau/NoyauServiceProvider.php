@@ -3,7 +3,12 @@
 namespace App\Modules\Noyau;
 
 use App\Modules\Noyau\Acces\Autorisation;
+use App\Modules\Noyau\Console\AnalyserDocuments;
 use App\Modules\Noyau\Console\CreerCompteInitial;
+use App\Modules\Noyau\Console\EcheancesDemandesCommande;
+use App\Modules\Noyau\Documents\Antivirus;
+use App\Modules\Noyau\Documents\AntivirusClamd;
+use App\Modules\Noyau\Documents\AntivirusDeveloppement;
 use App\Modules\Noyau\Http\Middleware\CompteActif;
 use App\Modules\Noyau\Http\Middleware\ExigePermission;
 use App\Modules\Noyau\Structures\ArbreStructures;
@@ -25,6 +30,12 @@ class NoyauServiceProvider extends ServiceProvider
         // Calculés une fois par requête.
         $this->app->scoped(ArbreStructures::class);
         $this->app->scoped(Autorisation::class);
+
+        $this->app->bind(Antivirus::class, function (): Antivirus {
+            return config()->string('noyau.antivirus.pilote', 'clamd') === 'developpement'
+                ? new AntivirusDeveloppement
+                : new AntivirusClamd(config()->string('noyau.antivirus.hote', '127.0.0.1'), config()->integer('noyau.antivirus.port', 3310));
+        });
     }
 
     public function boot(Router $router): void
@@ -46,7 +57,7 @@ class NoyauServiceProvider extends ServiceProvider
             ->group(__DIR__.'/Routes/api.php');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CreerCompteInitial::class]);
+            $this->commands([CreerCompteInitial::class, AnalyserDocuments::class, EcheancesDemandesCommande::class]);
         }
     }
 }

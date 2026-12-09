@@ -17,41 +17,6 @@ use Tests\TestCase;
  * Formulaire public d'enregistrement. Toutes les personnes sont FICTIVES.
  */
 
-/** @return array<string, mixed> */
-function saisieDemande(array $remplacements = []): array
-{
-    $saisie = [
-        'identite' => [
-            'nom' => 'mbuyi', 'postnom' => 'Tshala', 'prenom' => 'grâce', 'sexe' => 'F',
-            'date_naissance' => '1990-04-12', 'ville_naissance' => 'Kananga', 'pays_naissance' => 'RDC',
-            'telephone' => '0812 345 678', 'email' => 'Grace.Fictive@example.cd', 'adresse' => 'Avenue Fictive 12, Gombe',
-        ],
-        'administratif' => [
-            'matricule' => '1 234 567', 'bureau_uuid' => structure('BUR-RB-MACRO')->uuid,
-            'grade_actuel_code' => 'ATA1', 'reference_commission_affectation' => 'COM/0001/2026',
-        ],
-        'formation' => ['niveau_etudes_code' => 'LICENCE', 'domaine_etudes' => 'Économie', 'besoin_formation' => false],
-        'remuneration' => [
-            ['type_code' => 'SALAIRE_BASE', 'percu' => true],
-            ['type_code' => 'PRIME_DIRECTION', 'percu' => false],
-            ['type_code' => 'PRIME_ETAT', 'percu' => false],
-            ['type_code' => 'PRIME_ANALYSE_MACRO', 'percu' => false],
-            ['type_code' => 'FRAP', 'percu' => true],
-        ],
-        'comptes_bancaires' => [['banque_code' => 'FBN', 'numero' => '0001 2345 6789 4821']],
-        'famille' => ['etat_civil_code' => 'MARIE', 'nom_conjoint' => 'KASONGO Pierre', 'nombre_enfants' => 1,
-            'enfants' => [['nom_complet' => 'KASONGO Élie', 'date_naissance' => '2018-02-01']]],
-        'position' => ['position_administrative_code' => 'ACTIVITE'],
-        'confirmation_exactitude' => true,
-    ];
-
-    foreach ($remplacements as $chemin => $valeur) {
-        data_set($saisie, $chemin, $valeur);
-    }
-
-    return $saisie;
-}
-
 /** Défi obtenu de l'API, résolu comme le ferait le navigateur. */
 function defiResolu(TestCase $test): array
 {

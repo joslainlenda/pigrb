@@ -41,6 +41,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $version
  * @property-read Structure $bureau
  * @property-read DemandePiece|null $photo
+ * @property-read Agent|null $agent
+ * @property-read CompteUtilisateur|null $traiteePar
  */
 class DemandeEnregistrement extends Model
 {
@@ -80,6 +82,24 @@ class DemandeEnregistrement extends Model
     public function photo(): HasOne
     {
         return $this->hasOne(DemandePiece::class, 'demande_id')->where('nature', 'PHOTO')->latestOfMany();
+    }
+
+    /** @return HasMany<DemandePiece, $this> */
+    public function pieces(): HasMany
+    {
+        return $this->hasMany(DemandePiece::class, 'demande_id');
+    }
+
+    /** @return BelongsTo<Agent, $this> */
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(Agent::class, 'agent_id');
+    }
+
+    /** @return BelongsTo<CompteUtilisateur, $this> */
+    public function traiteePar(): BelongsTo
+    {
+        return $this->belongsTo(CompteUtilisateur::class, 'traitee_par');
     }
 
     /** @return HasMany<DemandeHistorique, $this> */
