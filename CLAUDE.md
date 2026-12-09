@@ -16,7 +16,7 @@ Toujours répondre et commenter en **français**. Développeur unique, qui maît
 ## Ordre des modules
 
 1. **Utilisateurs et accès** (terminé le 08/12/2026, voir les points reportés ci-dessous) : comptes, connexion, activation, rôles, permissions, périmètres, journal d'audit. Comme un compte appartient toujours à un agent, ce module inclut le minimum nécessaire : les 29 structures et une fiche agent simplifiée alimentée par des agents fictifs.
-2. Formulaire public d'enregistrement et traitement des demandes (en cours).
+2. Formulaire public d'enregistrement et traitement des demandes (fait le 09/12/2026, hébergement de l'antivirus à prévoir).
 3. Gestion complète des agents (affectations, transferts, famille, rémunération, comptes bancaires chiffrés).
 4. Reprise des données de l'ancienne application.
 5. Module PIGRB (lot 2) : gestion des risques budgétaires.
@@ -120,6 +120,7 @@ Les 6 rôles de l'ancienne application (Super admin, Utilisateur, Agent de saisi
 - Angular : connexion, activation, garde de route, intercepteur (401 → connexion), déconnexion, menus selon les permissions, écran des comptes (liste, actions motivées, création, attribution et fin des rôles), rôles et permissions (lecture), journal d'audit (filtres, détail avant/après, contrôle d'intégrité) et changement de son mot de passe faits. Styles des listes communs dans `web/src/styles.scss`.
 - Module 1 clos. Reportés à plus tard : double authentification (`/auth/mfa`), création et modification des rôles et des structures.
 - Module 2, volet public fait (API et Angular) : `/enregistrement` (7 étapes, anti-robot par preuve de travail résolue dans le navigateur, envoi idempotent), `/enregistrement?jeton=…` (complément), `/suivi`. Tests dans `api/tests/Feature/Noyau/DemandePubliqueTest.php`.
-- Reste dans le module 2 : traitement interne des demandes (liste, prise en charge, correction, doublons, complément avec envoi du lien, acceptation créant ou complétant l'agent, rejet), lien signé des documents, analyse antivirus, tâches planifiées (alerte à 10 jours, clôture à 20 jours, purge à 3 mois).
+- Module 2, traitement interne fait (09/12/2026, contrat 0.4.0) : liste et détail des demandes (`/demandes`), corrections et transitions avec If-Match, complément (lien 20 jours par courriel), acceptation CREATION/FUSION, rejet, séparation des fonctions, doublons, lien signé des documents, antivirus clamd (`noyau:analyser-documents`, toutes les 5 minutes), tâche quotidienne `noyau:echeances-demandes` (clôture 20 jours, purge 3 mois, alerte 10 jours). Tests dans `api/tests/Feature/Noyau/DemandeTraitementTest.php`.
+- Reste à faire pour clore le module 2 : héberger un clamd pour l'environnement de test (sinon les photos restent en quarantaine ; `NOYAU_ANTIVIRUS=developpement` sur le poste local seulement), activer le planificateur sur Laravel Cloud, faire valider par la DEAMB les décisions marquées « à valider ».
 - Premier compte : `php artisan migrate --seed`, puis `php artisan noyau:compte-initial <matricule>`, qui affiche le lien d'activation.
 - Sécurité : l'ancienne application avait exposé une clé Google et des identifiants de base ; leur révocation est confirmée. Ne rien reprendre de l'ancien code ni de sa configuration.
