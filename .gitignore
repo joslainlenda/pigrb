@@ -3,3 +3,10 @@
 .vscode/
 *.log
 .env
+
+# Reprise : les dumps de l'ancienne base et leurs rapports contiennent des données réelles.
+*.sql
+*.sql.gz
+!api/tests/Fixtures/reprise/*.sql
+!infra/postgres/*.sql
+rapport-reprise*.json

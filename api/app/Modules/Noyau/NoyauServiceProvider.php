@@ -6,6 +6,7 @@ use App\Modules\Noyau\Acces\Autorisation;
 use App\Modules\Noyau\Console\AnalyserDocuments;
 use App\Modules\Noyau\Console\CreerCompteInitial;
 use App\Modules\Noyau\Console\EcheancesDemandesCommande;
+use App\Modules\Noyau\Console\RepriseAncienneCommande;
 use App\Modules\Noyau\Console\VerifierAntivirus;
 use App\Modules\Noyau\Documents\Antivirus;
 use App\Modules\Noyau\Documents\AntivirusClamd;
@@ -58,7 +59,7 @@ class NoyauServiceProvider extends ServiceProvider
             ->group(__DIR__.'/Routes/api.php');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CreerCompteInitial::class, AnalyserDocuments::class, EcheancesDemandesCommande::class, VerifierAntivirus::class]);
+            $this->commands([CreerCompteInitial::class, AnalyserDocuments::class, EcheancesDemandesCommande::class, VerifierAntivirus::class, RepriseAncienneCommande::class]);
         }
     }
 }
