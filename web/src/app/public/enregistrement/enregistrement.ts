@@ -24,6 +24,7 @@ import { probleme, statut } from '../../api/probleme';
 import type { DemandeSaisie, Structure, ValeurReferentiel } from '../../api/types';
 import { Icone } from '../../ui/icone';
 import { CadrePublic } from '../cadre-public';
+import { Camera, cameraDisponible } from './camera';
 import { Accuse, DemandePubliqueService } from './demande-publique.service';
 import {
   MATRICULE,
@@ -65,7 +66,7 @@ const PHOTO_MAX_OCTETS = 5 * 1024 * 1024;
  */
 @Component({
   selector: 'pg-enregistrement',
-  imports: [ReactiveFormsModule, RouterLink, CadrePublic, Icone],
+  imports: [ReactiveFormsModule, RouterLink, CadrePublic, Icone, Camera],
   templateUrl: './enregistrement.html',
   styleUrl: './enregistrement.scss',
 })
@@ -318,6 +319,23 @@ export class Enregistrement {
     evenement.preventDefault();
     this.survolPhoto.set(false);
     this.prendrePhoto(evenement.dataTransfer?.files?.[0] ?? null);
+  }
+
+  /** Prise de vue directe : caméra dans la page, sinon appareil photo du téléphone (capture). */
+  protected readonly cameraOuverte = signal(false);
+  private readonly champCamera = viewChild<ElementRef<HTMLInputElement>>('fichierCamera');
+
+  protected ouvrirCamera(): void {
+    if (cameraDisponible()) {
+      this.cameraOuverte.set(true);
+    } else {
+      this.champCamera()?.nativeElement.click();
+    }
+  }
+
+  protected photoPrise(fichier: File): void {
+    this.cameraOuverte.set(false);
+    this.prendrePhoto(fichier);
   }
 
   protected retirerPhoto(): void {

@@ -4,6 +4,7 @@ import { FormGroup } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import type { ReferentielsPublics } from '../../api/types';
+import { messageCamera } from './camera';
 import { Enregistrement } from './enregistrement';
 import { DemandePubliqueService } from './demande-publique.service';
 
@@ -266,5 +267,32 @@ describe('Enregistrement', () => {
       .click();
     fixture.detectChanges();
     expect(element.textContent).toContain('Choisir une photo');
+  });
+
+  it("ouvre l'appareil photo du téléphone quand la caméra du navigateur n'est pas disponible", async () => {
+    const { fixture, element } = rendre();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const camera = element.querySelector<HTMLInputElement>('input[capture="user"]')!;
+    const clic = vi.spyOn(camera, 'click').mockImplementation(() => undefined);
+
+    Array.from(element.querySelectorAll<HTMLButtonElement>('.photo button'))
+      .find((b) => b.textContent?.includes('Prendre une photo'))!
+      .click();
+    fixture.detectChanges();
+
+    expect(clic).toHaveBeenCalled();
+    expect(element.querySelector('pg-camera')).toBeNull();
+  });
+});
+
+describe('messageCamera', () => {
+  it.each([
+    ['NotAllowedError', 'refusé'],
+    ['NotFoundError', 'Aucune caméra'],
+    ['NotReadableError', 'déjà utilisée'],
+    ['AbortError', "n'a pas pu être ouverte"],
+  ])('explique le refus %s', (nom, attendu) => {
+    expect(messageCamera(new DOMException('', nom))).toContain(attendu);
   });
 });

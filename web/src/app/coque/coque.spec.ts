@@ -37,13 +37,68 @@ describe('Coque', () => {
     expect(entrees).not.toContain('Agents');
   });
 
-  it("affiche les initiales de l'agent connecté", () => {
+  it("affiche l'avatar par défaut quand l'agent n'a pas de photo", () => {
     menu([]);
     const fixture = TestBed.createComponent(Coque);
     fixture.detectChanges();
 
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector('.compte__avatar')?.textContent?.trim(),
-    ).toBe('MK');
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('.compte__avatar img')
+        ?.getAttribute('src'),
+    ).toBe('/images/avatar-defaut.png');
+  });
+
+  it('bascule le thème sombre sur <html> et le retire en quittant la coque', () => {
+    localStorage.removeItem('pigrb.theme');
+    menu([]);
+    const fixture = TestBed.createComponent(Coque);
+    fixture.detectChanges();
+    const bouton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '.barre__droite .barre__icone',
+    )!;
+    const avant = document.documentElement.dataset['theme'];
+
+    bouton.click();
+    fixture.detectChanges();
+    expect(document.documentElement.dataset['theme']).toBe(avant === 'sombre' ? 'clair' : 'sombre');
+    expect(localStorage.getItem('pigrb.theme')).toBe(document.documentElement.dataset['theme']);
+
+    fixture.destroy();
+    expect(document.documentElement.dataset['theme']).toBeUndefined();
+    localStorage.removeItem('pigrb.theme');
+  });
+
+  it('replie le menu en rail et garde ce choix', () => {
+    localStorage.removeItem('pigrb.menu-replie');
+    menu([]);
+    const fixture = TestBed.createComponent(Coque);
+    fixture.detectChanges();
+    const racine = fixture.nativeElement as HTMLElement;
+
+    racine.querySelector<HTMLButtonElement>('[aria-controls="menu-lateral"]')!.click();
+    fixture.detectChanges();
+
+    expect(racine.querySelector('.coque')?.classList).toContain('coque--replie');
+    expect(localStorage.getItem('pigrb.menu-replie')).toBe('oui');
+    localStorage.removeItem('pigrb.menu-replie');
+  });
+
+  it('cherche un écran sans tenir compte des accents', () => {
+    menu(['noyau.compte.consulter']);
+    const fixture = TestBed.createComponent(Coque);
+    fixture.detectChanges();
+    const racine = fixture.nativeElement as HTMLElement;
+    const champ = racine.querySelector<HTMLInputElement>('#recherche-globale')!;
+
+    champ.dispatchEvent(new Event('focus'));
+    champ.value = 'referentiel';
+    champ.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const options = Array.from(racine.querySelectorAll('[role="option"]')).map((o) =>
+      o.textContent!.trim(),
+    );
+    expect(options).toEqual(['Référentiels']);
   });
 });

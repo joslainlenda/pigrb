@@ -96,7 +96,7 @@ export function messageAttribution(erreur: unknown): string {
     select {
       height: 44px;
       padding: 0 10px;
-      border: 1px solid #c9ccd1;
+      border: 1px solid var(--pg-bordure-champ);
       border-radius: var(--pg-rayon);
       background: var(--pg-surface);
     }

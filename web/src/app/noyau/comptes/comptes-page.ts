@@ -9,7 +9,7 @@ import { SessionService } from '../../auth/session.service';
 import { ACTIONS_PAR_STATUT, ActionCompte, ComptesService } from './comptes.service';
 import { AttributionForm } from './attribution-form';
 import { CreationCompte } from './creation-compte';
-import { initiales, teinte } from '../../ui/avatar';
+import { Avatar } from '../../ui/avatar';
 import { Icone } from '../../ui/icone';
 
 export const LIBELLES_STATUT: Record<StatutCompte, string> = {
@@ -50,7 +50,7 @@ const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
 /** Comptes utilisateurs du périmètre : liste, détail dépliable, actions motivées et création. */
 @Component({
   selector: 'pg-comptes-page',
-  imports: [ReactiveFormsModule, FormsModule, CreationCompte, AttributionForm, Icone],
+  imports: [ReactiveFormsModule, FormsModule, CreationCompte, AttributionForm, Icone, Avatar],
   templateUrl: './comptes-page.html',
   styleUrl: './comptes-page.scss',
 })
@@ -80,8 +80,6 @@ export class ComptesPage {
   protected readonly nombreFiltres = computed(
     () => (this.statutFiltre() ? 1 : 0) + (this.roleFiltre() ? 1 : 0),
   );
-  protected readonly initiales = initiales;
-  protected readonly teinte = teinte;
 
   protected readonly comptes = rxResource({
     params: () => ({

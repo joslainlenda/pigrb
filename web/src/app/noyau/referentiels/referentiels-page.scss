@@ -19,7 +19,7 @@
 
   &--actif,
   &--actif:hover {
-    background: #efeff1;
+    background: var(--pg-actif);
     color: var(--pg-texte);
     font-weight: 500;
   }

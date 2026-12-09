@@ -1,5 +1,5 @@
-<div class="coque">
-  <nav class="menu" aria-label="Navigation principale">
+<div class="coque" [class.coque--replie]="replie()" [class.coque--menu-ouvert]="menuMobile()">
+  <nav class="menu" id="menu-lateral" aria-label="Navigation principale">
     <div class="compte">
       <button
         type="button"
@@ -7,12 +7,11 @@
         (click)="menuCompte.set(!menuCompte())"
         [attr.aria-expanded]="menuCompte()"
         aria-controls="menu-compte"
+        [attr.title]="replie() ? nomComplet() : null"
       >
-        <span class="avatar compte__avatar" [style.--teinte]="teinte()" aria-hidden="true">{{
-          initiales()
-        }}</span>
-        <span class="compte__nom">{{ nomComplet() }}</span>
-        <pg-icone nom="chevronBas" [taille]="14" />
+        <pg-avatar class="compte__avatar" [taille]="24" />
+        <span class="compte__nom menu__texte">{{ nomComplet() }}</span>
+        <pg-icone class="compte__chevron" nom="chevronBas" [taille]="14" />
       </button>
       @if (menuCompte()) {
         <div class="compte__menu" id="menu-compte">
@@ -34,72 +33,65 @@
 
     <ul class="menu__liste">
       <li>
-        <span
-          class="menu__lien menu__lien--a-venir"
-          title="Disponible dans une prochaine itération"
+        <button
+          type="button"
+          class="menu__lien"
+          (click)="focaliserRecherche()"
+          [attr.title]="replie() ? 'Rechercher' : null"
         >
-          <pg-icone nom="recherche" />Rechercher<kbd>⌘K</kbd>
-        </span>
+          <pg-icone nom="recherche" /><span class="menu__texte">Rechercher</span><kbd>⌘K</kbd>
+        </button>
       </li>
       <li>
         <span
           class="menu__lien menu__lien--a-venir"
-          title="Disponible dans une prochaine itération"
+          title="Notifications : disponible dans une prochaine itération"
         >
-          <pg-icone nom="notifications" />Notifications
+          <pg-icone nom="notifications" /><span class="menu__texte">Notifications</span>
         </span>
       </li>
     </ul>
 
-    <ul class="menu__liste">
-      @for (entree of principal(); track entree.libelle) {
-        <li>
-          @if (entree.lien) {
-            <a
-              class="menu__lien"
-              [routerLink]="entree.lien"
-              routerLinkActive="menu__lien--actif"
-              ariaCurrentWhenActive="page"
-              ><pg-icone [nom]="entree.icone" />{{ entree.libelle }}</a
-            >
-          } @else {
-            <span
-              class="menu__lien menu__lien--a-venir"
-              title="Disponible dans une prochaine itération"
-              ><pg-icone [nom]="entree.icone" />{{ entree.libelle }}</span
-            >
-          }
-        </li>
-      }
-    </ul>
+    <ng-template #entrees let-liste>
+      <ul class="menu__liste">
+        @for (entree of liste; track entree.libelle) {
+          <li>
+            @if (entree.lien) {
+              <a
+                class="menu__lien"
+                [routerLink]="entree.lien"
+                routerLinkActive="menu__lien--actif"
+                ariaCurrentWhenActive="page"
+                [attr.title]="replie() ? entree.libelle : null"
+                ><pg-icone [nom]="entree.icone" /><span class="menu__texte">{{
+                  entree.libelle
+                }}</span></a
+              >
+            } @else {
+              <span
+                class="menu__lien menu__lien--a-venir"
+                [attr.title]="entree.libelle + ' : disponible dans une prochaine itération'"
+                ><pg-icone [nom]="entree.icone" /><span class="menu__texte">{{
+                  entree.libelle
+                }}</span></span
+              >
+            }
+          </li>
+        }
+      </ul>
+    </ng-template>
+
+    <ng-container *ngTemplateOutlet="entrees; context: { $implicit: principal() }" />
 
     <p class="menu__section">Administration</p>
-    <ul class="menu__liste">
-      @for (entree of administration(); track entree.libelle) {
-        <li>
-          @if (entree.lien) {
-            <a
-              class="menu__lien"
-              [routerLink]="entree.lien"
-              routerLinkActive="menu__lien--actif"
-              ariaCurrentWhenActive="page"
-              ><pg-icone [nom]="entree.icone" />{{ entree.libelle }}</a
-            >
-          } @else {
-            <span
-              class="menu__lien menu__lien--a-venir"
-              title="Disponible dans une prochaine itération"
-              ><pg-icone [nom]="entree.icone" />{{ entree.libelle }}</span
-            >
-          }
-        </li>
-      }
-    </ul>
+    <ng-container *ngTemplateOutlet="entrees; context: { $implicit: administration() }" />
 
     <p class="menu__section">Modules</p>
     <ul class="menu__liste">
       <li>
-        <span class="menu__lien menu__lien--a-venir"><pg-icone nom="modules" />PIGRB · lot 2</span>
+        <span class="menu__lien menu__lien--a-venir" title="PIGRB · lot 2 : à venir"
+          ><pg-icone nom="modules" /><span class="menu__texte">PIGRB · lot 2</span></span
+        >
       </li>
     </ul>
 
@@ -112,8 +104,14 @@
           <span>Données fictives uniquement</span>
         </div>
       }
-      <a class="menu__lien" href="/enregistrement" target="_blank" rel="noopener">
-        <pg-icone nom="plus" />Formulaire public d'enregistrement
+      <a
+        class="menu__lien"
+        href="/enregistrement"
+        target="_blank"
+        rel="noopener"
+        [attr.title]="replie() ? 'Formulaire public d\'enregistrement' : null"
+      >
+        <pg-icone nom="plus" /><span class="menu__texte">Formulaire public d'enregistrement</span>
       </a>
       <div class="menu__pied">
         <a
@@ -142,7 +140,90 @@
     </div>
   </nav>
 
-  <main class="contenu">
-    <router-outlet />
-  </main>
+  @if (menuMobile()) {
+    <div class="voile" (click)="menuMobile.set(false)" aria-hidden="true"></div>
+  }
+
+  <div class="principal">
+    <header class="barre">
+      <button
+        type="button"
+        class="barre__icone"
+        (click)="basculerMenu()"
+        [attr.aria-label]="libelleBascule()"
+        [attr.title]="libelleBascule()"
+        aria-controls="menu-lateral"
+        [attr.aria-expanded]="menuMobile() || !replie()"
+      >
+        <pg-icone nom="menuLateral" [taille]="18" />
+      </button>
+
+      <div class="recherche" role="search">
+        <pg-icone class="recherche__loupe" nom="recherche" />
+        <label class="visuellement-masque" for="recherche-globale">Rechercher un écran</label>
+        <input
+          #champRecherche
+          id="recherche-globale"
+          type="search"
+          role="combobox"
+          autocomplete="off"
+          placeholder="Rechercher un écran…"
+          aria-autocomplete="list"
+          aria-controls="resultats-recherche"
+          [attr.aria-expanded]="rechercheOuverte()"
+          [attr.aria-activedescendant]="
+            rechercheOuverte() && resultats().length ? 'resultat-' + resultatActif() : null
+          "
+          [value]="recherche()"
+          (input)="saisirRecherche($any($event.target).value)"
+          (focus)="rechercheOuverte.set(true)"
+          (blur)="rechercheOuverte.set(false)"
+          (keydown)="clavierRecherche($event)"
+        />
+        <kbd class="recherche__raccourci" aria-hidden="true">⌘K</kbd>
+        @if (rechercheOuverte()) {
+          <ul class="recherche__resultats" id="resultats-recherche" role="listbox">
+            @for (r of resultats(); track r.libelle; let i = $index) {
+              <li
+                [id]="'resultat-' + i"
+                role="option"
+                class="recherche__resultat"
+                [class.recherche__resultat--actif]="i === resultatActif()"
+                [attr.aria-selected]="i === resultatActif()"
+                (mousedown)="$event.preventDefault(); ouvrir(r)"
+                (mouseenter)="resultatActif.set(i)"
+              >
+                <pg-icone [nom]="r.icone" />{{ r.libelle }}
+              </li>
+            } @empty {
+              <li class="recherche__vide" role="presentation">Aucun écran ne correspond.</li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="barre__droite">
+        <button
+          type="button"
+          class="barre__icone"
+          (click)="basculerTheme()"
+          [attr.aria-label]="
+            theme() === 'sombre' ? 'Passer en mode clair' : 'Passer en mode sombre'
+          "
+          [attr.title]="theme() === 'sombre' ? 'Passer en mode clair' : 'Passer en mode sombre'"
+        >
+          <pg-icone [nom]="theme() === 'sombre' ? 'soleil' : 'lune'" [taille]="18" />
+        </button>
+        <span
+          class="barre__icone barre__icone--a-venir"
+          title="Notifications : disponible dans une prochaine itération"
+          ><pg-icone nom="notifications" [taille]="18"
+        /></span>
+      </div>
+    </header>
+
+    <main class="contenu">
+      <router-outlet />
+    </main>
+  </div>
 </div>

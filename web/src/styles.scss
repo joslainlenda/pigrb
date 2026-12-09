@@ -30,6 +30,61 @@
   --pg-alerte-fond: #fef3e2;
   --pg-danger: #b91c1c;
   --pg-rayon: 8px;
+  /* Nuances secondaires, redéfinies par le thème sombre. */
+  --pg-texte-fort: #111827;
+  --pg-texte-menu: #3f4248;
+  --pg-icone-menu: #71757c;
+  --pg-actif: #efeff1;
+  --pg-a-venir: #a3a6ac;
+  --pg-a-venir-icone: #b8bbc0;
+  --pg-bordure-champ: #c9ccd1;
+  --pg-survol-ligne: #fcfcfc;
+  --pg-neutre-fond: #f3f4f6;
+  --pg-danger-fond: #fdecec;
+  --pg-ombre: rgb(17 24 39 / 12%);
+  color-scheme: light;
+}
+
+/*
+ * Thème sombre des écrans authentifiés : la coque pose data-theme="sombre" sur <html> et le retire
+ * en sortant (les écrans publics restent toujours clairs). Contrastes du texte ≥ 4,5:1.
+ */
+:root[data-theme='sombre'] {
+  --pg-primaire: #4fb3e0;
+  --pg-primaire-fonce: #7cc8ec;
+  --pg-action: #f4f4f5;
+  --pg-action-survol: #ffffff;
+  --pg-texte-sur-action: #18181b;
+  --pg-fond: #141416;
+  --pg-fond-menu: #18181b;
+  --pg-survol: #232327;
+  --pg-puce: #27272b;
+  --pg-bordure-forte: #4a4a50;
+  --pg-selection: #2e2a1c;
+  --pg-surface: #1c1c1f;
+  --pg-surface-douce: #1a1a1d;
+  --pg-bordure: #323237;
+  --pg-ligne: #2a2a2e;
+  --pg-texte: #e7e7ea;
+  --pg-texte-doux: #a1a1aa;
+  --pg-texte-pale: #8b8b94;
+  --pg-succes: #4ade80;
+  --pg-succes-fond: #12301d;
+  --pg-alerte: #fbbf24;
+  --pg-alerte-fond: #33270e;
+  --pg-danger: #f87171;
+  --pg-texte-fort: #fafafa;
+  --pg-texte-menu: #d4d4d8;
+  --pg-icone-menu: #a1a1aa;
+  --pg-actif: #27272b;
+  --pg-a-venir: #6b6b73;
+  --pg-a-venir-icone: #5a5a62;
+  --pg-bordure-champ: #45454b;
+  --pg-survol-ligne: #1a1a1d;
+  --pg-neutre-fond: #27272b;
+  --pg-danger-fond: #3a1717;
+  --pg-ombre: rgb(0 0 0 / 45%);
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -58,7 +113,7 @@ button, input, select, textarea { font: inherit; }
 .badge {
   display: inline-block; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 6px;
   &--succes { background: var(--pg-succes-fond); color: var(--pg-succes); }
-  &--neutre { background: #f3f4f6; color: var(--pg-texte-doux); }
+  &--neutre { background: var(--pg-neutre-fond); color: var(--pg-texte-doux); }
 }
 
 /* Formulaires (écrans publics et authentifiés). Cibles de 44 px, contraste 4,5:1. */
@@ -74,14 +129,20 @@ button, input, select, textarea { font: inherit; }
   select {
     height: 44px;
     padding: 0 12px;
-    border: 1px solid #c9ccd1;
+    border: 1px solid var(--pg-bordure-champ);
     border-radius: var(--pg-rayon);
     background: var(--pg-surface);
     color: var(--pg-texte);
   }
 
   select { padding-right: 8px; }
-  textarea { padding: 10px 12px; border: 1px solid #c9ccd1; border-radius: var(--pg-rayon); }
+  textarea {
+    padding: 10px 12px;
+    border: 1px solid var(--pg-bordure-champ);
+    border-radius: var(--pg-rayon);
+    background: var(--pg-surface);
+    color: var(--pg-texte);
+  }
   input[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--pg-danger); }
 
   &__aide { margin: 0; font-size: 13px; color: var(--pg-texte-doux); }
@@ -102,8 +163,8 @@ button, input, select, textarea { font: inherit; }
 
   gap: 6px;
 
-  &--principal { background: var(--pg-action); color: #fff; }
-  &--principal:hover:not(:disabled) { background: var(--pg-action-survol); color: #fff; }
+  &--principal { background: var(--pg-action); color: var(--pg-texte-sur-action, #fff); }
+  &--principal:hover:not(:disabled) { background: var(--pg-action-survol); color: var(--pg-texte-sur-action, #fff); }
   &--secondaire { background: var(--pg-surface); border-color: var(--pg-bordure); color: var(--pg-texte); }
   &--secondaire:hover:not(:disabled) { background: var(--pg-survol); color: var(--pg-texte); }
   &--petit { min-height: 36px; padding: 0 12px; font-size: 13px; }
@@ -118,7 +179,7 @@ button, input, select, textarea { font: inherit; }
   font-size: 14px;
   line-height: 1.45;
 
-  &--erreur { background: #fdecec; color: var(--pg-danger); }
+  &--erreur { background: var(--pg-danger-fond); color: var(--pg-danger); }
   &--succes { background: var(--pg-succes-fond); color: var(--pg-succes); }
 }
 
@@ -189,6 +250,7 @@ button, input, select, textarea { font: inherit; }
     border: 1px solid var(--pg-bordure);
     border-radius: 7px;
     background: var(--pg-surface);
+    color: var(--pg-texte);
     font-size: 13px;
   }
 
@@ -230,7 +292,7 @@ button, input, select, textarea { font: inherit; }
   border: 0;
   border-radius: 7px;
   background: none;
-  color: #3f4248;
+  color: var(--pg-texte-menu);
   font-size: 13px;
   cursor: pointer;
   text-decoration: none;
@@ -253,7 +315,7 @@ button, input, select, textarea { font: inherit; }
     padding: 0 5px;
     border-radius: 999px;
     background: var(--pg-primaire);
-    color: #fff;
+    color: var(--pg-texte-sur-action, #fff);
     font-size: 11px;
     line-height: 18px;
     text-align: center;
@@ -278,7 +340,7 @@ button, input, select, textarea { font: inherit; }
   background: var(--pg-surface);
   border: 1px solid var(--pg-bordure);
   border-radius: 12px;
-  box-shadow: 0 12px 32px rgb(17 24 39 / 12%), 0 2px 6px rgb(17 24 39 / 6%);
+  box-shadow: 0 12px 32px var(--pg-ombre), 0 2px 6px var(--pg-ombre);
 
   &__ligne {
     display: grid;
@@ -354,7 +416,7 @@ button, input, select, textarea { font: inherit; }
     border-right: 0;
   }
   tbody tr:hover td {
-    background: #fcfcfc;
+    background: var(--pg-survol-ligne);
   }
   tr.ouverte td {
     background: var(--pg-selection);
@@ -403,7 +465,7 @@ button, input, select, textarea { font: inherit; }
   margin: 2px 4px 2px 0;
   border-radius: 6px;
   background: var(--pg-puce);
-  color: #3f4248;
+  color: var(--pg-texte-menu);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -427,10 +489,16 @@ button, input, select, textarea { font: inherit; }
   color: #fff;
   background: var(--teinte, #8a8f98);
 
+  /* Photo de profil, ou silhouette par défaut quand l'agent n'en a pas. */
+  &--image {
+    object-fit: cover;
+    background: var(--pg-puce);
+  }
+
   &--carre {
     border-radius: 6px;
     background: var(--pg-puce);
-    color: #3f4248;
+    color: var(--pg-texte-menu);
   }
 }
 
@@ -452,7 +520,7 @@ button, input, select, textarea { font: inherit; }
 
 .bouton--danger {
   background: var(--pg-danger);
-  color: #fff;
+  color: var(--pg-texte-sur-action, #fff);
 }
 
 /* Statut : point coloré et libellé souligné en pointillés. */

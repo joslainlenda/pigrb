@@ -34,3 +34,7 @@
 | 08/12/2026 | Écrans authentifiés refaits sur la référence « liste dense » fournie par la DEAMB (menu latéral avec icônes, barre d'outils et menu de filtres, tableau en grille, action principale en noir) ; écrans publics inchangés (bleu de la charte, bandeau tricolore) | DEAMB |
 | 08/12/2026 | Cibles tactiles : 32 px dans l'application (WCAG 2.2 AA, 24 px minimum), 44 px conservés sur les écrans publics | Équipe projet, à valider DEAMB |
 | 08/12/2026 | Icônes dessinées pour le projet et embarquées (`pg-icone`), sans bibliothèque ni service externe | Équipe projet |
+| 09/12/2026 | Coque : barre supérieure (bascule du menu, recherche des écrans ⌘K, thème), menu latéral repliable en rail d'icônes (panneau superposé sur petit écran) ; préférences gardées dans le navigateur | DEAMB |
+| 09/12/2026 | Mode sombre pour les écrans authentifiés seulement (jetons redéfinis sous `data-theme="sombre"`), choix initial selon le système ; écrans publics toujours clairs | DEAMB |
+| 09/12/2026 | Silhouette fournie par la DEAMB (`web/public/images/avatar-defaut.png`) pour les utilisateurs sans photo, à la place des initiales | DEAMB |
+| 09/12/2026 | Formulaire public : photo prise directement avec la caméra (fenêtre modale, recadrage portrait 4:5, JPEG ≤ 960 px de haut, rien n'est envoyé avant la soumission) ; appareil photo du téléphone si la caméra du navigateur est indisponible | DEAMB |

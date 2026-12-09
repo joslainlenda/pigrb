@@ -90,8 +90,8 @@
                     @if (photo(); as f) {
                       {{ f.name }} · {{ taillePhoto() }}
                     } @else {
-                      Visage de face, fond clair. JPEG ou PNG, 5 Mo au plus. Vous pouvez aussi la
-                      glisser ici.
+                      Visage de face, fond clair. Prenez-la avec la caméra de l'appareil ou choisissez
+                      un fichier JPEG ou PNG de 5 Mo au plus (vous pouvez aussi le glisser ici).
                     }
                   </span>
                   <div class="photo__actions">
@@ -99,6 +99,14 @@
                       <pg-icone nom="envoi" />
                       {{ photo() ? 'Changer la photo' : 'Choisir une photo' }}
                     </label>
+                    <button
+                      type="button"
+                      class="bouton bouton--secondaire bouton--petit"
+                      (click)="ouvrirCamera()"
+                    >
+                      <pg-icone nom="camera" />
+                      {{ photo() ? 'Reprendre une photo' : 'Prendre une photo' }}
+                    </button>
                     @if (photo()) {
                       <button type="button" class="lien" (click)="retirerPhoto()">Retirer</button>
                     }
@@ -115,7 +123,20 @@
                   accept="image/jpeg,image/png"
                   (change)="choisirPhoto($event)"
                 />
+                <input
+                  #fichierCamera
+                  class="visuellement-masque"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  capture="user"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  (change)="choisirPhoto($event)"
+                />
               </div>
+              @if (cameraOuverte()) {
+                <pg-camera (capture)="photoPrise($event)" (fermer)="cameraOuverte.set(false)" />
+              }
               <div class="grille">
                 <div class="champ">
                   <label for="f-nom">Nom *</label>

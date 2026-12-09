@@ -1,21 +1,32 @@
 .coque {
+  --largeur-menu: 248px;
   min-height: 100vh;
   display: flex;
   background: var(--pg-fond);
+  color: var(--pg-texte);
+
+  &--replie {
+    --largeur-menu: 60px;
+  }
 }
 
 /* Menu latéral clair, pleine hauteur ; l'entrée active est sur fond gris très clair. */
 .menu {
   position: sticky;
   top: 0;
-  flex: 0 0 248px;
+  flex: 0 0 var(--largeur-menu);
+  width: var(--largeur-menu);
   height: 100vh;
+  overflow-x: hidden;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   padding: 12px 10px;
   background: var(--pg-fond-menu);
   border-right: 1px solid var(--pg-ligne);
+  transition:
+    flex-basis 0.18s ease,
+    width 0.18s ease;
 
   &__liste {
     list-style: none;
@@ -37,13 +48,14 @@
     border-radius: 7px;
     background: none;
     font-size: 13.5px;
-    color: #3f4248;
+    color: var(--pg-texte-menu);
     text-align: left;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
 
     pg-icone {
-      color: #71757c;
+      color: var(--pg-icone-menu);
     }
     kbd {
       margin-left: auto;
@@ -56,30 +68,36 @@
       color: var(--pg-texte);
     }
     &--actif {
-      background: #efeff1;
-      color: #111827;
+      background: var(--pg-actif);
+      color: var(--pg-texte-fort);
       font-weight: 500;
 
       pg-icone {
-        color: #111827;
+        color: var(--pg-texte-fort);
       }
     }
     &--a-venir,
     &--a-venir:hover {
       background: none;
-      color: #a3a6ac;
+      color: var(--pg-a-venir);
       cursor: default;
 
       pg-icone {
-        color: #b8bbc0;
+        color: var(--pg-a-venir-icone);
       }
     }
+  }
+
+  &__texte {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__section {
     margin: 4px 8px 6px;
     font-size: 12px;
     color: var(--pg-texte-pale);
+    white-space: nowrap;
   }
 
   &__bas {
@@ -130,7 +148,7 @@
     border: 0;
     border-radius: 7px;
     background: none;
-    color: #71757c;
+    color: var(--pg-icone-menu);
     cursor: pointer;
 
     &:hover {
@@ -140,9 +158,45 @@
     &--a-venir,
     &--a-venir:hover {
       background: none;
-      color: #b8bbc0;
+      color: var(--pg-a-venir-icone);
       cursor: default;
     }
+  }
+}
+
+/* Menu replié en rail d'icônes : les libellés restent lisibles par les lecteurs d'écran. */
+.coque--replie .menu {
+  .menu__texte {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .menu__lien {
+    justify-content: center;
+    padding: 0;
+    min-height: 34px;
+  }
+  .menu__lien kbd,
+  .menu__section,
+  .menu__carte,
+  .compte__chevron {
+    display: none;
+  }
+  .menu__liste {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--pg-ligne);
+  }
+  .menu__pied {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .compte__bouton {
+    justify-content: center;
+    padding: 0;
   }
 }
 
@@ -171,25 +225,167 @@
     }
   }
   &__nom {
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
   &__menu {
-    position: absolute;
-    z-index: 30;
-    top: 38px;
-    left: 0;
+    position: fixed;
+    z-index: 40;
+    top: 52px;
+    left: 10px;
     width: 260px;
     padding: 6px;
     background: var(--pg-surface);
     border: 1px solid var(--pg-bordure);
     border-radius: 10px;
-    box-shadow: 0 12px 32px rgb(17 24 39 / 12%);
+    box-shadow: 0 12px 32px var(--pg-ombre);
+
+    .menu__lien {
+      white-space: normal;
+    }
   }
   &__identifiant {
     margin: 2px 8px 6px;
     font-size: 12px;
+    color: var(--pg-texte-pale);
+  }
+}
+
+.principal {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Barre supérieure de la zone de travail : bascule du menu, recherche, thème. */
+.barre {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 16px 0 12px;
+  background: var(--pg-fond);
+  border-bottom: 1px solid var(--pg-ligne);
+
+  &__droite {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+  }
+
+  &__icone {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--pg-icone-menu);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--pg-survol);
+      color: var(--pg-texte);
+    }
+    &--a-venir,
+    &--a-venir:hover {
+      background: none;
+      color: var(--pg-a-venir-icone);
+      cursor: default;
+    }
+  }
+}
+
+.recherche {
+  position: relative;
+  flex: 0 1 420px;
+
+  &__loupe {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--pg-texte-pale);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    height: 34px;
+    padding: 0 44px 0 32px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 8px;
+    background: var(--pg-surface-douce);
+    color: var(--pg-texte);
+    font-size: 13.5px;
+
+    &::placeholder {
+      color: var(--pg-texte-pale);
+    }
+    &:focus {
+      background: var(--pg-surface);
+      border-color: var(--pg-bordure-forte);
+    }
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  &__raccourci {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 1px 6px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 11px;
+    color: var(--pg-texte-pale);
+    pointer-events: none;
+  }
+
+  &__resultats {
+    position: absolute;
+    z-index: 30;
+    top: 40px;
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: var(--pg-surface);
+    border: 1px solid var(--pg-bordure);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px var(--pg-ombre);
+  }
+  &__resultat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    color: var(--pg-texte-menu);
+    cursor: pointer;
+
+    pg-icone {
+      color: var(--pg-icone-menu);
+    }
+    &--actif {
+      background: var(--pg-survol);
+      color: var(--pg-texte);
+    }
+  }
+  &__vide {
+    padding: 8px;
+    font-size: 13px;
     color: var(--pg-texte-pale);
   }
 }
@@ -199,15 +395,53 @@
   min-width: 0;
 }
 
+/* Petit écran : le menu devient un panneau qui s'ouvre par-dessus le contenu. */
 @media (max-width: 860px) {
-  .coque {
-    flex-direction: column;
-  }
   .menu {
-    position: static;
-    flex: none;
-    height: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--pg-ligne);
+    position: fixed;
+    z-index: 50;
+    left: 0;
+    width: 248px;
+    transform: translateX(-100%);
+    transition: transform 0.18s ease;
+    box-shadow: 0 0 40px var(--pg-ombre);
+  }
+  .coque--menu-ouvert .menu {
+    transform: none;
+  }
+  /* Le rail replié ne s'applique pas au panneau mobile. */
+  .coque--replie .menu {
+    .menu__texte {
+      position: static;
+      width: auto;
+      height: auto;
+      clip: auto;
+    }
+    .menu__lien {
+      justify-content: flex-start;
+      padding: 0 8px;
+    }
+    .menu__section,
+    .menu__carte {
+      display: revert;
+    }
+    .menu__carte {
+      display: flex;
+    }
+  }
+  .voile {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgb(0 0 0 / 35%);
+  }
+  .recherche__raccourci {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    transition: none;
   }
 }

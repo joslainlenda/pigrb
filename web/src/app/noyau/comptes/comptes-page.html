@@ -112,12 +112,7 @@
             <td class="code">{{ compte.identifiant }}</td>
             <td>
               <span class="personne"
-                ><span
-                  class="avatar"
-                  [style.--teinte]="teinte(compte.identifiant)"
-                  aria-hidden="true"
-                  >{{ initiales(compte.agent?.nom_complet) }}</span
-                >{{ compte.agent?.nom_complet }}
+                ><pg-avatar />{{ compte.agent?.nom_complet }}
                 @if (estMoi(compte)) {
                   <span class="doux">(vous)</span>
                 }
