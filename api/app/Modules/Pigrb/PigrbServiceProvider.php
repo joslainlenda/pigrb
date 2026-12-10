@@ -2,6 +2,7 @@
 
 namespace App\Modules\Pigrb;
 
+use App\Modules\Pigrb\Console\AttribuerRolePigrb;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -19,5 +20,9 @@ class PigrbServiceProvider extends ServiceProvider
             ->prefix('api/v1/pigrb')
             ->name('pigrb.')
             ->group(__DIR__.'/Routes/api.php');
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([AttribuerRolePigrb::class]);
+        }
     }
 }
