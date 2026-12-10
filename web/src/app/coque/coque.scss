@@ -1,6 +1,33 @@
+/* Bandeau tricolore fixe en haut de tous les écrans authentifiés, comme sur les écrans publics. */
+.bande {
+  position: fixed;
+  z-index: 60;
+  inset: 0 0 auto;
+  display: flex;
+  height: var(--hauteur-bande);
+
+  span {
+    flex: 1;
+  }
+  span:nth-child(1) {
+    background: var(--pg-drapeau-cyan);
+  }
+  span:nth-child(2) {
+    background: var(--pg-drapeau-jaune);
+  }
+  span:nth-child(3) {
+    background: var(--pg-drapeau-rouge);
+  }
+}
+
+:host {
+  --hauteur-bande: 6px;
+}
+
 .coque {
   --largeur-menu: 248px;
   min-height: 100vh;
+  padding-top: var(--hauteur-bande);
   display: flex;
   background: var(--pg-fond);
   color: var(--pg-texte);
@@ -13,10 +40,10 @@
 /* Menu latéral clair, pleine hauteur ; l'entrée active est sur fond gris très clair. */
 .menu {
   position: sticky;
-  top: 0;
+  top: var(--hauteur-bande);
   flex: 0 0 var(--largeur-menu);
   width: var(--largeur-menu);
-  height: 100vh;
+  height: calc(100vh - var(--hauteur-bande));
   overflow-x: hidden;
   overflow-y: auto;
   display: flex;
@@ -260,7 +287,7 @@
 /* Barre supérieure de la zone de travail : bascule du menu, recherche, thème. */
 .barre {
   position: sticky;
-  top: 0;
+  top: var(--hauteur-bande);
   z-index: 15;
   display: flex;
   align-items: center;
@@ -400,6 +427,7 @@
   .menu {
     position: fixed;
     z-index: 50;
+    top: var(--hauteur-bande);
     left: 0;
     width: 248px;
     transform: translateX(-100%);

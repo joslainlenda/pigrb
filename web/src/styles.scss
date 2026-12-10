@@ -6,6 +6,10 @@
  * action principale en noir. Écrans publics : fond gris, bandeau tricolore, bleu de la charte.
  */
 :root {
+  /* Couleurs du drapeau (bandeau tricolore), identiques dans les deux thèmes. */
+  --pg-drapeau-cyan: #00aeef;
+  --pg-drapeau-jaune: #fff200;
+  --pg-drapeau-rouge: #ed1c24;
   --pg-primaire: #006e9e;
   --pg-primaire-fonce: #00557a;
   --pg-action: #18181b;
