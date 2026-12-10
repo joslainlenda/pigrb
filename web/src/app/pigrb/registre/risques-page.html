@@ -1,0 +1,201 @@
+<div class="entete">
+  <div>
+    <h1>Registre des risques budgétaires</h1>
+    <p>
+      Fiches de risque de votre périmètre : identification, classification et circuit de validation.
+      Vos brouillons ne sont visibles que de vous.
+    </p>
+  </div>
+  @if (peutSaisir()) {
+    <div class="entete__actions">
+      <a class="bouton bouton--principal" routerLink="/risques/nouveau"
+        ><pg-icone nom="plus" />Nouvelle fiche</a
+      >
+    </div>
+  }
+</div>
+
+<div class="filtres">
+  <span class="outil outil--fixe"><pg-icone nom="tableau" />Tableau</span>
+  <span class="separateur" aria-hidden="true"></span>
+  <button
+    type="button"
+    class="outil"
+    [class.outil--actif]="nombreFiltres() > 0"
+    (click)="menuFiltres.set(!menuFiltres())"
+    [attr.aria-expanded]="menuFiltres()"
+    aria-controls="menu-filtres"
+  >
+    <pg-icone nom="filtre" />Filtrer
+    @if (nombreFiltres()) {
+      <span class="outil__compte">{{ nombreFiltres() }}</span>
+    }
+  </button>
+  <label class="outil">
+    <pg-icone nom="tri" />
+    <span class="visuellement-masque">Trier</span>
+    <select class="tri" [ngModel]="tri()" (ngModelChange)="trier($event)">
+      <option value="-reference">Plus récentes</option>
+      <option value="reference">Plus anciennes</option>
+      <option value="intitule">Intitulé (A → Z)</option>
+      <option value="-intitule">Intitulé (Z → A)</option>
+    </select>
+  </label>
+  <label class="outil case-outil">
+    <input type="checkbox" [ngModel]="mesFiches()" (ngModelChange)="basculerMesFiches($event)" />Mes
+    fiches
+  </label>
+
+  @if (menuFiltres()) {
+    <div class="menu-filtres" id="menu-filtres" role="group" aria-label="Filtres">
+      <div class="menu-filtres__ligne">
+        <span>Où</span>
+        <span class="menu-filtres__champ"><pg-icone nom="dossier" />Famille</span>
+        <label>
+          <span class="visuellement-masque">Famille</span>
+          <select [ngModel]="famille()" (ngModelChange)="filtrer('famille', $event)">
+            <option value="">est quelconque</option>
+            @for (f of nomenclature.value()?.familles ?? []; track f.code) {
+              <option [value]="f.code">est « {{ f.code }} · {{ f.libelle }} »</option>
+            }
+          </select>
+        </label>
+      </div>
+      @if (famille()) {
+        <div class="menu-filtres__ligne">
+          <span>et</span>
+          <span class="menu-filtres__champ"><pg-icone nom="etiquette" />Catégorie</span>
+          <label>
+            <span class="visuellement-masque">Catégorie</span>
+            <select [ngModel]="categorie()" (ngModelChange)="filtrer('categorie', $event)">
+              <option value="">est quelconque</option>
+              @for (c of categories(); track c.code) {
+                <option [value]="c.code">est « {{ c.libelle }} »</option>
+              }
+            </select>
+          </label>
+        </div>
+      }
+      <div class="menu-filtres__ligne">
+        <span>et</span>
+        <span class="menu-filtres__champ"><pg-icone nom="statut" />Circuit</span>
+        <label>
+          <span class="visuellement-masque">Statut dans le circuit</span>
+          <select [ngModel]="statutCircuit()" (ngModelChange)="filtrer('statutCircuit', $event)">
+            <option value="">est quelconque</option>
+            @for (s of statuts; track s) {
+              <option [value]="s">est « {{ libellesCircuit[s] }} »</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="menu-filtres__ligne">
+        <span>et</span>
+        <span class="menu-filtres__champ"><pg-icone nom="horloge" />Horizon</span>
+        <label>
+          <span class="visuellement-masque">Horizon temporel</span>
+          <select [ngModel]="horizon()" (ngModelChange)="filtrer('horizon', $event)">
+            <option value="">est quelconque</option>
+            <option value="1">est « {{ libellesHorizon[1] }} »</option>
+            <option value="3">est « {{ libellesHorizon[3] }} »</option>
+            <option value="5">est « {{ libellesHorizon[5] }} »</option>
+          </select>
+        </label>
+      </div>
+      <div class="menu-filtres__pied">
+        <button type="button" class="lien" (click)="effacerFiltres()">Effacer les filtres</button>
+        <button type="button" class="lien" (click)="menuFiltres.set(false)">Fermer</button>
+      </div>
+    </div>
+  }
+
+  <label class="filtres__recherche">
+    <pg-icone nom="recherche" [taille]="14" />
+    <span class="visuellement-masque">Rechercher une fiche</span>
+    <input type="search" [formControl]="recherche" placeholder="Intitulé ou référence" />
+  </label>
+</div>
+
+<section class="liste" aria-label="Fiches de risque">
+  @if (fiches.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Le registre n'a pas pu être chargé. Réessayez dans un instant.
+    </p>
+  } @else if (fiches.isLoading() && !fiches.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else if (!fiches.value()?.donnees?.length) {
+    <p class="liste__etat">Aucune fiche ne correspond.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Référence</th>
+          <th scope="col"><pg-icone nom="risques" [taille]="14" />Intitulé</th>
+          <th scope="col"><pg-icone nom="dossier" [taille]="14" />Famille · catégorie</th>
+          <th scope="col"><pg-icone nom="structures" [taille]="14" />Structure</th>
+          <th scope="col"><pg-icone nom="horloge" [taille]="14" />Horizon</th>
+          <th scope="col"><pg-icone nom="calendrier" [taille]="14" />Identifié le</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Circuit</th>
+          <th scope="col"><span class="visuellement-masque">Détail</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of fiches.value()?.donnees ?? []; track f.uuid) {
+          <tr>
+            <td class="code">{{ f.reference }}</td>
+            <td class="intitule">
+              {{ f.intitule }}
+              @if (f.statut_risque !== 'ACTIF') {
+                <span class="puce">{{
+                  f.statut_risque === 'INACTIF' ? 'Inactif' : 'Clôturé'
+                }}</span>
+              }
+            </td>
+            <td>
+              <span class="puce" [title]="f.famille.libelle">{{ f.famille.code }}</span>
+              {{ f.categorie.libelle }}
+            </td>
+            <td>
+              <span class="puce" [title]="f.structure.libelle">{{ f.structure.code }}</span>
+            </td>
+            <td>{{ f.horizon_temporel }} an{{ f.horizon_temporel > 1 ? 's' : '' }}</td>
+            <td>{{ jour(f) }}</td>
+            <td>
+              <span class="statut" [attr.data-statut]="f.statut_circuit"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ libellesCircuit[f.statut_circuit] }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              <a class="ouvrir__bouton" [routerLink]="['/risques', f.uuid]"
+                >Ouvrir<span class="visuellement-masque"> la fiche {{ f.reference }}</span
+                ><pg-icone nom="chevronDroite" [taille]="14"
+              /></a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <nav class="pagination" aria-label="Pagination">
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() <= 1"
+        (click)="page.set(page() - 1)"
+      >
+        <pg-icone nom="chevronGauche" [taille]="14" />Précédent
+      </button>
+      <span
+        >Page {{ page() }} sur {{ pages() }} · {{ fiches.value()?.meta?.total ?? 0 }} fiches</span
+      >
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() >= pages()"
+        (click)="page.set(page() + 1)"
+      >
+        Suivant<pg-icone nom="chevronDroite" [taille]="14" />
+      </button>
+    </nav>
+  }
+</section>

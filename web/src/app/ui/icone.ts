@@ -64,6 +64,7 @@ export const ICONES = {
     cercle(17, 18, 2),
   ],
   modules: ['m12 3 9 5-9 5-9-5z', 'm3 13 9 5 9-5'],
+  risques: ['M12 4 2.8 19.5h18.4z', 'M12 10v4.5', 'M12 17.2v.1'],
   plus: ['M12 5v14M5 12h14'],
   telecharger: ['M12 4v11m-4.5-4.5L12 15l4.5-4.5', 'M5 19h14'],
   filtre: ['M4 5h16l-6 7.5V19l-4 2v-8.5z'],

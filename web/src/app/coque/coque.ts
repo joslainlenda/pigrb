@@ -134,6 +134,7 @@ export class Coque implements OnDestroy {
     const cibles: EntreeMenu[] = [
       ...this.principal(),
       ...this.administration(),
+      ...this.modules(),
       { libelle: 'Changer mon mot de passe', icone: 'cle', lien: '/mot-de-passe' } as EntreeMenu,
     ].filter((e) => e.lien);
     return terme ? cibles.filter((e) => normaliser(e.libelle).includes(terme)) : cibles;
@@ -250,9 +251,20 @@ export class Coque implements OnDestroy {
     { libelle: 'Paramètres', icone: 'parametres', lien: null, permission: 'noyau.parametre.gerer' },
   ];
 
+  /** Module PIGRB (lot 2) : gestion des risques budgétaires. */
+  private readonly menuModules: EntreeMenu[] = [
+    {
+      libelle: 'Registre des risques',
+      icone: 'risques',
+      lien: '/risques',
+      permission: 'pigrb.risque.consulter',
+    },
+  ];
+
   /** Seules les entrées autorisées par les permissions de la session sont affichées. */
   protected readonly principal = computed(() => this.visibles(this.menuPrincipal));
   protected readonly administration = computed(() => this.visibles(this.menuAdministration));
+  protected readonly modules = computed(() => this.visibles(this.menuModules));
 
   private visibles(entrees: EntreeMenu[]): EntreeMenu[] {
     return entrees.filter((e) => !e.permission || this.session.possede(e.permission));

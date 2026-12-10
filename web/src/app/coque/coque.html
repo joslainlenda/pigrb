@@ -87,14 +87,10 @@
     <p class="menu__section">Administration</p>
     <ng-container *ngTemplateOutlet="entrees; context: { $implicit: administration() }" />
 
-    <p class="menu__section">Modules</p>
-    <ul class="menu__liste">
-      <li>
-        <span class="menu__lien menu__lien--a-venir" title="PIGRB · lot 2 : à venir"
-          ><pg-icone nom="modules" /><span class="menu__texte">PIGRB · lot 2</span></span
-        >
-      </li>
-    </ul>
+    @if (modules().length) {
+      <p class="menu__section">Modules · PIGRB</p>
+      <ng-container *ngTemplateOutlet="entrees; context: { $implicit: modules() }" />
+    }
 
     <div class="menu__bas">
       @if (environnementDeTest) {

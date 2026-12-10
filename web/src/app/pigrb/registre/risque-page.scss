@@ -1,0 +1,202 @@
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.titre-statut {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.code {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.texte-long {
+  white-space: pre-line;
+}
+
+/* Onglets de la fiche, comme ceux de la fiche agent. */
+.onglets {
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--pg-ligne);
+  overflow-x: auto;
+
+  &__onglet {
+    height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--pg-texte-doux);
+    font: inherit;
+    font-size: 13.5px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--pg-texte);
+    }
+    &[aria-selected='true'] {
+      border-bottom-color: var(--pg-texte-fort);
+      color: var(--pg-texte-fort);
+      font-weight: 500;
+    }
+  }
+}
+
+.bloc h2 .bouton {
+  min-height: 28px;
+  margin-left: auto;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.ajout {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--pg-ligne);
+  border-radius: 12px;
+
+  textarea {
+    width: 100%;
+  }
+}
+
+.source,
+.commentaire {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--pg-ligne);
+  font-size: 13.5px;
+
+  &:first-of-type {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
+.source__tete,
+.commentaire__tete {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.source__retirer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.source__lien {
+  overflow-wrap: anywhere;
+}
+
+.commentaire {
+  p {
+    margin: 0;
+  }
+  &[data-type='DEMANDE_CORRECTION'] .puce {
+    background: var(--pg-alerte-fond);
+    color: var(--pg-alerte);
+  }
+}
+
+.nouveau-commentaire {
+  margin-top: 12px;
+
+  textarea {
+    width: 100%;
+  }
+}
+
+.alerte {
+  color: var(--pg-danger);
+}
+
+.ecart {
+  font-size: 12.5px;
+
+  del {
+    color: var(--pg-texte-doux);
+  }
+}
+
+/* Frise du circuit : étapes passées, actuelle et à venir. */
+.frise {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__etape {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    color: var(--pg-texte-pale);
+
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 19px;
+      height: 12px;
+      border-left: 2px solid var(--pg-ligne);
+    }
+    &[data-etat='fait'] {
+      color: var(--pg-texte-doux);
+    }
+    &[data-etat='courant'] {
+      color: var(--pg-texte-fort);
+      font-weight: 600;
+    }
+  }
+
+  &__point {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--pg-bordure-forte);
+    border-radius: 999px;
+    background: var(--pg-surface);
+
+    [data-etat='fait'] & {
+      border-color: var(--pg-succes);
+      background: var(--pg-succes);
+    }
+    [data-etat='courant'] & {
+      border-color: var(--pg-primaire);
+      background: var(--pg-primaire);
+    }
+  }
+
+  &__note {
+    margin-top: 8px !important;
+  }
+}
+
+.bref {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+
+  dt {
+    color: var(--pg-texte-doux);
+  }
+  dd {
+    margin: 0;
+  }
+}

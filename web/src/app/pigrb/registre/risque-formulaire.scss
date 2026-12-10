@@ -1,0 +1,43 @@
+.saisie {
+  max-width: 920px;
+
+  textarea {
+    width: 100%;
+  }
+  ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
+}
+
+.horizons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  &__option {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 8px;
+    font-size: 13.5px;
+    cursor: pointer;
+
+    &:has(input:checked) {
+      border-color: var(--pg-primaire);
+      background: var(--pg-surface-douce);
+    }
+  }
+}

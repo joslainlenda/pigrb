@@ -80,6 +80,33 @@ export const routes: Routes = [
         canActivate: [exigePermission('noyau.audit.consulter')],
         loadComponent: () => import('./noyau/audit/audit-page').then((m) => m.AuditPage),
       },
+      // Module PIGRB : registre des risques budgétaires.
+      {
+        path: 'risques',
+        title: 'Registre des risques · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/registre/risques-page').then((m) => m.RisquesPage),
+      },
+      {
+        path: 'risques/nouveau',
+        title: 'Nouvelle fiche de risque · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.saisir')],
+        loadComponent: () =>
+          import('./pigrb/registre/risque-formulaire').then((m) => m.RisqueFormulaire),
+      },
+      {
+        path: 'risques/:uuid',
+        title: 'Fiche de risque · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/registre/risque-page').then((m) => m.RisquePage),
+      },
+      {
+        path: 'risques/:uuid/modifier',
+        title: 'Modifier une fiche de risque · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.saisir')],
+        loadComponent: () =>
+          import('./pigrb/registre/risque-formulaire').then((m) => m.RisqueFormulaire),
+      },
       {
         path: 'mot-de-passe',
         title: 'Mon mot de passe · PIGRB',

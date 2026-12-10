@@ -661,6 +661,25 @@ textarea {
   &[data-statut='DECEDE'] .statut__point {
     background: #3f3f46;
   }
+  /* Fiches de risque (PIGRB) : circuit de validation. */
+  &[data-statut='BROUILLON'] .statut__point {
+    background: #a1a1aa;
+  }
+  &[data-statut='SOUMIS'] .statut__point {
+    background: #3b82f6;
+  }
+  &[data-statut='A_CORRIGER'] .statut__point {
+    background: #e8a317;
+  }
+  &[data-statut='VALIDE_TECHNIQUE'] .statut__point {
+    background: #14b8a6;
+  }
+  &[data-statut='VALIDE'] .statut__point {
+    background: #22a84a;
+  }
+  &[data-statut='CLOTURE'] .statut__point {
+    background: #3f3f46;
+  }
 }
 
 /* Pied de liste : position et navigation, centrés. */

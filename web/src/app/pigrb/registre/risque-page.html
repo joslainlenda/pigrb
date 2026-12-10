@@ -1,0 +1,502 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/risques"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Registre des risques</a
+    >
+    @if (fiche(); as f) {
+      <h1>
+        {{ f.intitule }}
+        <span class="statut titre-statut" [attr.data-statut]="f.statut_circuit"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ libellesCircuit[f.statut_circuit] }}</span
+        >
+      </h1>
+      <p>
+        <span class="code">{{ f.reference }}</span> · {{ f.structure.code }} · saisie par
+        {{ f.auteur ?? '—' }}
+        @if (f.est_auteur) {
+          (vous)
+        }
+      </p>
+    } @else {
+      <h1>Fiche de risque</h1>
+    }
+  </div>
+  @if (fiche(); as f) {
+    <div class="entete__actions">
+      @if (modifiable()) {
+        <a class="bouton bouton--secondaire" [routerLink]="['/risques', f.uuid, 'modifier']"
+          ><pg-icone nom="taches" />Modifier</a
+        >
+      }
+      @for (a of actions(); track a) {
+        <button
+          type="button"
+          class="bouton"
+          [class.bouton--principal]="a !== 'demander_correction' && a !== 'cloturer'"
+          [class.bouton--secondaire]="a === 'demander_correction' || a === 'cloturer'"
+          (click)="ouvrir(a)"
+          [disabled]="envoi()"
+        >
+          <pg-icone [nom]="a === 'demander_correction' ? 'fermer' : 'coche'" />{{
+            actionsCircuit[a].libelle
+          }}
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+@if (erreur() && !fenetre()) {
+  <div class="page-corps page-corps--serre">
+    <div class="message message--erreur" role="alert">
+      {{ erreur() }}
+      @if (erreursChamps().length) {
+        <ul>
+          @for (e of erreursChamps(); track $index) {
+            <li>{{ e }}</li>
+          }
+        </ul>
+      }
+      @if (versionDepassee()) {
+        <button type="button" class="lien" (click)="recharger()">Recharger la fiche</button>
+      }
+    </div>
+  </div>
+}
+
+@if (lecture.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">
+      Cette fiche est introuvable ou hors de votre périmètre.
+    </p>
+  </div>
+} @else if (!fiche()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let f = fiche()!;
+
+  @if (fenetre(); as a) {
+    <section class="action" aria-label="Action du circuit de validation">
+      <h2>{{ actionsCircuit[a].libelle }}</h2>
+      <p class="aide">{{ actionsCircuit[a].aide }}</p>
+      <div class="champ">
+        <label for="motif"
+          >{{
+            a === 'soumettre'
+              ? 'Réponse aux observations'
+              : a === 'cloturer'
+                ? 'Motif de la clôture'
+                : a === 'demander_correction'
+                  ? 'Ce qu’il faut corriger'
+                  : 'Commentaire'
+          }}{{ motifObligatoire(a) ? ' *' : ' (facultatif)' }}</label
+        >
+        <textarea id="motif" rows="3" [formControl]="motif"></textarea>
+      </div>
+      @if (erreur(); as m) {
+        <p class="message message--erreur" role="alert">
+          {{ m }}
+          @if (versionDepassee()) {
+            <button type="button" class="lien" (click)="recharger()">Recharger la fiche</button>
+          }
+        </p>
+      }
+      <div class="boutons">
+        <button
+          type="button"
+          class="bouton"
+          [class.bouton--principal]="a !== 'cloturer'"
+          [class.bouton--danger]="a === 'cloturer'"
+          (click)="confirmer()"
+          [disabled]="envoi()"
+        >
+          Confirmer
+        </button>
+        <button type="button" class="bouton bouton--secondaire" (click)="fermer()">Annuler</button>
+      </div>
+    </section>
+  }
+
+  <div class="onglets" role="tablist" aria-label="Rubriques de la fiche">
+    @for (o of onglets(); track o.cle) {
+      <button
+        type="button"
+        role="tab"
+        class="onglets__onglet"
+        [id]="'onglet-' + o.cle"
+        [attr.aria-selected]="onglet() === o.cle"
+        [attr.aria-controls]="'panneau-' + o.cle"
+        [attr.tabindex]="onglet() === o.cle ? 0 : -1"
+        (click)="onglet.set(o.cle)"
+      >
+        {{ o.libelle }}
+      </button>
+    }
+  </div>
+
+  <div class="disposition">
+    <div
+      class="fiche"
+      role="tabpanel"
+      [id]="'panneau-' + onglet()"
+      [attr.aria-labelledby]="'onglet-' + onglet()"
+    >
+      @switch (onglet()) {
+        @case ('fiche') {
+          @if (f.statut_circuit === 'A_CORRIGER') {
+            <p class="message message--avertissement">
+              @if (f.est_auteur) {
+                Une correction a été demandée : voyez l'onglet Commentaires, corrigez la fiche puis
+                soumettez-la de nouveau.
+              } @else {
+                Une correction a été demandée à l'auteur ; la fiche reviendra dans le circuit quand
+                il la soumettra de nouveau.
+              }
+            </p>
+          }
+          <section class="bloc">
+            <h2><pg-icone nom="risques" />Identification</h2>
+            <dl>
+              <dt>Référence</dt>
+              <dd class="code">{{ f.reference }}</dd>
+              <dt>Description</dt>
+              <dd class="texte-long">{{ f.description }}</dd>
+              <dt>Identifié le</dt>
+              <dd>{{ jour(f.date_identification) }}</dd>
+              <dt>Origine de l'identification</dt>
+              <dd>{{ texte(f.origine_identification) }}</dd>
+              <dt>Structure</dt>
+              <dd>{{ f.structure.code }} · {{ f.structure.libelle }}</dd>
+              <dt>Responsable</dt>
+              <dd>{{ f.responsable?.nom_complet ?? '—' }}</dd>
+            </dl>
+          </section>
+
+          <section class="bloc">
+            <h2><pg-icone nom="dossier" />Classification</h2>
+            <dl>
+              <dt>Famille</dt>
+              <dd>{{ f.famille.code }} · {{ f.famille.libelle }}</dd>
+              <dt>Catégorie</dt>
+              <dd>{{ f.categorie.libelle }}</dd>
+              <dt>Sous-catégorie</dt>
+              <dd>{{ f.sous_categorie?.libelle ?? '—' }}</dd>
+              <dt>Nature</dt>
+              <dd>
+                <span class="puce">{{ f.nature_origine.libelle }}</span>
+                @if (f.nature_mode) {
+                  <span class="puce">{{ f.nature_mode.libelle }}</span>
+                }
+                @if (f.nature_caractere) {
+                  <span class="puce">{{ f.nature_caractere.libelle }}</span>
+                }
+              </dd>
+            </dl>
+          </section>
+
+          <section class="bloc">
+            <h2><pg-icone nom="horloge" />Temporalité</h2>
+            <dl>
+              <dt>Horizon</dt>
+              <dd>{{ libellesHorizon[f.horizon_temporel] }}</dd>
+              <dt>Exposition</dt>
+              <dd>
+                @if (f.date_debut_exposition || f.date_fin_exposition) {
+                  du {{ jour(f.date_debut_exposition) }} au {{ jour(f.date_fin_exposition) }}
+                } @else {
+                  —
+                }
+              </dd>
+              <dt>Période de référence</dt>
+              <dd>{{ texte(f.periode_reference) }}</dd>
+              <dt>Tendance</dt>
+              <dd>{{ f.tendance ? libellesTendance[f.tendance] : '—' }}</dd>
+              <dt>Statut du risque</dt>
+              <dd>
+                <span class="statut" [attr.data-statut]="f.statut_risque"
+                  ><span class="statut__point" aria-hidden="true"></span
+                  >{{ libellesRisque[f.statut_risque] }}</span
+                >
+              </dd>
+            </dl>
+          </section>
+
+          <section class="bloc">
+            <h2><pg-icone nom="partage" />Analyse</h2>
+            <dl>
+              <dt>Facteurs déclencheurs</dt>
+              <dd class="texte-long">{{ texte(f.facteurs_declencheurs) }}</dd>
+              <dt>Canaux de transmission</dt>
+              <dd class="texte-long">{{ texte(f.canaux_transmission) }}</dd>
+            </dl>
+          </section>
+        }
+
+        @case ('sources') {
+          <section class="bloc">
+            <h2>
+              <pg-icone nom="lien" />Sources
+              @if (modifiable() && !ajoutSource()) {
+                <button
+                  type="button"
+                  class="bouton bouton--secondaire bouton--petit"
+                  (click)="ajoutSource.set(true)"
+                >
+                  <pg-icone nom="plus" [taille]="14" />Ajouter
+                </button>
+              }
+            </h2>
+
+            @if (ajoutSource()) {
+              <form class="ajout" [formGroup]="source" (ngSubmit)="ajouterSource()">
+                <div class="grille">
+                  <div class="champ">
+                    <label for="s-type">Type *</label>
+                    <select id="s-type" formControlName="type">
+                      <option value="EN_LIGNE">{{ libellesSource['EN_LIGNE'] }}</option>
+                      <option value="DOCUMENT">{{ libellesSource['DOCUMENT'] }}</option>
+                      <option value="IMPORT">{{ libellesSource['IMPORT'] }}</option>
+                    </select>
+                  </div>
+                  <div class="champ">
+                    <label for="s-institution"
+                      >Institution{{ source.controls.type.value === 'IMPORT' ? '' : ' *' }}</label
+                    >
+                    <input id="s-institution" formControlName="institution" maxlength="200" />
+                  </div>
+                  @if (source.controls.type.value === 'EN_LIGNE') {
+                    <div class="champ">
+                      <label for="s-url">Adresse (URL) *</label>
+                      <input id="s-url" type="url" formControlName="url" placeholder="https://" />
+                    </div>
+                    <div class="champ">
+                      <label for="s-consultation">Consultée le</label>
+                      <input id="s-consultation" type="date" formControlName="date_consultation" />
+                    </div>
+                  } @else {
+                    @if (source.controls.type.value === 'DOCUMENT') {
+                      <div class="champ">
+                        <label for="s-date-doc">Date du document</label>
+                        <input id="s-date-doc" type="date" formControlName="date_document" />
+                      </div>
+                      <div class="champ">
+                        <label for="s-version">Version</label>
+                        <input id="s-version" formControlName="version_document" maxlength="50" />
+                      </div>
+                    }
+                    <div class="champ">
+                      <label for="s-fichier">Fichier *</label>
+                      <input
+                        id="s-fichier"
+                        type="file"
+                        [accept]="
+                          source.controls.type.value === 'DOCUMENT'
+                            ? '.pdf,.doc,.docx,.xls,.xlsx'
+                            : '.csv,.txt,.xls,.xlsx'
+                        "
+                        (change)="choisirFichier($event)"
+                      />
+                      <p class="aide">
+                        {{
+                          source.controls.type.value === 'DOCUMENT'
+                            ? 'PDF, Word ou Excel'
+                            : 'CSV ou Excel'
+                        }}, 10 Mo au plus.
+                      </p>
+                    </div>
+                  }
+                </div>
+                <div class="champ">
+                  <label for="s-commentaire">Commentaire</label>
+                  <textarea id="s-commentaire" rows="2" formControlName="commentaire"></textarea>
+                </div>
+                <div class="boutons">
+                  <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+                    Ajouter la source
+                  </button>
+                  <button
+                    type="button"
+                    class="bouton bouton--secondaire"
+                    (click)="ajoutSource.set(false)"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </form>
+            }
+
+            @for (s of sources.value() ?? []; track s.uuid) {
+              <article class="source">
+                <div class="source__tete">
+                  <span class="puce">{{ libellesSource[s.type] }}</span>
+                  <strong>{{ s.institution ?? s.fichier?.nom ?? '—' }}</strong>
+                  @if (modifiable()) {
+                    <button
+                      type="button"
+                      class="lien source__retirer"
+                      (click)="retirerSource(s)"
+                      [disabled]="envoi()"
+                    >
+                      <pg-icone nom="corbeille" [taille]="14" />Retirer
+                    </button>
+                  }
+                </div>
+                @if (s.url) {
+                  <a
+                    class="source__lien"
+                    [href]="s.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >{{ s.url }}</a
+                  >
+                }
+                @if (s.fichier; as fichier) {
+                  <span>
+                    {{ fichier.nom ?? 'Fichier' }} · {{ taille(fichier.taille) }} ·
+                    @if (fichier.statut_analyse === 'SAIN') {
+                      <button type="button" class="lien" (click)="ouvrirFichier(s)">Ouvrir</button>
+                    } @else if (fichier.statut_analyse === 'INFECTE') {
+                      <span class="alerte">Fichier infecté, bloqué</span>
+                    } @else {
+                      <span class="doux">en cours d'analyse antivirus</span>
+                    }
+                  </span>
+                }
+                <span class="doux">
+                  @if (s.date_consultation) {
+                    Consultée le {{ jour(s.date_consultation) }} ·
+                  }
+                  @if (s.date_document) {
+                    Document du {{ jour(s.date_document) }} ·
+                  }
+                  @if (s.version_document) {
+                    Version {{ s.version_document }} ·
+                  }
+                  Ajoutée par {{ s.auteur ?? '—' }} le {{ heure(s.cree_le) }}
+                </span>
+                @if (s.commentaire) {
+                  <span>{{ s.commentaire }}</span>
+                }
+              </article>
+            } @empty {
+              @if (!ajoutSource()) {
+                <p class="doux">Aucune source n'est rattachée à cette fiche.</p>
+              }
+            }
+          </section>
+        }
+
+        @case ('commentaires') {
+          <section class="bloc">
+            <h2><pg-icone nom="courriel" />Commentaires</h2>
+            @for (c of commentaires.value() ?? []; track c.uuid) {
+              <article class="commentaire" [attr.data-type]="c.type">
+                <div class="commentaire__tete">
+                  <strong>{{ c.auteur ?? '—' }}</strong>
+                  <span class="puce">{{ libellesCommentaire[c.type] }}</span>
+                  <span class="doux">{{ heure(c.cree_le) }}</span>
+                </div>
+                <p class="texte-long">{{ c.texte }}</p>
+              </article>
+            } @empty {
+              <p class="doux">Aucun commentaire pour l'instant.</p>
+            }
+            @if (peutCommenter()) {
+              <div class="champ nouveau-commentaire">
+                <label for="commentaire">Ajouter une observation</label>
+                <textarea id="commentaire" rows="3" [formControl]="commentaire"></textarea>
+                @if (commentaire.touched && commentaire.invalid) {
+                  <p class="champ__erreur">Écrivez votre observation (2 caractères au moins).</p>
+                }
+              </div>
+              <div class="boutons">
+                <button
+                  type="button"
+                  class="bouton bouton--principal"
+                  (click)="commenter()"
+                  [disabled]="envoi()"
+                >
+                  Publier
+                </button>
+              </div>
+            }
+          </section>
+        }
+
+        @case ('historique') {
+          <section class="bloc">
+            <h2><pg-icone nom="horloge" />Historique</h2>
+            <ol class="historique">
+              @for (e of historique.value() ?? []; track $index) {
+                <li>
+                  <span class="historique__quand">{{ heure(e.horodatage) }}</span>
+                  <span>
+                    <strong>{{ e.acteur ?? '—' }}</strong> · {{ libelleEtape(e) }}
+                    @if (e.statut_avant && e.statut_avant !== e.statut_apres) {
+                      <span class="doux">
+                        ({{ libellesCircuit[e.statut_avant] }} →
+                        {{ libellesCircuit[e.statut_apres] }})</span
+                      >
+                    }
+                  </span>
+                  @if (e.commentaire) {
+                    <span class="doux">{{ e.commentaire }}</span>
+                  }
+                  @for (m of modifications(e); track m.champ) {
+                    <span class="ecart"
+                      >{{ m.champ }} : <del>{{ m.avant }}</del> → {{ m.apres }}</span
+                    >
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+        }
+      }
+    </div>
+
+    <aside class="cote">
+      <section class="carte">
+        <h2><pg-icone nom="statut" />Circuit de validation</h2>
+        <ol class="frise">
+          @for (e of etapesCircuit; track e) {
+            <li class="frise__etape" [attr.data-etat]="etat(e)">
+              <span class="frise__point" aria-hidden="true"></span>
+              {{
+                e === 'BROUILLON' && f.statut_circuit === 'A_CORRIGER'
+                  ? libellesCircuit['A_CORRIGER']
+                  : libellesCircuit[e]
+              }}
+              @if (etat(e) === 'courant') {
+                <span class="visuellement-masque">(étape actuelle)</span>
+              }
+            </li>
+          }
+        </ol>
+        @if (!actions().length && !modifiable()) {
+          <p class="doux frise__note">Aucune action ne vous revient à cette étape.</p>
+        }
+      </section>
+
+      <section class="carte">
+        <h2><pg-icone nom="etiquette" />En bref</h2>
+        <dl class="bref">
+          <dt>Famille</dt>
+          <dd>{{ f.famille.code }}</dd>
+          <dt>Horizon</dt>
+          <dd>{{ f.horizon_temporel }} an{{ f.horizon_temporel > 1 ? 's' : '' }}</dd>
+          <dt>Risque</dt>
+          <dd>{{ libellesRisque[f.statut_risque] }}</dd>
+          <dt>Créée le</dt>
+          <dd>{{ heure(f.cree_le) }}</dd>
+        </dl>
+      </section>
+    </aside>
+  </div>
+}
