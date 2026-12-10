@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource } from '../../ui/ressource';
 import { FormsModule } from '@angular/forms';
 import { aujourdhuiKinshasa } from '../../api/dates';
 import { probleme } from '../../api/probleme';

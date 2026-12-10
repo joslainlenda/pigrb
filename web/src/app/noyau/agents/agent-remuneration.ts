@@ -1,5 +1,5 @@
 import { Component, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource } from '../../ui/ressource';
 import { FormsModule } from '@angular/forms';
 import type { Agent, ElementRemuneration } from '../../api/types';
 import { Icone } from '../../ui/icone';

@@ -1,5 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource } from '../../ui/ressource';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import type { ValeurReferentiel } from '../../api/types';
 import { Icone } from '../../ui/icone';

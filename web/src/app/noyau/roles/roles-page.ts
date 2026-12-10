@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource } from '../../ui/ressource';
 import { forkJoin } from 'rxjs';
 import type { Permission, Role } from '../../api/types';
 import { Icone } from '../../ui/icone';

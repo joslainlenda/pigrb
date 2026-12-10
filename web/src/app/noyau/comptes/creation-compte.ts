@@ -1,5 +1,6 @@
 import { Component, inject, output, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource } from '../../ui/ressource';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, map, of } from 'rxjs';
 import { probleme, statut } from '../../api/probleme';
