@@ -737,7 +737,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["TraceCalcul"] & {
-                            methode_detail: components["schemas"]["MethodeResume"];
+                            methode_detail: components["schemas"]["MethodeAppliquee"];
                         };
                     };
                 };
@@ -1477,7 +1477,7 @@ export interface components {
                 nom_fichier: string | null;
             }[];
             calculs: components["schemas"]["TraceCalcul"];
-            methode: components["schemas"]["MethodeResume"];
+            methode: components["schemas"]["MethodeAppliquee"];
             validateur: string | null;
             comparaison: components["schemas"]["ComparaisonEvaluation"] | null;
             est_auteur: boolean;
@@ -1609,6 +1609,9 @@ export interface components {
             statut: "PROVISOIRE" | "VALIDE";
             /** Format: date */
             date_effet: string;
+        };
+        MethodeAppliquee: components["schemas"]["MethodeResume"] & {
+            classes: components["schemas"]["ClasseCriticite"][];
         };
         MethodeEvaluation: components["schemas"]["MethodeResume"] & {
             en_vigueur: boolean;

@@ -1,0 +1,407 @@
+<div class="entete">
+  <div>
+    @if (ficheUuid(); as f) {
+      <a class="retour" [routerLink]="uuid() ? ['/evaluations', uuid()] : ['/risques', f]"
+        ><pg-icone nom="chevronGauche" [taille]="14" />{{
+          uuid() ? 'Retour à l’évaluation' : 'Retour à la fiche'
+        }}</a
+      >
+    }
+    <h1>
+      @if (modification()) {
+        Modifier l'évaluation n° {{ existante.value()?.evaluation?.numero }}
+      } @else {
+        Nouvelle évaluation
+      }
+    </h1>
+    @if (ficheLue.value()?.fiche; as f) {
+      <p>
+        <span class="code">{{ f.reference }}</span> · {{ f.intitule }}
+      </p>
+    }
+  </div>
+</div>
+
+@if (existante.error() || ficheLue.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">
+      Ce risque ou cette évaluation est introuvable ou hors de votre périmètre.
+    </p>
+  </div>
+} @else if (modification() && !existante.value()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else if (modification() && !existante.value()?.evaluation?.actions?.includes('modifier')) {
+  <div class="page-corps">
+    <p class="message message--avertissement">
+      Cette évaluation n'est plus modifiable : seul son auteur la modifie, tant qu'elle est en
+      brouillon ou à corriger. Une évaluation validée ne change plus ; ouvrez-en une nouvelle.
+    </p>
+  </div>
+} @else {
+  <div class="disposition-saisie">
+    <form class="saisie" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+      <p class="aide note">
+        <pg-icone nom="aide" [taille]="14" />Les champs marqués d'un astérisque (*) sont
+        obligatoires. Montants en milliards de francs congolais (Mds CDF). Niveaux, criticité et
+        pertes sont calculés par l'application.
+      </p>
+
+      <section class="bloc">
+        <h2><pg-icone nom="calendrier" />1. Cadre de l'évaluation</h2>
+        <div class="grille grille--3">
+          <div class="champ">
+            <label for="e-type">Type *</label>
+            <select id="e-type" formControlName="type">
+              @for (t of types; track t) {
+                <option [value]="t">{{ libellesType[t] }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="e-periode">Période *</label>
+            <input id="e-periode" formControlName="periode" maxlength="20" placeholder="2026" />
+            <p class="aide">2026, 2026-T1, 2026-S2 ou 2026-M07</p>
+          </div>
+          <div class="champ">
+            <label for="e-date">Date de l'évaluation *</label>
+            <input id="e-date" type="date" formControlName="date_evaluation" [max]="aujourdhui" />
+          </div>
+        </div>
+        @if (formulaire.controls.type.value === 'EVENEMENTIELLE') {
+          <div class="champ">
+            <label for="e-evenement">Événement déclencheur *</label>
+            <textarea id="e-evenement" rows="2" formControlName="evenement_declencheur"></textarea>
+          </div>
+        }
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="jauge" />2. Probabilité de survenance</h2>
+        <div class="grille grille--3">
+          <div class="champ">
+            <label for="e-probabilite">Probabilité (%) *</label>
+            <input
+              id="e-probabilite"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              formControlName="probabilite"
+            />
+          </div>
+          <div class="champ">
+            <label for="e-confiance">Niveau de confiance</label>
+            <select id="e-confiance" formControlName="niveau_confiance">
+              <option value="">Non précisé</option>
+              @for (c of ['FAIBLE', 'MOYEN', 'ELEVE']; track c) {
+                <option [value]="c">{{ libellesConfiance[c] }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="e-methode">Méthode d'estimation</label>
+            <input
+              id="e-methode"
+              formControlName="methode_estimation"
+              maxlength="255"
+              placeholder="Ex. : fréquence historique, avis d'experts"
+            />
+          </div>
+        </div>
+        <div class="champ">
+          <label for="e-source-proba">Source de la probabilité</label>
+          <input id="e-source-proba" formControlName="source_probabilite" maxlength="255" />
+        </div>
+        <div class="champ">
+          <label for="e-justification">Justification de l'évaluation *</label>
+          <textarea
+            id="e-justification"
+            rows="3"
+            formControlName="justification"
+            placeholder="Hypothèses retenues, données utilisées, raisonnement"
+          ></textarea>
+        </div>
+      </section>
+
+      <section class="bloc" formArrayName="impacts">
+        <h2>
+          <pg-icone nom="risques" />3. Impacts budgétaires
+          <button type="button" class="bouton bouton--secondaire" (click)="ajouterImpact()">
+            <pg-icone nom="plus" [taille]="14" />Ajouter un impact
+          </button>
+        </h2>
+        <p class="aide">
+          La criticité retient le plus fort impact défavorable. Impact en % du PIB = montant / PIB ×
+          100.
+        </p>
+        @for (impact of impacts.controls; track impact; let i = $index) {
+          <fieldset class="impact" [formGroupName]="i">
+            <legend>
+              Impact {{ i + 1 }}
+              @if (apercu.value()?.impacts?.[i]; as calcul) {
+                <span class="impact__calcul">
+                  {{ resultat(calcul.impact_pib, pourcent) }} du PIB · niveau
+                  {{ resultat(calcul.niveau) }}
+                  @if (apercu.value()?.brut?.impact_retenu === i) {
+                    <span class="puce puce--retenu">Retenu</span>
+                  }
+                </span>
+              }
+            </legend>
+            <div class="grille grille--4">
+              <div class="champ">
+                <label [for]="'i-nature-' + i">Nature *</label>
+                <select [id]="'i-nature-' + i" formControlName="nature">
+                  @for (n of natures; track n) {
+                    <option [value]="n">{{ libellesNature[n] }}</option>
+                  }
+                </select>
+              </div>
+              <div class="champ">
+                <label [for]="'i-sens-' + i">Sens *</label>
+                <select [id]="'i-sens-' + i" formControlName="sens">
+                  @for (s of sens; track s) {
+                    <option [value]="s">{{ libellesSens[s] }}</option>
+                  }
+                </select>
+              </div>
+              <div class="champ">
+                <label [for]="'i-montant-' + i">Montant (Mds CDF) *</label>
+                <input
+                  [id]="'i-montant-' + i"
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  formControlName="montant"
+                />
+              </div>
+              <div class="champ">
+                <label [for]="'i-pib-' + i">PIB de référence (Mds CDF) *</label>
+                <input
+                  [id]="'i-pib-' + i"
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  formControlName="pib"
+                />
+              </div>
+              <div class="champ">
+                <label [for]="'i-periode-' + i">Période du PIB</label>
+                <input [id]="'i-periode-' + i" formControlName="periode_pib" maxlength="20" />
+              </div>
+              <div class="champ">
+                <label [for]="'i-secteur-' + i">Secteur</label>
+                <input [id]="'i-secteur-' + i" formControlName="secteur" maxlength="100" />
+              </div>
+              <div class="champ">
+                <label [for]="'i-variable-' + i">Variable</label>
+                <input [id]="'i-variable-' + i" formControlName="variable" maxlength="100" />
+              </div>
+              <div class="champ">
+                <label [for]="'i-delai-' + i">Délai</label>
+                <input
+                  [id]="'i-delai-' + i"
+                  formControlName="delai"
+                  maxlength="50"
+                  placeholder="Ex. : 6 mois"
+                />
+              </div>
+            </div>
+            <details class="impact__details">
+              <summary>Transmission et hypothèses</summary>
+              <div class="grille grille--2">
+                <div class="champ">
+                  <label [for]="'i-transmission-' + i">Canal de transmission</label>
+                  <textarea
+                    [id]="'i-transmission-' + i"
+                    rows="2"
+                    formControlName="transmission"
+                  ></textarea>
+                </div>
+                <div class="champ">
+                  <label [for]="'i-hypotheses-' + i">Hypothèses</label>
+                  <textarea
+                    [id]="'i-hypotheses-' + i"
+                    rows="2"
+                    formControlName="hypotheses"
+                  ></textarea>
+                </div>
+              </div>
+            </details>
+            @if (impacts.length > 1) {
+              <button type="button" class="lien impact__retirer" (click)="retirerImpact(i)">
+                <pg-icone nom="corbeille" [taille]="14" />Retirer cet impact
+              </button>
+            }
+          </fieldset>
+        } @empty {
+          <p class="doux">Aucun impact saisi.</p>
+        }
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="integrite" />4. Risque résiduel (après mesures)</h2>
+        <p class="aide">
+          Facultatif tant qu'aucune mesure n'est en place. Chaque composante saisie doit être
+          justifiée ; l'impact résiduel est rapporté au PIB de l'impact retenu.
+        </p>
+        <div class="grille grille--2">
+          <div class="champ">
+            <label for="e-proba-res">Probabilité résiduelle (%)</label>
+            <input
+              id="e-proba-res"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              formControlName="probabilite_residuelle"
+            />
+          </div>
+          <div class="champ">
+            <label for="e-montant-res">Montant résiduel (Mds CDF)</label>
+            <input
+              id="e-montant-res"
+              type="number"
+              min="0"
+              step="0.001"
+              formControlName="montant_residuel"
+            />
+          </div>
+          <div class="champ">
+            <label for="e-just-proba-res"
+              >Justification de la probabilité résiduelle{{
+                formulaire.controls.probabilite_residuelle.value !== null ? ' *' : ''
+              }}</label
+            >
+            <textarea
+              id="e-just-proba-res"
+              rows="2"
+              formControlName="justification_probabilite_residuelle"
+            ></textarea>
+          </div>
+          <div class="champ">
+            <label for="e-just-impact-res"
+              >Justification de l'impact résiduel{{
+                formulaire.controls.montant_residuel.value !== null ? ' *' : ''
+              }}</label
+            >
+            <textarea
+              id="e-just-impact-res"
+              rows="2"
+              formControlName="justification_impact_residuel"
+            ></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="lien" />5. Sources utilisées</h2>
+        @for (s of sources.value() ?? []; track s.uuid) {
+          <label class="source-choix">
+            <input
+              type="checkbox"
+              [checked]="sourcesChoisies().has(s.uuid)"
+              (change)="basculerSource(s.uuid)"
+            />
+            <span>
+              <strong>{{ s.institution ?? libellesSource[s.type] }}</strong>
+              <span class="doux">
+                · {{ libellesSource[s.type] }}{{ s.fichier ? ' · ' + s.fichier.nom : '' }}</span
+              >
+            </span>
+          </label>
+        } @empty {
+          <p class="doux">La fiche n'a aucune source.</p>
+        }
+      </section>
+
+      @if (erreur(); as m) {
+        <div class="message message--erreur" role="alert">
+          {{ m }}
+          @if (erreursChamps().length) {
+            <ul>
+              @for (e of erreursChamps(); track $index) {
+                <li>{{ e }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+      <div class="boutons boutons--droite">
+        <a
+          class="bouton bouton--secondaire"
+          [routerLink]="uuid() ? ['/evaluations', uuid()] : ['/risques', ficheUuid()]"
+          >Annuler</a
+        >
+        <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+          <pg-icone nom="coche" />{{
+            modification() ? 'Enregistrer les modifications' : 'Enregistrer le brouillon'
+          }}
+        </button>
+      </div>
+    </form>
+
+    <aside class="cote-saisie">
+      <section class="carte apercu" aria-labelledby="titre-apercu" aria-live="polite">
+        <h2 id="titre-apercu"><pg-icone nom="matrice" />Aperçu du calcul</h2>
+        @if (apercu.value(); as a) {
+          <dl class="apercu__liste">
+            <dt>Niveau de probabilité</dt>
+            <dd>{{ resultat(a.brut.niveau_probabilite) }}</dd>
+            <dt>Niveau d'impact retenu</dt>
+            <dd>{{ resultat(a.brut.niveau_impact) }}</dd>
+          </dl>
+          <div class="apercu__score" [attr.data-rang]="rangClasse(a.brut.classe.valeur)">
+            <span>Criticité brute</span>
+            <strong>{{ resultat(a.brut.score) }}</strong>
+            <span>{{
+              a.brut.classe.statut === 'CALCULE'
+                ? libelleClasse(a.brut.classe.valeur)
+                : a.brut.score.raison
+            }}</span>
+          </div>
+          @if (a.brut.alerte_exceptionnelle) {
+            <p class="apercu__alerte">
+              <pg-icone nom="notifications" [taille]="14" />Alerte exceptionnelle : probabilité très
+              faible, impact extrême.
+            </p>
+          }
+          <dl class="apercu__liste">
+            <dt>Perte potentielle</dt>
+            <dd>{{ resultat(a.brut.perte_potentielle, montant) }}</dd>
+            <dt>Perte attendue</dt>
+            <dd>
+              {{ resultat(a.brut.perte_attendue, montant) }}
+              @if (a.brut.perte_attendue.statut === 'NON_CALCULABLE') {
+                <small>{{ a.brut.perte_attendue.raison }}</small>
+              }
+            </dd>
+            <dt>Criticité résiduelle</dt>
+            <dd>
+              @if (a.residuel.score.statut === 'CALCULE') {
+                {{ a.residuel.score.valeur }} · {{ libelleClasse(a.residuel.classe.valeur) }}
+              } @else {
+                Non calculable <small>{{ a.residuel.score.raison }}</small>
+              }
+            </dd>
+            <dt>Perte attendue résiduelle</dt>
+            <dd>{{ resultat(a.residuel.perte_attendue, montant) }}</dd>
+            <dt>Variation de criticité</dt>
+            <dd>{{ resultat(a.residuel.variation, pourcent) }}</dd>
+          </dl>
+          <p class="doux apercu__methode">
+            Méthode {{ a.methode_detail.code
+            }}{{ a.methode_detail.statut === 'PROVISOIRE' ? ' (provisoire)' : '' }}. L'application
+            refait ce calcul à l'enregistrement.
+          </p>
+        } @else if (apercu.error()) {
+          <p class="doux">
+            L'aperçu n'est pas disponible ; le calcul sera fait à l'enregistrement.
+          </p>
+        } @else {
+          <p class="doux" role="status">Calcul…</p>
+        }
+      </section>
+    </aside>
+  </div>
+}

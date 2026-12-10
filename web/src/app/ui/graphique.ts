@@ -49,6 +49,8 @@ export type OptionsGraphique = ComposeOption<
 /** Couleurs du thème courant, lues dans les jetons de styles.scss. */
 export interface Couleurs {
   series: string[];
+  /** Rampe des classes de criticité, de la plus faible à la plus haute (4 marches). */
+  criticite: string[];
   texte: string;
   texteFort: string;
   texteDoux: string;
@@ -69,6 +71,7 @@ function lireCouleurs(): Couleurs {
   const jeton = (nom: string, defaut: string) => style.getPropertyValue(nom).trim() || defaut;
   return {
     series: [1, 2, 3, 4, 5].map((i) => jeton(`--pg-serie-${i}`, '#006e9e')),
+    criticite: [1, 2, 3, 4].map((i) => jeton(`--pg-criticite-${i}`, '#e2702f')),
     texte: jeton('--pg-texte', '#18181b'),
     texteFort: jeton('--pg-texte-fort', '#09090b'),
     texteDoux: jeton('--pg-texte-doux', '#52525b'),

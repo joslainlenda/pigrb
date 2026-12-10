@@ -200,3 +200,46 @@ h1 {
     margin: 0;
   }
 }
+
+/* Onglet des évaluations (PIGRB 5b). */
+.defilement {
+  overflow-x: auto;
+}
+
+.tableau-evaluations {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 8px 10px 8px 0;
+    border-top: 1px solid var(--pg-ligne);
+    text-align: left;
+    vertical-align: top;
+  }
+  thead th {
+    border-top: 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--pg-texte-doux);
+  }
+  small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--pg-texte-pale);
+  }
+  a {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .nombre {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bloc > p.doux {
+  font-size: 13.5px;
+}

@@ -1,0 +1,128 @@
+/* Formulaire d'évaluation : complète ../registre/risque-formulaire.scss (disposition, colonne). */
+@use '../../ui/criticite' as *;
+
+.grille--4 {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) !important;
+}
+
+.bloc h2 .bouton {
+  min-height: 28px;
+  margin-left: auto;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.impact {
+  margin: 0 0 12px;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--pg-ligne);
+  border-radius: 12px;
+
+  legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  &__calcul {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 400;
+    font-size: 12.5px;
+    color: var(--pg-texte-doux);
+  }
+  &__details summary {
+    margin: 4px 0 8px;
+    font-size: 12.5px;
+    color: var(--pg-texte-doux);
+    cursor: pointer;
+  }
+  &__retirer {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+  }
+}
+
+.puce--retenu {
+  background: var(--pg-texte-fort);
+  color: var(--pg-surface);
+}
+
+.source-choix {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13.5px;
+  cursor: pointer;
+
+  input {
+    margin-top: 3px;
+  }
+}
+
+.apercu {
+  &__liste {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    margin: 0;
+    font-size: 13px;
+
+    dt {
+      color: var(--pg-texte-doux);
+    }
+    dd {
+      margin: 0;
+      text-align: right;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+
+      small {
+        display: block;
+        max-width: 160px;
+        font-weight: 400;
+        font-size: 11.5px;
+        color: var(--pg-texte-pale);
+      }
+    }
+  }
+  &__score {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 12px 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--pg-surface-douce);
+    font-size: 12.5px;
+    text-align: center;
+    @include rampe;
+
+    strong {
+      font-size: 30px;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  &__alerte {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    color: var(--pg-alerte);
+  }
+  &__methode {
+    margin: 12px 0 0;
+    font-size: 12px;
+  }
+}

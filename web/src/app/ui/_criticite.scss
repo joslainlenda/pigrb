@@ -1,0 +1,10 @@
+/* Fond et texte d'une classe de criticité selon son rang (1 à 4, attribut data-rang) dans la
+   rampe --pg-criticite-* de styles.scss. Le libellé de la classe est toujours écrit à côté. */
+@mixin rampe {
+  @for $i from 1 through 4 {
+    &[data-rang='#{$i}'] {
+      background: var(--pg-criticite-#{$i});
+      color: var(--pg-criticite-#{$i}-texte);
+    }
+  }
+}

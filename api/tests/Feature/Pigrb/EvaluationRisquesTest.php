@@ -129,6 +129,7 @@ it('crée une évaluation dont l\'API calcule elle-même niveaux, criticité et 
         ->and($reponse->json('calculs.brut.impact_retenu'))->toBe(1)
         ->and($reponse->json('calculs.brut.score.formule'))->toBe('niveau de probabilité × niveau d\'impact')
         ->and($reponse->json('methode.code'))->toBe('PROVISOIRE_2026')
+        ->and($reponse->json('methode.classes.2'))->toBe(['code' => 'ELEVEE', 'libelle' => 'Élevée', 'min' => 10, 'max' => 14])
         ->and($reponse->json('actions'))->toBe(['modifier', 'soumettre'])
         ->and($reponse->headers->get('ETag'))->toBe('"1"')
         ->and(EvenementAudit::query()->where('action', 'pigrb.evaluation.creer')->exists())->toBeTrue();
@@ -267,6 +268,7 @@ it('calcule un aperçu sans rien enregistrer', function () {
     expect($reponse->json('brut.perte_attendue.valeur'))->toEqual(100)
         ->and($reponse->json('impacts.0.impact_pib.valeur'))->toEqual(0.5)
         ->and($reponse->json('residuel.score.statut'))->toBe('NON_CALCULABLE')
+        ->and($reponse->json('methode_detail.classes'))->toHaveCount(4)
         ->and(Evaluation::query()->count())->toBe(0);
 
     $this->actingAs(compteAvecRole('PIGRB_LECTEUR', 'DEAMB'));

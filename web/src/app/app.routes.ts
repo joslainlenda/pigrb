@@ -121,6 +121,35 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pigrb/registre/risque-formulaire').then((m) => m.RisqueFormulaire),
       },
+      // Étape 5b : évaluations et cartographie.
+      {
+        path: 'risques/:fiche/evaluations/nouvelle',
+        title: 'Nouvelle évaluation · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.evaluer')],
+        loadComponent: () =>
+          import('./pigrb/evaluation/evaluation-formulaire').then((m) => m.EvaluationFormulaire),
+      },
+      {
+        path: 'evaluations/:uuid',
+        title: 'Évaluation d’un risque · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () =>
+          import('./pigrb/evaluation/evaluation-page').then((m) => m.EvaluationPage),
+      },
+      {
+        path: 'evaluations/:uuid/modifier',
+        title: 'Modifier une évaluation · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.evaluer')],
+        loadComponent: () =>
+          import('./pigrb/evaluation/evaluation-formulaire').then((m) => m.EvaluationFormulaire),
+      },
+      {
+        path: 'cartographie',
+        title: 'Cartographie des risques · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () =>
+          import('./pigrb/cartographie/cartographie-page').then((m) => m.CartographiePage),
+      },
       {
         path: 'mot-de-passe',
         title: 'Mon mot de passe · PIGRB',

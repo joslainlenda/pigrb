@@ -1,0 +1,308 @@
+@use '../../ui/criticite' as *;
+
+/* Cartographie des risques : compléments propres à la matrice et au classement ; le reste vient
+   de ui/tableau-de-bord.scss. Couleurs des classes : jetons --pg-criticite-* de styles.scss. */
+
+.filtres-carte .champ-filtre {
+  width: min(260px, 100%);
+}
+
+.methode {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--pg-ligne);
+  border-radius: 10px;
+  background: var(--pg-surface-douce);
+  font-size: 12.5px;
+  color: var(--pg-texte-doux);
+
+  pg-icone {
+    flex: none;
+    margin-top: 1px;
+  }
+  &--provisoire {
+    border-color: color-mix(in srgb, var(--pg-alerte) 35%, transparent);
+    background: var(--pg-alerte-fond);
+    color: var(--pg-texte);
+
+    pg-icone {
+      color: var(--pg-alerte);
+    }
+  }
+}
+
+.indicateur--alerte .indicateur__pastille {
+  background: var(--pg-alerte-fond);
+  color: var(--pg-alerte);
+}
+
+.grille--carte {
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+}
+
+@media (max-width: 1000px) {
+  .grille--carte {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Matrice 5 × 5. */
+.matrice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 4px 8px;
+
+  &__axe {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--pg-texte-pale);
+
+    &--y {
+      align-self: center;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+    }
+    &--x {
+      grid-column: 2;
+      justify-self: center;
+    }
+  }
+  &__table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 4px;
+    table-layout: fixed;
+
+    td {
+      padding: 0;
+    }
+  }
+  &__niveau {
+    width: 86px;
+    padding: 0 6px 0 0;
+    text-align: right;
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--pg-texte-doux);
+
+    strong {
+      display: block;
+      font-size: 13px;
+      color: var(--pg-texte-fort);
+    }
+    span {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    &--x {
+      width: auto;
+      padding: 4px 0 0;
+      text-align: center;
+    }
+  }
+  &__case {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 54px;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    @include rampe;
+
+    @at-root button#{&} {
+      cursor: pointer;
+      transition:
+        transform 0.12s ease,
+        box-shadow 0.12s ease;
+
+      &:hover {
+        box-shadow: 0 0 0 2px var(--pg-texte-fort);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--pg-primaire);
+        outline-offset: 2px;
+      }
+    }
+    /* Case sans risque : même teinte, éclaircie vers la surface (pas d'opacité, qui ternit). */
+    @for $i from 1 through 4 {
+      &--vide[data-rang='#{$i}'] {
+        background: color-mix(in srgb, var(--pg-criticite-#{$i}) 38%, var(--pg-surface));
+        color: var(--pg-texte-doux);
+      }
+    }
+    &--choisie {
+      box-shadow:
+        0 0 0 2px var(--pg-surface),
+        0 0 0 4px var(--pg-texte-fort);
+    }
+  }
+  &__nombre {
+    font-size: 19px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  &__score {
+    position: absolute;
+    right: 6px;
+    bottom: 4px;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+  }
+}
+
+.legende-classes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.pastille-classe {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -1px;
+  @include rampe;
+
+  &--neutre {
+    background: var(--pg-bordure-forte);
+  }
+}
+
+ul.legende-ligne {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.repartition {
+  td:first-child {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  td small {
+    display: inline;
+    margin-left: 6px;
+  }
+}
+
+.vide {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--pg-texte-doux);
+}
+
+/* Classement. */
+.selection {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--pg-texte-fort);
+}
+
+.defilement {
+  overflow-x: auto;
+}
+
+.classement {
+  min-width: 860px;
+
+  td small {
+    max-width: 340px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rang {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--pg-texte-fort);
+  }
+}
+
+.classe {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: var(--pg-surface-douce);
+  @include rampe;
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.alerte-exceptionnelle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--pg-alerte);
+}
+
+.non-evalues {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    border-top: 1px solid var(--pg-ligne);
+    font-size: 13px;
+
+    &:first-child {
+      border-top: 0;
+    }
+    a {
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    span:nth-child(2) {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}

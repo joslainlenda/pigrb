@@ -1,0 +1,509 @@
+<div class="entete">
+  <div>
+    <h1>Cartographie des risques</h1>
+    <p>
+      Risques actifs dont la fiche est validée, chacun avec sa dernière évaluation validée. Montants
+      en milliards de francs congolais.
+    </p>
+  </div>
+  <div class="entete__actions">
+    <button type="button" class="bouton bouton--secondaire" (click)="actualiser()">
+      <pg-icone nom="actualiser" [taille]="15" />Actualiser
+    </button>
+  </div>
+</div>
+
+<div class="tableau">
+  <!-- Filtres -->
+  <section class="panneau filtres-tableau" aria-labelledby="titre-filtres">
+    <div class="panneau__tete">
+      <h2 id="titre-filtres" class="panneau__titre">
+        <pg-icone nom="filtre" [taille]="16" />Filtres de la cartographie
+      </h2>
+      @if (filtre()) {
+        <button type="button" class="panneau__lien" (click)="reinitialiser()">Réinitialiser</button>
+      }
+    </div>
+    <div class="filtres-tableau__champs filtres-carte">
+      <label class="champ-filtre">
+        <span>Famille de risques</span>
+        <select [ngModel]="filtres().famille" (ngModelChange)="changer('famille', $event)">
+          <option value="">Toutes les familles</option>
+          @for (f of familles(); track f.code) {
+            <option [value]="f.code">{{ f.code }} · {{ f.libelle }}</option>
+          }
+        </select>
+      </label>
+      <label class="champ-filtre">
+        <span>Classe de criticité</span>
+        <select [ngModel]="filtres().classe" (ngModelChange)="changer('classe', $event)">
+          <option value="">Toutes les classes</option>
+          @for (k of classes(); track k.code) {
+            <option [value]="k.code">{{ k.libelle }} ({{ k.min }} à {{ k.max }})</option>
+          }
+        </select>
+      </label>
+      <label class="champ-filtre">
+        <span>Période d'évaluation</span>
+        <select [ngModel]="filtres().periode" (ngModelChange)="changer('periode', $event)">
+          <option value="">Dernière évaluation</option>
+          @for (p of carte.value()?.periodes ?? []; track p) {
+            <option [value]="p">{{ p }}</option>
+          }
+        </select>
+      </label>
+      <label class="champ-filtre">
+        <span>Horizon</span>
+        <select [ngModel]="filtres().horizon" (ngModelChange)="changer('horizon', $event)">
+          <option value="">Tous les horizons</option>
+          @for (h of [1, 3, 5]; track h) {
+            <option [value]="'' + h">{{ libellesHorizon[h] }}</option>
+          }
+        </select>
+      </label>
+      <label class="champ-filtre">
+        <span>Division ou bureau</span>
+        <select [ngModel]="filtres().structure" (ngModelChange)="changer('structure', $event)">
+          <option value="">Tout mon périmètre</option>
+          @for (s of optionsStructures(); track s.uuid) {
+            <option [value]="s.uuid">{{ s.libelle }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  </section>
+
+  @if (carte.error()) {
+    <p class="message message--erreur" role="alert">
+      La cartographie n'a pas pu être chargée. Réessayez dans un instant.
+    </p>
+  } @else if (!carte.hasValue()) {
+    <p role="status">Chargement…</p>
+  }
+
+  @if (carte.value(); as c) {
+    @if (c.methode; as m) {
+      <p class="methode" [class.methode--provisoire]="m.statut === 'PROVISOIRE'">
+        <pg-icone nom="aide" [taille]="15" />
+        <span>
+          Méthode <strong>{{ m.code }}</strong> · {{ m.libelle }}.
+          @if (m.statut === 'PROVISOIRE') {
+            Bornes et classes provisoires, à valider par la DEAMB.
+          }
+          Classes :
+          @for (k of c.classes; track k.code; let dernier = $last) {
+            {{ k.libelle }} {{ k.min }}–{{ k.max }}{{ dernier ? '.' : ',' }}
+          }
+        </span>
+      </p>
+    }
+
+    <!-- Indicateurs -->
+    <section class="grille grille--4" aria-label="Indicateurs">
+      @for (i of indicateurs(); track i.cle) {
+        <div
+          class="panneau indicateur"
+          [class.indicateur--alerte]="i.alerte"
+          [attr.data-indicateur]="i.cle"
+        >
+          <span class="panneau__titre indicateur__titre">{{ i.titre }}</span>
+          <span class="indicateur__corps">
+            <span>
+              <span class="indicateur__valeur">{{ i.valeur }}</span>
+              <span class="indicateur__libelle">{{ i.libelle }}</span>
+            </span>
+            <span class="indicateur__pastille"><pg-icone [nom]="i.icone" [taille]="20" /></span>
+          </span>
+          <span
+            class="progression"
+            role="progressbar"
+            [attr.aria-valuenow]="i.part"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-label]="i.description"
+            ><span class="progression__barre" [style.width.%]="i.part"></span
+          ></span>
+          <span class="indicateur__pied">
+            <span>{{ i.description }}</span>
+            <strong>{{ nombre(i.part) }} %</strong>
+          </span>
+        </div>
+      }
+    </section>
+
+    <div class="grille grille--carte">
+      <!-- Matrice 5 × 5 -->
+      <section class="panneau" aria-labelledby="titre-matrice">
+        <div class="panneau__tete">
+          <h2 id="titre-matrice" class="panneau__titre">
+            <pg-icone nom="matrice" [taille]="16" />Matrice de criticité 5 × 5
+          </h2>
+          <div class="segments" role="group" aria-label="Criticité affichée">
+            <button
+              type="button"
+              [class.segments__actif]="vue() === 'brute'"
+              [attr.aria-pressed]="vue() === 'brute'"
+              (click)="vue.set('brute')"
+            >
+              Brute
+            </button>
+            <button
+              type="button"
+              [class.segments__actif]="vue() === 'residuelle'"
+              [attr.aria-pressed]="vue() === 'residuelle'"
+              (click)="vue.set('residuelle'); cellule.set(null)"
+            >
+              Résiduelle
+            </button>
+          </div>
+        </div>
+        <div class="matrice">
+          <span class="matrice__axe matrice__axe--y" aria-hidden="true">Probabilité</span>
+          <table class="matrice__table">
+            <caption class="visuellement-masque">
+              Nombre de risques par niveau de probabilité (lignes) et d'impact (colonnes), criticité
+              {{
+                vue() === 'brute' ? 'brute' : 'résiduelle'
+              }}.
+            </caption>
+            <tbody>
+              @for (ligne of matrice(); track ligne[0].probabilite) {
+                <tr>
+                  <th scope="row" class="matrice__niveau">
+                    <strong>{{ ligne[0].probabilite }}</strong>
+                    <span>{{ niveauProbabilite(ligne[0].probabilite) }}</span>
+                  </th>
+                  @for (m of ligne; track m.impact) {
+                    <td>
+                      @if (vue() === 'brute') {
+                        <button
+                          type="button"
+                          class="matrice__case"
+                          [attr.data-rang]="m.rang"
+                          [class.matrice__case--vide]="!m.nombre"
+                          [class.matrice__case--choisie]="choisie(m)"
+                          [attr.aria-pressed]="choisie(m)"
+                          [attr.aria-label]="descriptionCellule(m)"
+                          [title]="descriptionCellule(m)"
+                          (click)="choisir(m)"
+                        >
+                          <span class="matrice__nombre">{{ m.nombre || '' }}</span>
+                          <span class="matrice__score">{{ m.score }}</span>
+                        </button>
+                      } @else {
+                        <span
+                          class="matrice__case"
+                          [attr.data-rang]="m.rang"
+                          [class.matrice__case--vide]="!m.nombre"
+                          [title]="descriptionCellule(m)"
+                        >
+                          <span class="matrice__nombre">{{ m.nombre || '' }}</span>
+                          <span class="matrice__score">{{ m.score }}</span>
+                          <span class="visuellement-masque">{{ descriptionCellule(m) }}</span>
+                        </span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td></td>
+                @for (i of [1, 2, 3, 4, 5]; track i) {
+                  <th scope="col" class="matrice__niveau matrice__niveau--x">
+                    <strong>{{ i }}</strong>
+                    <span>{{ niveauImpact(i) }}</span>
+                  </th>
+                }
+              </tr>
+            </tfoot>
+          </table>
+          <span class="matrice__axe matrice__axe--x" aria-hidden="true">Impact</span>
+        </div>
+        <ul class="legende-ligne legende-classes" aria-label="Classes de criticité">
+          @for (k of c.classes; track k.code) {
+            <li>
+              <span
+                class="pastille-classe"
+                [attr.data-rang]="rang(k.code)"
+                aria-hidden="true"
+              ></span>
+              {{ k.libelle }} ({{ k.min }}–{{ k.max }})
+            </li>
+          }
+        </ul>
+        <p class="panneau__note">
+          <pg-icone nom="aide" [taille]="14" />
+          @if (vue() === 'brute') {
+            Chaque case donne le nombre de risques et, en petit, le score. Cliquez une case pour
+            filtrer le classement.
+          } @else {
+            Criticité après mesures (probabilité et impact résiduels).
+          }
+        </p>
+      </section>
+
+      <!-- Répartition par classe -->
+      <section class="panneau" aria-labelledby="titre-classes">
+        <div class="panneau__tete">
+          <h2 id="titre-classes" class="panneau__titre">
+            <pg-icone nom="statut" [taille]="16" />Répartition par classe
+          </h2>
+          <span class="panneau__resume">Criticité brute et résiduelle</span>
+        </div>
+        @if (c.indicateurs.evalues) {
+          <div class="anneau">
+            <pg-graphique [options]="anneauClasses()" [hauteur]="190" />
+            <div class="anneau__centre">
+              <strong>{{ nombre(c.indicateurs.evalues) }}</strong>
+              <span>évalués</span>
+            </div>
+          </div>
+        } @else {
+          <p class="vide">Aucun risque n'a encore d'évaluation validée.</p>
+        }
+        <table class="tableau-mini repartition">
+          <thead>
+            <tr>
+              <th scope="col">Classe</th>
+              <th scope="col">Brute</th>
+              <th scope="col">Résiduelle</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (k of parClasse(); track k.code) {
+              <tr>
+                <td>
+                  <span class="pastille-classe" [attr.data-rang]="k.rang" aria-hidden="true"></span>
+                  {{ k.libelle }}
+                </td>
+                <td>
+                  <strong>{{ nombre(k.nombre) }}</strong> <small>{{ nombre(k.part) }} %</small>
+                </td>
+                <td>{{ nombre(k.nombre_residuel) }}</td>
+              </tr>
+            }
+            <tr>
+              <td>
+                <span class="pastille-classe pastille-classe--neutre" aria-hidden="true"></span>
+                Non évalués
+              </td>
+              <td>
+                <strong>{{ nombre(c.indicateurs.non_evalues) }}</strong>
+              </td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <div class="grille grille--2">
+      <!-- Familles -->
+      <section class="panneau" aria-labelledby="titre-familles">
+        <div class="panneau__tete">
+          <h2 id="titre-familles" class="panneau__titre">
+            <pg-icone nom="etiquette" [taille]="16" />Risques par famille et par classe
+          </h2>
+        </div>
+        @if (barresFamilles(); as options) {
+          <pg-graphique [options]="options" [hauteur]="250" />
+        }
+        <ul class="legende-ligne">
+          @for (k of c.classes; track k.code) {
+            <li>
+              <span
+                class="pastille-classe"
+                [attr.data-rang]="rang(k.code)"
+                aria-hidden="true"
+              ></span>
+              {{ k.libelle }}
+            </li>
+          }
+          <li>
+            <span class="pastille-classe pastille-classe--neutre" aria-hidden="true"></span>Non
+            évalués
+          </li>
+        </ul>
+        <table class="visuellement-masque">
+          <caption>
+            Risques par famille
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Famille</th>
+              @for (k of c.classes; track k.code) {
+                <th scope="col">{{ k.libelle }}</th>
+              }
+              <th scope="col">Non évalués</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of c.par_famille; track f.code) {
+              <tr>
+                <th scope="row">{{ f.code }} · {{ f.libelle }}</th>
+                @for (k of f.par_classe; track k.code) {
+                  <td>{{ k.nombre }}</td>
+                }
+                <td>{{ f.non_evalues }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Pertes -->
+      <section class="panneau" aria-labelledby="titre-pertes">
+        <div class="panneau__tete">
+          <h2 id="titre-pertes" class="panneau__titre">
+            <pg-icone nom="horloge" [taille]="16" />Pertes attendues par période
+          </h2>
+          <span class="panneau__resume">Mds CDF, additionnées par période</span>
+        </div>
+        @if (barresPertes(); as options) {
+          <pg-graphique [options]="options" [hauteur]="210" />
+          <span class="legende-ligne">
+            <span><span class="legende__puce" data-serie="1"></span>Brute</span>
+            <span><span class="legende__puce" data-serie="3"></span>Résiduelle</span>
+          </span>
+        } @else {
+          <p class="vide">Aucune perte attendue n'est encore calculée.</p>
+        }
+        <table class="tableau-mini">
+          <thead>
+            <tr>
+              <th scope="col">Période</th>
+              <th scope="col">Risques</th>
+              <th scope="col">Brute</th>
+              <th scope="col">Résiduelle</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of c.pertes_par_periode; track p.periode) {
+              <tr>
+                <td>{{ p.periode }}</td>
+                <td>{{ p.risques }}</td>
+                <td class="sans-retour">{{ montant(p.perte_attendue) }}</td>
+                <td class="sans-retour">{{ montant(p.perte_attendue_residuelle) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- Classement -->
+    <section class="panneau panneau--tableau" aria-labelledby="titre-classement">
+      <div class="panneau__tete">
+        <h2 id="titre-classement" class="panneau__titre">
+          <pg-icone nom="tri" [taille]="16" />Classement des risques
+        </h2>
+        @if (cellule(); as choix) {
+          <span class="selection" role="status">
+            Case probabilité {{ choix.probabilite }} × impact {{ choix.impact }} :
+            {{ risques().length }} risque{{ risques().length > 1 ? 's' : '' }}
+            <button type="button" class="panneau__lien" (click)="cellule.set(null)">
+              Tout afficher
+            </button>
+          </span>
+        } @else {
+          <span class="panneau__resume"
+            >Par score, perte attendue, impact puis probabilité (méthode en vigueur)</span
+          >
+        }
+      </div>
+      <div class="defilement">
+        <table class="tableau-mini classement">
+          <thead>
+            <tr>
+              <th scope="col">Rang</th>
+              <th scope="col">Risque</th>
+              <th scope="col">Famille</th>
+              <th scope="col">Période</th>
+              <th scope="col" title="Niveau de probabilité">P</th>
+              <th scope="col" title="Niveau d'impact">I</th>
+              <th scope="col">Criticité</th>
+              <th scope="col">Perte attendue</th>
+              <th scope="col">Résiduelle</th>
+              <th scope="col">Variation</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of risques(); track r.fiche.uuid) {
+              <tr>
+                <td class="rang">{{ r.rang }}</td>
+                <td>
+                  <a [routerLink]="['/evaluations', r.evaluation.uuid]">{{ r.fiche.reference }}</a>
+                  @if (r.alerte_exceptionnelle) {
+                    <span class="alerte-exceptionnelle" title="Alerte exceptionnelle"
+                      ><pg-icone nom="notifications" [taille]="13" />Alerte</span
+                    >
+                  }
+                  <small>{{ r.fiche.intitule }}</small>
+                </td>
+                <td>
+                  <span class="puce" [title]="r.famille.libelle">{{ r.famille.code }}</span>
+                </td>
+                <td class="sans-retour">{{ r.evaluation.periode }}</td>
+                <td>{{ r.niveau_probabilite ?? '—' }}</td>
+                <td>{{ r.niveau_impact ?? '—' }}</td>
+                <td>
+                  <span class="classe" [attr.data-rang]="rang(r.classe)"
+                    ><strong>{{ r.score ?? '—' }}</strong> {{ libelleClasse(r.classe) }}</span
+                  >
+                </td>
+                <td class="sans-retour">{{ montant(r.perte_attendue) }}</td>
+                <td>
+                  @if (r.score_residuel !== null) {
+                    <span class="classe" [attr.data-rang]="rang(r.classe_residuelle)"
+                      ><strong>{{ r.score_residuel }}</strong>
+                      {{ libelleClasse(r.classe_residuelle) }}</span
+                    >
+                  } @else {
+                    <span class="doux">—</span>
+                  }
+                </td>
+                <td class="sans-retour">
+                  {{ variation(r.variation_criticite) }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="10" class="doux">
+                  {{
+                    cellule()
+                      ? 'Aucun risque dans cette case.'
+                      : 'Aucun risque évalué ne correspond aux filtres.'
+                  }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    @if (c.non_evalues.length) {
+      <section class="panneau" aria-labelledby="titre-non-evalues">
+        <div class="panneau__tete">
+          <h2 id="titre-non-evalues" class="panneau__titre">
+            <pg-icone nom="jauge" [taille]="16" />Risques sans évaluation validée ({{
+              c.non_evalues.length
+            }})
+          </h2>
+          <span class="panneau__resume">À évaluer depuis leur fiche</span>
+        </div>
+        <ul class="non-evalues">
+          @for (f of c.non_evalues; track f.uuid) {
+            <li>
+              <a [routerLink]="['/risques', f.uuid]">{{ f.reference }}</a>
+              <span>{{ f.intitule }}</span>
+              <span class="puce" [title]="f.famille.libelle">{{ f.famille.code }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

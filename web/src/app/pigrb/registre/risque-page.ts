@@ -27,9 +27,15 @@ import {
   LIBELLES_SOURCE,
   LIBELLES_TENDANCE,
 } from './libelles';
+import { EvaluationService } from '../evaluation/evaluation.service';
+import {
+  LIBELLES_STATUT_EVALUATION,
+  LIBELLES_TYPE_EVALUATION,
+  montant,
+} from '../evaluation/libelles';
 import { FicheVersionnee, RegistreService } from './registre.service';
 
-type Onglet = 'fiche' | 'sources' | 'commentaires' | 'historique';
+type Onglet = 'fiche' | 'evaluations' | 'sources' | 'commentaires' | 'historique';
 
 const ACTIONS_ORDONNEES: ActionFiche[] = [
   'soumettre',
@@ -51,6 +57,7 @@ const ACTIONS_ORDONNEES: ActionFiche[] = [
 })
 export class RisquePage {
   private readonly service = inject(RegistreService);
+  private readonly evaluationService = inject(EvaluationService);
   private readonly session = inject(SessionService);
   private readonly fb = inject(NonNullableFormBuilder);
 
@@ -65,6 +72,9 @@ export class RisquePage {
   protected readonly libellesSource = LIBELLES_SOURCE;
   protected readonly actionsCircuit = ACTIONS_CIRCUIT;
   protected readonly etapesCircuit = ETAPES_CIRCUIT;
+  protected readonly libellesStatutEvaluation = LIBELLES_STATUT_EVALUATION;
+  protected readonly libellesTypeEvaluation = LIBELLES_TYPE_EVALUATION;
+  protected readonly montant = montant;
   protected readonly aujourdhui = new Date().toISOString().slice(0, 10);
 
   protected readonly lecture = rxResource({
@@ -82,6 +92,12 @@ export class RisquePage {
     params: () => (this.version() ? { uuid: this.uuid(), version: this.version() } : undefined),
     stream: ({ params }) => this.service.commentaires(params.uuid),
   });
+  /** Évaluations visibles (étape 5b) ; seules les fiches validées en reçoivent. */
+  protected readonly evaluations = rxResource({
+    params: () => (this.version() ? { uuid: this.uuid(), version: this.version() } : undefined),
+    stream: ({ params }) => this.evaluationService.lister(params.uuid),
+  });
+  protected readonly evaluateur = computed(() => this.session.possede('pigrb.risque.evaluer'));
   protected readonly sources = rxResource({
     params: () => this.uuid(),
     stream: ({ params }) => this.service.sources(params),
@@ -101,6 +117,10 @@ export class RisquePage {
   protected readonly onglet = signal<Onglet>('fiche');
   protected readonly onglets = computed(() => [
     { cle: 'fiche' as const, libelle: 'Fiche' },
+    {
+      cle: 'evaluations' as const,
+      libelle: `Évaluations (${this.evaluations.value()?.donnees.length ?? 0})`,
+    },
     { cle: 'sources' as const, libelle: `Sources (${this.sources.value()?.length ?? 0})` },
     {
       cle: 'commentaires' as const,

@@ -4,6 +4,8 @@ import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import type { FicheRisque } from '../../api/types-pigrb';
 import { SessionService } from '../../auth/session.service';
+import { evaluationFictive } from '../evaluation/evaluation.fictifs';
+import { EvaluationService, ListeEvaluations } from '../evaluation/evaluation.service';
 import { ficheFictive } from './registre.fictifs';
 import { FicheVersionnee, RegistreService } from './registre.service';
 import { RisquePage } from './risque-page';
@@ -15,6 +17,7 @@ function rendre(
     estAuteur?: boolean;
     permissions?: string[];
     transition?: () => Observable<FicheVersionnee>;
+    evaluations?: ListeEvaluations;
   } = {},
 ) {
   const permissions = options.permissions ?? ['pigrb.risque.consulter', 'pigrb.risque.saisir'];
@@ -81,6 +84,14 @@ function rendre(
     providers: [
       provideRouter([]),
       { provide: RegistreService, useValue: service },
+      {
+        provide: EvaluationService,
+        useValue: {
+          lister: vi.fn(() =>
+            of(options.evaluations ?? { donnees: [], peut_evaluer: false, obstacle: null }),
+          ),
+        },
+      },
       { provide: SessionService, useValue: { possede: (p: string) => permissions.includes(p) } },
     ],
   });
@@ -203,5 +214,26 @@ describe('RisquePage', () => {
     bouton(element, 'Historique')!.click();
     fixture.detectChanges();
     expect(element.querySelector('.ecart')?.textContent).toContain('Tendance : Stable → En hausse');
+  });
+
+  it('liste les évaluations de la fiche et propose d’en ajouter une', () => {
+    const { fixture, element } = rendre({
+      statut: 'VALIDE',
+      actions: [],
+      permissions: ['pigrb.risque.consulter', 'pigrb.risque.evaluer'],
+      evaluations: {
+        donnees: [evaluationFictive('VALIDEE', []).evaluation],
+        peut_evaluer: true,
+        obstacle: null,
+      },
+    });
+    bouton(element, 'Évaluations (1)')!.click();
+    fixture.detectChanges();
+
+    const ligne = element.querySelector('.tableau-evaluations tbody tr')!;
+    expect(ligne.textContent).toContain('n° 2');
+    expect(ligne.textContent).toContain('Validée');
+    expect(ligne.textContent).toContain('P 3 × I 4');
+    expect(element.querySelector('a[href="/risques/f1/evaluations/nouvelle"]')).not.toBeNull();
   });
 });

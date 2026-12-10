@@ -96,11 +96,15 @@ final class PresentationEvaluation
         ];
     }
 
-    /** @return array{uuid: string, code: string, libelle: string, statut: string, date_effet: string} */
+    /**
+     * Méthode appliquée, avec ses classes de criticité (libellés et intervalles) pour l'affichage.
+     *
+     * @return array<string, mixed>
+     */
     public function methode(MethodeEvaluation $m): array
     {
         return ['uuid' => $m->uuid, 'code' => $m->code, 'libelle' => $m->libelle, 'statut' => $m->statut,
-            'date_effet' => $m->date_effet->toDateString()];
+            'date_effet' => $m->date_effet->toDateString(), 'classes' => $m->methode()->classes()];
     }
 
     /** @return array<string, mixed> */

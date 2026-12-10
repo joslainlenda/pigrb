@@ -388,7 +388,7 @@ paths:
                   - type: object
                     required: [methode_detail]
                     properties:
-                      methode_detail: { $ref: '#/components/schemas/MethodeResume' }
+                      methode_detail: { $ref: '#/components/schemas/MethodeAppliquee' }
         '409': { description: Aucune méthode en vigueur }
         '422': { $ref: '#/components/responses/Validation' }
 
@@ -996,7 +996,7 @@ components:
                   url: { type: [string, 'null'] }
                   nom_fichier: { type: [string, 'null'] }
             calculs: { $ref: '#/components/schemas/TraceCalcul' }
-            methode: { $ref: '#/components/schemas/MethodeResume' }
+            methode: { $ref: '#/components/schemas/MethodeAppliquee' }
             validateur: { type: [string, 'null'] }
             comparaison:
               oneOf:
@@ -1164,6 +1164,14 @@ components:
         libelle: { type: string }
         statut: { type: string, enum: [PROVISOIRE, VALIDE] }
         date_effet: { type: string, format: date }
+
+    MethodeAppliquee:
+      allOf:
+        - { $ref: '#/components/schemas/MethodeResume' }
+        - type: object
+          required: [classes]
+          properties:
+            classes: { type: array, items: { $ref: '#/components/schemas/ClasseCriticite' } }
 
     MethodeEvaluation:
       allOf:

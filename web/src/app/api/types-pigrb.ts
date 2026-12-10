@@ -16,3 +16,33 @@ export type SourceSaisie = Schemas['SourceSaisie'];
 export type SourceFiche = Schemas['SourceFiche'];
 export type CommentaireFiche = Schemas['CommentaireFiche'];
 export type EtapeFiche = Schemas['EtapeFiche'];
+
+// Étape 5b : évaluations, méthode et cartographie.
+export type StatutEvaluation = Schemas['StatutEvaluation'];
+export type ActionEvaluation = Schemas['ActionEvaluation'];
+export type TypeEvaluation = Schemas['TypeEvaluation'];
+export type SensImpact = Schemas['SensImpact'];
+export type NatureImpact = Schemas['NatureImpact'];
+export type ImpactSaisie = Schemas['ImpactSaisie'];
+export type ImpactEvaluation = Schemas['ImpactEvaluation'];
+/** EvaluationSaisie du contrat : EvaluationModification avec ces champs obligatoires. */
+export type EvaluationSaisie = Schemas['EvaluationModification'] &
+  Required<
+    Pick<
+      Schemas['EvaluationModification'],
+      'type' | 'periode' | 'date_evaluation' | 'impacts' | 'sources'
+    >
+  >;
+export type EvaluationModification = Schemas['EvaluationModification'];
+export type EvaluationResume = Schemas['EvaluationResume'];
+export type Evaluation = Schemas['Evaluation'];
+export type ComparaisonEvaluation = Schemas['ComparaisonEvaluation'];
+export type ResultatCalcul = Schemas['ResultatCalcul'];
+export type TraceCalcul = Schemas['TraceCalcul'];
+export type EtapeEvaluation = Schemas['EtapeEvaluation'];
+export type MethodeResume = Schemas['MethodeResume'];
+export type MethodeEvaluation = Schemas['MethodeEvaluation'];
+export type ClasseCriticite = Schemas['ClasseCriticite'];
+export type Cartographie = Schemas['Cartographie'];
+export type LigneCartographie = Schemas['LigneCartographie'];
+export type MethodeAppliquee = Schemas['MethodeAppliquee'];

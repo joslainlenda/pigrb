@@ -119,6 +119,14 @@ export const ICONES = {
     'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2',
     'M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2',
   ],
+  // Matrice de criticité : grille 3 × 3, coin supérieur droit plein (zone la plus haute).
+  matrice: [
+    rect(3.5, 3.5, 17, 17, 2.5),
+    'M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17',
+    'M16.5 5.5h2v2h-2z',
+  ],
+  // Évaluation : jauge.
+  jauge: ['M4 16a8 8 0 1 1 16 0', 'M12 16l4-5', cercle(12, 16, 1.2)],
 } satisfies Record<string, string[]>;
 
 export type NomIcone = keyof typeof ICONES;

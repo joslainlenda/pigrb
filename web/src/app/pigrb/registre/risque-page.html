@@ -395,6 +395,78 @@
           </section>
         }
 
+        @case ('evaluations') {
+          <section class="bloc">
+            <h2>
+              <pg-icone nom="jauge" />Évaluations du risque
+              @if (evaluations.value()?.peut_evaluer) {
+                <a
+                  class="bouton bouton--principal bouton--petit"
+                  [routerLink]="['/risques', f.uuid, 'evaluations', 'nouvelle']"
+                  ><pg-icone nom="plus" [taille]="14" />Nouvelle évaluation</a
+                >
+              }
+            </h2>
+            @if (
+              evaluateur() && !evaluations.value()?.peut_evaluer && evaluations.value()?.obstacle;
+              as raison
+            ) {
+              <p class="doux">{{ raison }}</p>
+            }
+            @if (evaluations.value()?.donnees?.length) {
+              <div class="defilement">
+                <table class="tableau-evaluations">
+                  <thead>
+                    <tr>
+                      <th scope="col">N°</th>
+                      <th scope="col">Période</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Statut</th>
+                      <th scope="col">Criticité</th>
+                      <th scope="col">Perte attendue</th>
+                      <th scope="col">Résiduelle</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (ev of evaluations.value()?.donnees ?? []; track ev.uuid) {
+                      <tr>
+                        <td>
+                          <a [routerLink]="['/evaluations', ev.uuid]">n° {{ ev.numero }}</a>
+                        </td>
+                        <td>
+                          {{ ev.periode }} <small>{{ jour(ev.date_evaluation) }}</small>
+                        </td>
+                        <td>{{ libellesTypeEvaluation[ev.type] }}</td>
+                        <td>
+                          <span class="statut" [attr.data-statut]="ev.statut"
+                            ><span class="statut__point" aria-hidden="true"></span
+                            >{{ libellesStatutEvaluation[ev.statut] }}</span
+                          >
+                        </td>
+                        <td>
+                          <strong>{{ ev.score ?? '—' }}</strong>
+                          @if (ev.niveau_probabilite && ev.niveau_impact) {
+                            <small>P {{ ev.niveau_probabilite }} × I {{ ev.niveau_impact }}</small>
+                          }
+                        </td>
+                        <td class="nombre">{{ montant(ev.perte_attendue) }}</td>
+                        <td>{{ ev.score_residuel ?? '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else if (evaluations.hasValue()) {
+              <p class="doux">
+                Aucune évaluation pour l'instant.
+                @if (f.statut_circuit !== 'VALIDE') {
+                  Le risque pourra être évalué une fois sa fiche validée.
+                }
+              </p>
+            }
+          </section>
+        }
+
         @case ('commentaires') {
           <section class="bloc">
             <h2><pg-icone nom="courriel" />Commentaires</h2>

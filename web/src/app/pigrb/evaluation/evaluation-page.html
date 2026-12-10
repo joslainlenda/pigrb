@@ -1,0 +1,431 @@
+<div class="entete">
+  <div>
+    @if (evaluation(); as e) {
+      <a class="retour" [routerLink]="['/risques', e.fiche.uuid]"
+        ><pg-icone nom="chevronGauche" [taille]="14" />{{ e.fiche.reference }}</a
+      >
+      <h1>
+        Évaluation n° {{ e.numero }} · {{ e.periode }}
+        <span class="statut titre-statut" [attr.data-statut]="e.statut"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ libellesStatut[e.statut] }}</span
+        >
+      </h1>
+      <p>
+        {{ e.fiche.intitule }} · {{ libellesType[e.type] }}, du {{ jour(e.date_evaluation) }} · par
+        {{ e.auteur ?? '—' }}
+        @if (e.est_auteur) {
+          (vous)
+        }
+      </p>
+    } @else {
+      <h1>Évaluation d'un risque</h1>
+    }
+  </div>
+  @if (evaluation(); as e) {
+    <div class="entete__actions">
+      @if (modifiable()) {
+        <a class="bouton bouton--secondaire" [routerLink]="['/evaluations', e.uuid, 'modifier']"
+          ><pg-icone nom="taches" />Modifier</a
+        >
+      }
+      @for (a of actions(); track a) {
+        <button
+          type="button"
+          class="bouton"
+          [class.bouton--principal]="a !== 'demander_correction'"
+          [class.bouton--secondaire]="a === 'demander_correction'"
+          (click)="ouvrir(a)"
+          [disabled]="envoi()"
+        >
+          <pg-icone [nom]="a === 'demander_correction' ? 'fermer' : 'coche'" />{{
+            actionsEvaluation[a].libelle
+          }}
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+@if (erreur() && !fenetre()) {
+  <div class="page-corps page-corps--serre">
+    <div class="message message--erreur" role="alert">
+      {{ erreur() }}
+      @if (erreursChamps().length) {
+        <ul>
+          @for (m of erreursChamps(); track $index) {
+            <li>{{ m }}</li>
+          }
+        </ul>
+      }
+      @if (versionDepassee()) {
+        <button type="button" class="lien" (click)="recharger()">Recharger l'évaluation</button>
+      }
+    </div>
+  </div>
+}
+
+@if (lecture.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">
+      Cette évaluation est introuvable ou hors de votre périmètre.
+    </p>
+  </div>
+} @else if (!evaluation()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let e = evaluation()!;
+
+  @if (fenetre(); as a) {
+    <section class="action" aria-label="Action du circuit de l'évaluation">
+      <h2>{{ actionsEvaluation[a].libelle }}</h2>
+      <p class="aide">{{ actionsEvaluation[a].aide }}</p>
+      <div class="champ">
+        <label for="motif"
+          >{{
+            a === 'soumettre'
+              ? 'Réponse aux observations'
+              : a === 'demander_correction'
+                ? 'Ce qu’il faut corriger'
+                : 'Commentaire'
+          }}{{ motifObligatoire(a) ? ' *' : ' (facultatif)' }}</label
+        >
+        <textarea id="motif" rows="3" [formControl]="motif"></textarea>
+      </div>
+      @if (erreur(); as m) {
+        <div class="message message--erreur" role="alert">
+          {{ m }}
+          @if (erreursChamps().length) {
+            <ul>
+              @for (x of erreursChamps(); track $index) {
+                <li>{{ x }}</li>
+              }
+            </ul>
+          }
+          @if (versionDepassee()) {
+            <button type="button" class="lien" (click)="recharger()">Recharger l'évaluation</button>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button
+          type="button"
+          class="bouton bouton--principal"
+          (click)="confirmer()"
+          [disabled]="envoi()"
+        >
+          Confirmer
+        </button>
+        <button type="button" class="bouton bouton--secondaire" (click)="fermer()">Annuler</button>
+      </div>
+    </section>
+  }
+
+  <div class="disposition">
+    <div class="fiche">
+      @if (e.statut === 'A_CORRIGER') {
+        <p class="message message--avertissement">
+          @if (e.est_auteur) {
+            Une correction a été demandée : voyez l'historique, modifiez l'évaluation puis
+            soumettez-la de nouveau.
+          } @else {
+            Une correction a été demandée à l'auteur.
+          }
+        </p>
+      }
+
+      <!-- Synthèse -->
+      <section class="synthese" aria-label="Synthèse de l'évaluation">
+        <div class="synthese__carte" [attr.data-rang]="rang(e.classe)">
+          <span class="synthese__titre">Criticité brute</span>
+          <strong class="synthese__score">{{ e.score ?? '—' }}</strong>
+          <span>{{ e.classe ? libelleClasse(e.classe) : 'Non calculable' }}</span>
+          <span class="synthese__detail"
+            >P {{ e.niveau_probabilite ?? '—' }} × I {{ e.niveau_impact ?? '—' }}</span
+          >
+        </div>
+        <div class="synthese__carte" [attr.data-rang]="rang(e.classe_residuelle)">
+          <span class="synthese__titre">Criticité résiduelle</span>
+          <strong class="synthese__score">{{ e.score_residuel ?? '—' }}</strong>
+          <span>{{
+            e.classe_residuelle ? libelleClasse(e.classe_residuelle) : 'Non calculable'
+          }}</span>
+          <span class="synthese__detail"
+            >P {{ e.niveau_probabilite_residuel ?? '—' }} × I
+            {{ e.niveau_impact_residuel ?? '—' }}</span
+          >
+        </div>
+        <div class="synthese__carte synthese__carte--neutre">
+          <span class="synthese__titre">Perte attendue</span>
+          <strong class="synthese__montant">{{ montant(e.perte_attendue) }}</strong>
+          <span>sur une perte potentielle de {{ montant(e.perte_potentielle) }}</span>
+          <span class="synthese__detail"
+            >Résiduelle : {{ montant(e.perte_attendue_residuelle) }}</span
+          >
+        </div>
+        <div class="synthese__carte synthese__carte--neutre">
+          <span class="synthese__titre">Variation de criticité</span>
+          <strong class="synthese__montant">{{
+            e.variation_criticite === null ? '—' : pourcent(e.variation_criticite)
+          }}</strong>
+          <span>de la criticité brute à la résiduelle</span>
+          @if (e.alerte_exceptionnelle) {
+            <span class="synthese__alerte"
+              ><pg-icone nom="notifications" [taille]="13" />Alerte exceptionnelle</span
+            >
+          }
+        </div>
+      </section>
+
+      @if (comparaison().length) {
+        <section class="bloc">
+          <h2>
+            <pg-icone nom="tri" />Comparaison avec l'évaluation n° {{ e.comparaison?.numero }} ({{
+              e.comparaison?.periode
+            }})
+          </h2>
+          <table class="tableau-detail">
+            <thead>
+              <tr>
+                <th scope="col">Indicateur</th>
+                <th scope="col">N° {{ e.comparaison?.numero }}</th>
+                <th scope="col">N° {{ e.numero }}</th>
+                <th scope="col">Écart</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of comparaison(); track l.libelle) {
+                <tr>
+                  <th scope="row">{{ l.libelle }}</th>
+                  <td>{{ l.avant }}</td>
+                  <td>{{ l.apres }}</td>
+                  <td
+                    [attr.data-sens]="
+                      l.ecart === null || l.ecart === 0 ? 'nul' : l.ecart > 0 ? 'hausse' : 'baisse'
+                    "
+                  >
+                    {{ ecart(l) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      <section class="bloc">
+        <h2><pg-icone nom="jauge" />Probabilité</h2>
+        <dl>
+          <dt>Probabilité</dt>
+          <dd>
+            {{ pourcent(e.probabilite) }}
+            @if (e.niveau_probabilite) {
+              <span class="doux">
+                · niveau {{ e.niveau_probabilite }} ({{
+                  libellesNiveauP[e.niveau_probabilite]
+                }})</span
+              >
+            }
+          </dd>
+          <dt>Méthode d'estimation</dt>
+          <dd>{{ texte(e.methode_estimation) }}</dd>
+          <dt>Source</dt>
+          <dd>{{ texte(e.source_probabilite) }}</dd>
+          <dt>Niveau de confiance</dt>
+          <dd>{{ e.niveau_confiance ? libellesConfiance[e.niveau_confiance] : '—' }}</dd>
+          @if (e.evenement_declencheur) {
+            <dt>Événement déclencheur</dt>
+            <dd class="texte-long">{{ e.evenement_declencheur }}</dd>
+          }
+          <dt>Justification</dt>
+          <dd class="texte-long">{{ texte(e.justification) }}</dd>
+        </dl>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="risques" />Impacts budgétaires ({{ e.impacts.length }})</h2>
+        <div class="defilement">
+          <table class="tableau-detail">
+            <thead>
+              <tr>
+                <th scope="col">Nature</th>
+                <th scope="col">Sens</th>
+                <th scope="col">Montant</th>
+                <th scope="col">PIB (période)</th>
+                <th scope="col">% du PIB</th>
+                <th scope="col">Niveau</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of e.impacts; track $index; let n = $index) {
+                <tr [class.retenu]="e.calculs.brut.impact_retenu === n">
+                  <th scope="row">
+                    {{ libellesNature[i.nature] }}
+                    @if (e.calculs.brut.impact_retenu === n) {
+                      <span class="puce puce--retenu">Retenu</span>
+                    }
+                    @if (i.secteur || i.variable) {
+                      <small
+                        >{{ i.secteur ?? '' }}{{ i.secteur && i.variable ? ' · ' : ''
+                        }}{{ i.variable ?? '' }}</small
+                      >
+                    }
+                  </th>
+                  <td>{{ libellesSens[i.sens] }}</td>
+                  <td class="nombre">{{ montant(i.montant) }}</td>
+                  <td class="nombre">
+                    {{ montant(i.pib) }} <small>{{ i.periode_pib ?? '' }}</small>
+                  </td>
+                  <td class="nombre">{{ pourcent(i.impact_pib) }}</td>
+                  <td>
+                    {{ i.niveau ?? '—' }}
+                    @if (i.niveau) {
+                      <small>{{ libellesNiveauI[i.niveau] }}</small>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="doux">Aucun impact saisi.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="integrite" />Risque résiduel</h2>
+        <dl>
+          <dt>Probabilité résiduelle</dt>
+          <dd>{{ pourcent(e.probabilite_residuelle) }}</dd>
+          <dt>Justification</dt>
+          <dd class="texte-long">{{ texte(e.justification_probabilite_residuelle) }}</dd>
+          <dt>Montant résiduel</dt>
+          <dd>
+            {{ montant(e.montant_residuel) }}
+            @if (e.impact_pib_residuel !== null) {
+              <span class="doux">· {{ pourcent(e.impact_pib_residuel) }} du PIB</span>
+            }
+          </dd>
+          <dt>Justification</dt>
+          <dd class="texte-long">{{ texte(e.justification_impact_residuel) }}</dd>
+        </dl>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="lien" />Sources utilisées ({{ e.sources.length }})</h2>
+        @for (s of e.sources; track s.uuid) {
+          <p class="source-ligne">
+            <strong>{{ s.institution ?? '—' }}</strong>
+            @if (s.url) {
+              · <a [href]="s.url" target="_blank" rel="noopener">{{ s.url }}</a>
+            }
+            @if (s.nom_fichier) {
+              · {{ s.nom_fichier }}
+            }
+          </p>
+        } @empty {
+          <p class="doux">Aucune source de la fiche n'est citée.</p>
+        }
+      </section>
+
+      <details class="bloc trace">
+        <summary><pg-icone nom="matrice" />Détail des calculs</summary>
+        <p class="aide">
+          Méthode {{ e.methode.code }} · {{ e.methode.libelle
+          }}{{ e.methode.statut === 'PROVISOIRE' ? ' (provisoire, à valider par la DEAMB)' : '' }}.
+        </p>
+        @for (groupe of trace(); track groupe.titre) {
+          <h3>{{ groupe.titre }}</h3>
+          <table class="tableau-detail">
+            <tbody>
+              @for (l of groupe.lignes; track l.libelle) {
+                <tr>
+                  <th scope="row">{{ l.libelle }}</th>
+                  <td>{{ valeurTrace(l.resultat, l.libelle) }}</td>
+                  <td class="doux">
+                    {{ l.resultat.statut === 'CALCULE' ? l.resultat.formule : l.resultat.raison }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </details>
+
+      <section class="bloc">
+        <h2><pg-icone nom="horloge" />Historique</h2>
+        <ol class="historique">
+          @for (h of historique.value() ?? []; track $index) {
+            <li>
+              <span class="historique__quand">{{ heure(h.horodatage) }}</span>
+              <span>
+                <strong>{{ h.acteur ?? '—' }}</strong> · {{ libelleEtape(h) }}
+                @if (h.statut_avant && h.statut_avant !== h.statut_apres) {
+                  <span class="doux">
+                    ({{ libellesStatut[h.statut_avant] }} →
+                    {{ libellesStatut[h.statut_apres] }})</span
+                  >
+                }
+              </span>
+              @if (h.commentaire) {
+                <span class="doux">{{ h.commentaire }}</span>
+              }
+              @for (m of modifications(h); track m.champ) {
+                <span class="ecart"
+                  >{{ m.champ }} : <del>{{ m.avant }}</del> → {{ m.apres }}</span
+                >
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+
+    <aside class="cote">
+      <section class="carte">
+        <h2><pg-icone nom="etiquette" />En bref</h2>
+        <dl class="bref">
+          <dt>Version</dt>
+          <dd>n° {{ e.numero }}</dd>
+          <dt>Type</dt>
+          <dd>{{ libellesType[e.type] }}</dd>
+          <dt>Période</dt>
+          <dd>{{ e.periode }}</dd>
+          <dt>Méthode</dt>
+          <dd>{{ e.methode.code }}</dd>
+          <dt>Validée</dt>
+          <dd>{{ e.validee_le ? heure(e.validee_le) : '—' }}</dd>
+          @if (e.validateur) {
+            <dt>Par</dt>
+            <dd>{{ e.validateur }}</dd>
+          }
+        </dl>
+        @if (!actions().length && !modifiable()) {
+          <p class="doux frise__note">Aucune action ne vous revient à cette étape.</p>
+        }
+      </section>
+      <section class="carte">
+        <h2><pg-icone nom="matrice" />Classes de criticité</h2>
+        <ul class="classes">
+          @for (k of e.methode.classes; track k.code) {
+            <li>
+              <span
+                class="pastille-classe"
+                [attr.data-rang]="rang(k.code)"
+                aria-hidden="true"
+              ></span>
+              {{ k.libelle }} <span class="doux">{{ k.min }} à {{ k.max }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    </aside>
+  </div>
+}

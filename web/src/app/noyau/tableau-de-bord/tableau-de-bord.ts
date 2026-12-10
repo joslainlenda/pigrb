@@ -112,7 +112,7 @@ interface OptionStructure {
   selector: 'pg-tableau-de-bord',
   imports: [FormsModule, RouterLink, Graphique, Icone],
   templateUrl: './tableau-de-bord.html',
-  styleUrl: './tableau-de-bord.scss',
+  styleUrl: '../../ui/tableau-de-bord.scss',
 })
 export class TableauDeBord {
   private readonly service = inject(StatistiquesService);
