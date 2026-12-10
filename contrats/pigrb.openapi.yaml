@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a implémentée : registre des risques budgétaires
     (RRB) — nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
@@ -420,14 +420,14 @@ components:
 
     FicheRisqueSaisie:
       type: object
-      required: [intitule, description, date_identification, structure_uuid, famille_code, categorie_code, nature_origine_code, horizon_temporel,
+      required: [intitule, description, date_identification, famille_code, categorie_code, nature_origine_code, horizon_temporel,
         facteurs_declencheurs, canaux_transmission]
       properties:
         intitule: { type: string, minLength: 5, maxLength: 255 }
         description: { type: string, minLength: 10, maxLength: 10000 }
         date_identification: { type: string, format: date, description: Pas dans le futur }
         responsable_agent_uuid: { type: [string, 'null'], format: uuid }
-        structure_uuid: { type: string, format: uuid, description: 'Direction, division ou bureau concerné' }
+        structure_uuid: { type: string, format: uuid, description: "Direction, division ou bureau concerné. Facultatif : à défaut, structure de l'affectation en cours de l'auteur (422 s'il n'en a pas)." }
         origine_identification: { type: [string, 'null'], maxLength: 255 }
         famille_code: { type: string }
         categorie_code: { type: string, description: Doit appartenir à la famille }

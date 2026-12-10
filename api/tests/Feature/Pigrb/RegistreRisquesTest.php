@@ -260,3 +260,17 @@ it('laisse les participants commenter une fiche soumise', function () {
     $this->actingAs(compteAvecRole('PIGRB_LECTEUR', 'DIV-RB'));
     $this->postJson(FICHES."/{$fiche->uuid}/commentaires", ['texte' => 'Avis.'])->assertForbidden();
 });
+
+it('rattache par défaut la fiche à la structure d\'affectation de l\'auteur', function () {
+    $auteur = compteAvecRole('PIGRB_SAISIE', 'DIV-RB', 'BUR-RB-MACRO');
+    $this->actingAs($auteur);
+
+    $saisie = saisieFiche();
+    unset($saisie['structure_uuid']);
+    $uuid = $this->postJson(FICHES, $saisie)->assertCreated()->json('uuid');
+    expect(FicheRisque::query()->where('uuid', $uuid)->firstOrFail()->structure_id)->toBe(structure('BUR-RB-MACRO')->id);
+
+    // Sans affectation en cours, la structure doit être indiquée.
+    $auteur->agent->affectationEnCours()->update(['date_fin' => '2026-11-30']);
+    $this->postJson(FICHES, $saisie)->assertUnprocessable()->assertJsonValidationErrors(['structure_uuid'], 'erreurs');
+});

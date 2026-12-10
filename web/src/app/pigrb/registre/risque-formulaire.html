@@ -122,7 +122,7 @@
             </div>
           }
         </div>
-        <div class="grille grille--3">
+        <div class="grille grille--2">
           <div class="champ">
             <label for="f-horizon">Horizon temporel *</label>
             <select id="f-horizon" formControlName="horizon_temporel">
@@ -133,18 +133,6 @@
             </select>
             @if (invalide('horizon_temporel')) {
               <p class="champ__erreur">Choisissez l'horizon.</p>
-            }
-          </div>
-          <div class="champ">
-            <label for="f-structure">Structure concernée *</label>
-            <select id="f-structure" formControlName="structure_uuid">
-              <option value="">Choisir…</option>
-              @for (s of structures(); track s.uuid) {
-                <option [value]="s.uuid">{{ s.libelle }}</option>
-              }
-            </select>
-            @if (invalide('structure_uuid')) {
-              <p class="champ__erreur">Choisissez la structure.</p>
             }
           </div>
           <div class="champ">

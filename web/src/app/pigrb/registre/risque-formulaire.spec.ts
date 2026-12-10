@@ -103,7 +103,7 @@ function remplirTout(fixture: { detectChanges(): void }, element: HTMLElement): 
 }
 
 describe('RisqueFormulaire', () => {
-  it('suit le modèle de la DEAMB : sections, cascade et structure d’affectation proposée', () => {
+  it('suit le modèle de la DEAMB : sections, cascade, sans champ de structure', () => {
     const { fixture, element } = rendre();
     const titres = Array.from(element.querySelectorAll('h2, summary')).map((t) =>
       t.textContent?.trim(),
@@ -114,8 +114,8 @@ describe('RisqueFormulaire', () => {
       '3. Traçabilité et source',
       '4. Compléments (facultatif)',
     ]);
-    expect(options(element, '#f-structure')).toEqual(['', 'div', 'b1']);
-    expect(element.querySelector<HTMLSelectElement>('#f-structure')!.value).toBe('b1');
+    // La structure est celle de l'affectation de l'auteur, déduite par l'API.
+    expect(element.querySelector('#f-structure')).toBeNull();
 
     remplir(element, '#f-famille', 'R1');
     fixture.detectChanges();
@@ -144,10 +144,10 @@ describe('RisqueFormulaire', () => {
     remplirTout(fixture, element);
     bouton(element, 'Enregistrer le brouillon').click();
 
+    expect((service.creer.mock.calls as unknown[][])[0][0]).not.toHaveProperty('structure_uuid');
     expect(service.creer).toHaveBeenCalledWith(
       expect.objectContaining({
         intitule: 'Baisse des cours du cuivre',
-        structure_uuid: 'b1',
         famille_code: 'R2',
         categorie_code: 'R2_MINIERES',
         horizon_temporel: 3,

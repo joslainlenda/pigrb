@@ -665,9 +665,9 @@ export interface components {
             responsable_agent_uuid?: string | null;
             /**
              * Format: uuid
-             * @description Direction, division ou bureau concerné
+             * @description Direction, division ou bureau concerné. Facultatif : à défaut, structure de l'affectation en cours de l'auteur (422 s'il n'en a pas).
              */
-            structure_uuid: string;
+            structure_uuid?: string;
             origine_identification?: string | null;
             famille_code: string;
             /** @description Doit appartenir à la famille */

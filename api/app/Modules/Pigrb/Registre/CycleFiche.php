@@ -51,6 +51,16 @@ final class CycleFiche
     /** @param  array<string, mixed>  $entree */
     public function creer(CompteUtilisateur $moi, array $entree): FicheRisque
     {
+        // Le formulaire ne demande pas la structure : c'est celle de l'affectation de l'auteur.
+        if (! is_string($entree['structure_uuid'] ?? null)) {
+            $structure = $moi->agent->affectationEnCours()->with('structure')->first()?->structure;
+            if ($structure === null) {
+                throw ValidationException::withMessages([
+                    'structure_uuid' => 'Votre fiche agent n\'a pas d\'affectation en cours : indiquez la structure concernée.',
+                ]);
+            }
+            $entree['structure_uuid'] = $structure->uuid;
+        }
         $fiche = new FicheRisque($this->saisie->valider($entree));
         $this->exigerPerimetre($moi, 'pigrb.risque.saisir', $fiche->structure_id);
 

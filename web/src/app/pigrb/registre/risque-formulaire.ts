@@ -4,19 +4,12 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { Observable, concat, concatMap, last, map, of, switchMap, toArray } from 'rxjs';
 import { probleme, statut } from '../../api/probleme';
-import type { Structure } from '../../api/types';
 import type { FicheRisque, FicheRisqueSaisie, SourceSaisie } from '../../api/types-pigrb';
-import { SessionService } from '../../auth/session.service';
 import { JOUR_KINSHASA } from '../../noyau/demandes/libelles';
 import { Icone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
 import { LIBELLES_CIRCUIT, LIBELLES_HORIZON, LIBELLES_TENDANCE } from './libelles';
 import { FicheVersionnee, RegistreService } from './registre.service';
-
-interface OptionStructure {
-  uuid: string;
-  libelle: string;
-}
 
 type ModeCollecte = SourceSaisie['type'];
 
@@ -37,7 +30,6 @@ type Etape = 'fiche' | 'sources' | 'soumission';
 })
 export class RisqueFormulaire {
   private readonly service = inject(RegistreService);
-  private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
@@ -50,7 +42,6 @@ export class RisqueFormulaire {
   protected readonly aujourdhui = new Date().toISOString().slice(0, 10);
 
   protected readonly nomenclature = rxResource({ stream: () => this.service.nomenclature() });
-  protected readonly arbre = rxResource({ stream: () => this.service.structures() });
   protected readonly lecture = rxResource({
     params: () => this.uuid(),
     stream: ({ params }): Observable<FicheVersionnee | null> =>
@@ -85,7 +76,6 @@ export class RisqueFormulaire {
     sous_categorie_code: [''],
     nature_origine_code: ['', Validators.required],
     horizon_temporel: ['', Validators.required],
-    structure_uuid: ['', Validators.required],
     date_identification: [this.aujourdhui, Validators.required],
     // 2. Analyse initiale (longueur libre)
     facteurs_declencheurs: ['', Validators.required],
@@ -130,26 +120,6 @@ export class RisqueFormulaire {
     () => this.categories().find((c) => c.code === this.categorie())?.sous_categories ?? [],
   );
 
-  /** Structures où le compte peut saisir, en liste indentée (direction, divisions, bureaux). */
-  protected readonly structures = computed<OptionStructure[]>(() => {
-    const racine = this.arbre.value();
-    const permises = new Set(this.session.perimetres('pigrb.risque.saisir'));
-    const options: OptionStructure[] = [];
-    const parcourir = (s: Structure, profondeur: number): void => {
-      if (s.uuid && (!permises.size || permises.has(s.uuid))) {
-        options.push({
-          uuid: s.uuid,
-          libelle: `${'   '.repeat(profondeur)}${s.code} · ${s.libelle}`,
-        });
-      }
-      (s.enfants ?? []).forEach((e) => parcourir(e, profondeur + 1));
-    };
-    if (racine) {
-      parcourir(racine, 0);
-    }
-    return options;
-  });
-
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly erreursChamps = signal<string[]>([]);
@@ -176,19 +146,6 @@ export class RisqueFormulaire {
       const lu = this.lecture.value();
       if (lu) {
         this.remplir(lu.fiche);
-      }
-    });
-    // En création, la structure proposée est celle de l'affectation de l'agent, si elle est permise.
-    effect(() => {
-      const bureau = this.session.compte()?.agent?.bureau?.uuid;
-      const champ = this.formulaire.controls.structure_uuid;
-      if (
-        !this.uuid() &&
-        !champ.value &&
-        bureau &&
-        this.structures().some((s) => s.uuid === bureau)
-      ) {
-        champ.setValue(bureau);
       }
     });
   }
@@ -332,7 +289,6 @@ export class RisqueFormulaire {
       intitule: v.intitule.trim(),
       description: v.description.trim(),
       date_identification: v.date_identification,
-      structure_uuid: v.structure_uuid,
       origine_identification: vide(v.origine_identification),
       famille_code: v.famille_code,
       categorie_code: v.categorie_code,
@@ -384,7 +340,6 @@ export class RisqueFormulaire {
       intitule: f.intitule,
       description: f.description,
       date_identification: f.date_identification,
-      structure_uuid: f.structure.uuid,
       origine_identification: f.origine_identification ?? '',
       sous_categorie_code: f.sous_categorie?.code ?? '',
       nature_origine_code: f.nature_origine.code,
