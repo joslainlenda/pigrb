@@ -2,16 +2,16 @@
 
 namespace Tests;
 
-use App\Modules\Noyau\Database\Seeders\SocleSeeder;
 use App\Modules\Noyau\Models\ValeurReferentiel;
+use Database\Seeders\SoclePlateformeSeeder;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
-    /** Référentiels, structures, rôles et permissions chargés une fois, avant la première transaction. */
+    /** Référentiels, structures, rôles, permissions et nomenclature PIGRB chargés une fois, avant la première transaction. */
     protected bool $seed = true;
 
-    protected string $seeder = SocleSeeder::class;
+    protected string $seeder = SoclePlateformeSeeder::class;
 
     protected function setUp(): void
     {
