@@ -2046,7 +2046,7 @@ export interface paths {
         get?: never;
         /**
          * Mettre fin à une attribution de rôle
-         * @description La date de fin est incluse ; pour une fin immédiate, indiquer la veille. Pas avant la veille ni avant date_debut. Interdit sur ses propres attributions.
+         * @description La date de fin est incluse ; pour une fin immédiate, indiquer la veille. Pas avant la veille ni avant la veille de date_debut ; une fin à la veille du début annule l'attribution (rôle attribué le jour même, ou à venir). Interdit sur ses propres attributions.
          */
         put: {
             parameters: {

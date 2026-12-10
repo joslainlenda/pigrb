@@ -50,7 +50,10 @@ class AttributionController extends Controller
         return response()->json((new AttributionResource($attribution))->resolve($request), 201);
     }
 
-    /** PUT /attributions/{uuid}/fin. Pour une fin immédiate, indiquer la veille (la date de fin est incluse). */
+    /**
+     * PUT /attributions/{uuid}/fin. Pour une fin immédiate, indiquer la veille (la date de fin est incluse).
+     * Une fin à la veille du début annule l'attribution : c'est le cas d'un rôle attribué le jour même.
+     */
     public function fin(Request $request, string $uuid): JsonResponse
     {
         /** @var CompteUtilisateur $moi */
@@ -70,7 +73,7 @@ class AttributionController extends Controller
             throw new AuthorizationException('Aucune action n\'est permise sur ses propres rôles.');
         }
 
-        $minimum = max($attribution->date_debut->toDateString(), now(Dates::FUSEAU)->subDay()->toDateString());
+        $minimum = max($attribution->date_debut->subDay()->toDateString(), now(Dates::FUSEAU)->subDay()->toDateString());
         if ($request->string('date_fin')->toString() < $minimum) {
             throw ValidationException::withMessages(['date_fin' => "La date de fin ne peut pas précéder le {$minimum}."]);
         }

@@ -114,6 +114,30 @@ it('met fin à une attribution, sauf sur son propre compte', function () {
         ->assertForbidden();
 });
 
+it('retire tout de suite un rôle attribué le jour même, sans toucher aux autres', function () {
+    $this->actingAs(compteAvecRole('ADMIN_GENERAL'));
+    $cible = creerCompte(creerAgent('DIV-RB'));
+    $ancien = attribuer($cible, 'GEST_AGENTS', 'DIV-RB');
+    $url = "/api/v1/noyau/comptes/{$cible->uuid}/attributions";
+    $uuid = $this->postJson($url, saisieAttribution('CHEF_DIVISION', 'DIV-RB'))->assertCreated()->json('uuid');
+    $veille = now('Africa/Kinshasa')->subDay()->toDateString();
+
+    // La date de fin est incluse : finir le jour du début laisserait le rôle actif jusqu'à minuit.
+    $this->putJson("/api/v1/noyau/attributions/{$uuid}/fin", ['date_fin' => $veille, 'motif' => 'Erreur de saisie'])
+        ->assertOk()->assertJsonPath('date_fin', $veille);
+    $this->putJson("/api/v1/noyau/attributions/{$ancien->uuid}/fin", ['date_fin' => now('Africa/Kinshasa')->subDays(2)->toDateString(), 'motif' => 'Trop tôt'])
+        ->assertUnprocessable();
+
+    expect(AttributionRole::query()->enVigueur(aujourdhui())->where('compte_id', $cible->id)->pluck('uuid')->all())
+        ->toBe([$ancien->uuid]);
+    $this->getJson('/api/v1/noyau/comptes?q='.$cible->identifiant)->assertOk()
+        ->assertJsonCount(1, 'donnees.0.attributions_en_cours')
+        ->assertJsonPath('donnees.0.attributions_en_cours.0.role', 'GEST_AGENTS');
+
+    // Le même rôle peut être attribué de nouveau aussitôt.
+    $this->postJson($url, saisieAttribution('CHEF_DIVISION', 'DIV-RB'))->assertCreated();
+});
+
 it('liste les attributions d\'un compte, passées comprises', function () {
     $this->actingAs(compteAvecRole('ADMIN_GENERAL'));
     $cible = creerCompte();

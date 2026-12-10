@@ -177,7 +177,8 @@ class CompteController extends Controller
                 $hier = now(Dates::FUSEAU)->subDay()->toDateString();
                 AttributionRole::query()->where('compte_id', $compte->id)->nonTerminees(Dates::aujourdhui())->get()
                     ->each(fn (AttributionRole $a) => $a->update([
-                        'date_fin' => max($hier, $a->date_debut->toDateString()),
+                        // La veille du début annule un rôle du jour même ou à venir.
+                        'date_fin' => max($hier, $a->date_debut->subDay()->toDateString()),
                         'motif_fin' => 'Révocation du compte',
                     ]));
             }

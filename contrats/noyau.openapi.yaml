@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
-  version: 0.8.0
+  version: 0.8.1
   description: |
     Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
     d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
@@ -944,7 +944,7 @@ paths:
     put:
       tags: [Comptes]
       summary: Mettre fin à une attribution de rôle
-      description: La date de fin est incluse ; pour une fin immédiate, indiquer la veille. Pas avant la veille ni avant date_debut. Interdit sur ses propres attributions.
+      description: "La date de fin est incluse ; pour une fin immédiate, indiquer la veille. Pas avant la veille ni avant la veille de date_debut ; une fin à la veille du début annule l'attribution (rôle attribué le jour même, ou à venir). Interdit sur ses propres attributions."
       x-permission: noyau.role.attribuer
       requestBody:
         required: true

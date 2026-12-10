@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { rxResource } from '../../ui/ressource';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, map } from 'rxjs';
-import { veilleKinshasa } from '../../api/dates';
+import { veilleDe, veilleKinshasa } from '../../api/dates';
 import { probleme, statut } from '../../api/probleme';
 import type { Attribution, Compte, StatutCompte } from '../../api/types';
 import { SessionService } from '../../auth/session.service';
@@ -167,7 +167,10 @@ export class ComptesPage {
     this.erreur.set(null);
   }
 
-  /** Fin immédiate : la date de fin étant incluse, c'est la veille (ou le début, s'il est plus tardif). */
+  /**
+   * Fin immédiate : la date de fin étant incluse, c'est la veille. Pour un rôle attribué le jour
+   * même ou à venir, c'est la veille de son début, ce qui l'annule.
+   */
   protected terminer(attribution: Attribution): void {
     const motif = this.motifFin().trim();
     if (!attribution.uuid || motif.length < 3 || this.envoi()) {
@@ -176,7 +179,9 @@ export class ComptesPage {
     }
     const veille = veilleKinshasa();
     const dateFin =
-      attribution.date_debut && attribution.date_debut > veille ? attribution.date_debut : veille;
+      attribution.date_debut && attribution.date_debut > veille
+        ? veilleDe(attribution.date_debut)
+        : veille;
 
     this.envoi.set(true);
     this.service.terminer(attribution.uuid, dateFin, motif).subscribe({

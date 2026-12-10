@@ -13,6 +13,7 @@ use App\Modules\Noyau\Models\AgentCompteBancaire;
 use App\Modules\Noyau\Models\AgentTransfert;
 use App\Modules\Noyau\Models\CompteUtilisateur;
 use App\Modules\Noyau\Models\Structure;
+use App\Modules\Noyau\Support\Dates;
 use App\Support\VerrouOptimiste;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -152,7 +153,8 @@ class AgentDossierController extends Controller
     {
         $donnees = $request->validate([
             'principal' => ['sometimes', 'accepted'],
-            'date_fin' => ['sometimes', 'date_format:Y-m-d', 'before_or_equal:today'],
+            // « today » serait le jour UTC : entre minuit et 1 h à Kinshasa, il refusait la date du jour.
+            'date_fin' => ['sometimes', 'date_format:Y-m-d', 'before_or_equal:'.Dates::aujourdhui()],
         ], ['principal.accepted' => 'Désignez un autre compte comme principal plutôt que de retirer ce statut.']);
         if ($donnees === []) {
             throw ValidationException::withMessages(['principal' => 'Indiquez le compte principal ou la date de clôture.']);
