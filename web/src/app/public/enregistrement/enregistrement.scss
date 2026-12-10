@@ -1,6 +1,6 @@
 h1 {
   margin: 0 0 4px;
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 600;
 }
 
@@ -9,7 +9,7 @@ h1 {
 .doux {
   margin: 0 0 20px;
   color: var(--pg-texte-doux);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 /* Étapes : numéro dans une pastille, étape courante en bleu de la charte. */
@@ -27,7 +27,7 @@ h1 {
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--pg-texte-pale);
     text-align: center;
   }
@@ -80,7 +80,7 @@ fieldset {
 legend {
   margin-bottom: 16px;
   padding: 0;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -101,7 +101,7 @@ legend {
 }
 
 .champ__libelle {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
 }
 
@@ -124,7 +124,7 @@ legend {
   gap: 8px;
   align-items: center;
   min-height: 44px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400 !important;
 }
 
@@ -186,12 +186,12 @@ textarea {
   }
 
   &__titre {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
   }
 
   &__aide {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--pg-texte-doux);
     overflow-wrap: anywhere;
   }
@@ -211,7 +211,7 @@ textarea {
 
   &__texte {
     margin: 0;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 500;
   }
 }
@@ -253,7 +253,7 @@ textarea {
   &__position {
     flex: 1;
     text-align: center;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--pg-texte-pale);
   }
 
@@ -264,13 +264,13 @@ textarea {
 
 .numero {
   margin: 20px 0 8px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--pg-texte-doux);
 
   strong {
     display: block;
     margin-top: 4px;
-    font-size: 26px;
+    font-size: 27px;
     letter-spacing: 0.04em;
     color: var(--pg-texte);
     font-variant-numeric: tabular-nums;
@@ -279,7 +279,7 @@ textarea {
 
 .pied {
   margin: 24px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pg-texte-doux);
   text-align: center;
 }

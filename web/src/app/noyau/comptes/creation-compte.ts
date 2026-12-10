@@ -96,12 +96,12 @@ export function messageCreation(erreur: unknown): string {
     }
     h2 {
       margin: 0 0 4px;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 600;
     }
     .aide {
       margin: 0 0 16px;
-      font-size: 13px;
+      font-size: 14px;
       color: var(--pg-texte-doux);
     }
     .candidats {
@@ -120,10 +120,10 @@ export function messageCreation(erreur: unknown): string {
     .candidats span {
       display: flex;
       flex-direction: column;
-      font-size: 14px;
+      font-size: 15px;
     }
     .doux {
-      font-size: 13px;
+      font-size: 14px;
       color: var(--pg-texte-doux);
     }
   `,

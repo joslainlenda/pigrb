@@ -99,13 +99,13 @@ const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
   styles: `
     h1 {
       margin: 0 0 4px;
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 600;
     }
     .intro,
     .doux {
       margin: 0 0 20px;
-      font-size: 14px;
+      font-size: 15px;
       color: var(--pg-texte-doux);
     }
     .resultat {
@@ -114,13 +114,13 @@ const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
       border-radius: var(--pg-rayon);
       background: var(--pg-surface-douce);
       border: 1px solid var(--pg-bordure);
-      font-size: 14px;
+      font-size: 15px;
     }
     .resultat p {
       margin: 0 0 8px;
     }
     .resultat__statut {
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 600;
     }
     .resultat__statut[data-statut='ACCEPTEE'] {
@@ -135,7 +135,7 @@ const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
     .pied {
       margin: 20px 0 0;
       text-align: center;
-      font-size: 13px;
+      font-size: 14px;
     }
   `,
 })

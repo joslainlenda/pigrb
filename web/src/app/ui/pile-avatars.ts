@@ -73,7 +73,7 @@ export interface PersonneApercu {
       border-radius: 13px;
       background: var(--pg-surface-douce);
       color: var(--pg-texte-doux);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }

@@ -62,7 +62,7 @@ import { Component, input } from '@angular/core';
     }
     .cadre__direction {
       margin: 12px 0 0;
-      font-size: 13px;
+      font-size: 14px;
       color: var(--pg-texte-doux);
     }
     .cadre__carte {

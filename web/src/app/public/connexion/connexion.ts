@@ -29,17 +29,17 @@ export function messageConnexion(erreur: unknown): string {
   styles: `
     h1 {
       margin: 0 0 4px;
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 600;
     }
     .intro {
       margin: 0 0 24px;
       color: var(--pg-texte-doux);
-      font-size: 14px;
+      font-size: 15px;
     }
     .bas {
       margin: 24px 0 0;
-      font-size: 14px;
+      font-size: 15px;
       text-align: center;
       color: var(--pg-texte-doux);
     }

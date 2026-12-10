@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12.5px;
+  font-size: 13.5px;
 
   .bouton {
     gap: 6px;
@@ -73,7 +73,7 @@ h2 {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--pg-texte-fort);
 
@@ -82,7 +82,7 @@ h2 {
     }
   }
   &__resume {
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--pg-texte-doux);
   }
   &__lien {
@@ -92,7 +92,7 @@ h2 {
     padding: 0 10px;
     border: 1px solid var(--pg-bordure);
     border-radius: 7px;
-    font-size: 12.5px;
+    font-size: 13.5px;
     font-weight: 500;
     color: var(--pg-texte);
     text-decoration: none;
@@ -106,7 +106,7 @@ h2 {
     align-items: center;
     gap: 6px;
     margin: auto 0 0;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--pg-texte-pale);
   }
 }
@@ -126,7 +126,7 @@ h2 {
     align-items: center;
     gap: 6px;
     margin: 0 0 6px;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--pg-texte-doux);
   }
 }
@@ -136,7 +136,7 @@ h2 {
   flex-direction: column;
   gap: 5px;
   width: min(420px, 100%);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--pg-texte-doux);
 
@@ -148,7 +148,7 @@ h2 {
     background: var(--pg-surface);
     color: var(--pg-texte);
     font: inherit;
-    font-size: 13.5px;
+    font-size: 14.5px;
     font-weight: 400;
   }
 }
@@ -167,7 +167,7 @@ h2 {
     background: none;
     color: var(--pg-texte-doux);
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     cursor: pointer;
 
     &.segments__actif {
@@ -191,7 +191,7 @@ h2 {
     align-items: center;
     gap: 8px;
     margin-bottom: 6px;
-    font-size: 13.5px;
+    font-size: 14.5px;
     font-weight: 600;
     color: var(--pg-alerte);
   }
@@ -249,7 +249,7 @@ h2 {
     }
   }
   &__valeur {
-    font-size: 30px;
+    font-size: 31px;
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.02em;
@@ -257,7 +257,7 @@ h2 {
     color: var(--pg-primaire);
   }
   &__libelle {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--pg-texte-doux);
   }
   &__pastille {
@@ -275,7 +275,7 @@ h2 {
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--pg-texte-doux);
 
     strong {
@@ -327,19 +327,19 @@ h2 {
     min-width: 0;
   }
   &__titre {
-    font-size: 12.5px;
+    font-size: 13.5px;
     font-weight: 500;
     color: var(--pg-texte-doux);
   }
   &__valeur {
-    font-size: 24px;
+    font-size: 25px;
     font-weight: 700;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
     color: var(--pg-texte-fort);
   }
   &__detail {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--pg-texte-pale);
   }
   &__cercle {
@@ -353,7 +353,7 @@ h2 {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 12.5px;
+    font-size: 13.5px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--pg-texte-fort);
@@ -382,14 +382,14 @@ h2 {
     pointer-events: none;
 
     strong {
-      font-size: 24px;
+      font-size: 25px;
       font-weight: 700;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
       color: var(--pg-texte-fort);
     }
     span {
-      font-size: 11.5px;
+      font-size: 12.5px;
       color: var(--pg-texte-doux);
     }
   }
@@ -409,7 +409,7 @@ h2 {
     align-items: center;
     gap: 6px;
     min-width: 0;
-    font-size: 12.5px;
+    font-size: 13.5px;
 
     strong {
       margin-left: auto;
@@ -426,7 +426,7 @@ h2 {
   &__part {
     min-width: 42px;
     text-align: right;
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-variant-numeric: tabular-nums;
     color: var(--pg-texte-doux);
   }
@@ -453,7 +453,7 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 16px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--pg-texte);
 
   > span {
@@ -471,12 +471,12 @@ h2 {
 .tableau-mini {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
 
   th {
     padding: 0 8px 8px;
     text-align: left;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--pg-texte-doux);
   }
@@ -488,7 +488,7 @@ h2 {
 
     small {
       display: block;
-      font-size: 11.5px;
+      font-size: 12.5px;
       color: var(--pg-texte-pale);
     }
   }

@@ -223,7 +223,7 @@ function infobulle(c: Couleurs) {
   return {
     backgroundColor: c.surface,
     borderColor: c.bordure,
-    textStyle: { color: c.texte, fontFamily: c.police, fontSize: 12 },
+    textStyle: { color: c.texte, fontFamily: c.police, fontSize: 13 },
   };
 }
 
@@ -423,7 +423,7 @@ function barresHorizontales(l: LigneStatut[]): (c: Couleurs) => OptionsGraphique
       data: l.map((x) => x.libelle),
       axisTick: { show: false },
       axisLine: { show: false },
-      axisLabel: { color: c.texte, fontSize: 12.5, fontFamily: c.police },
+      axisLabel: { color: c.texte, fontSize: 13.5, fontFamily: c.police },
     },
     series: [
       {
@@ -514,13 +514,13 @@ function barresDivisions(lignes: Division[]): (c: Couleurs) => OptionsGraphique 
       data: lignes.map((l) => l.code.replace(/^DIV-/, '')),
       axisTick: { show: false },
       axisLine: { lineStyle: { color: c.bordure } },
-      axisLabel: { color: c.texteDoux, fontSize: 11.5, fontFamily: c.police },
+      axisLabel: { color: c.texteDoux, fontSize: 12.5, fontFamily: c.police },
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
       splitNumber: 4,
-      axisLabel: { color: c.textePale, fontSize: 11, fontFamily: c.police },
+      axisLabel: { color: c.textePale, fontSize: 12, fontFamily: c.police },
       splitLine: { lineStyle: { color: c.ligne } },
     },
     series: [
@@ -548,7 +548,7 @@ function barresDivisions(lignes: Division[]): (c: Couleurs) => OptionsGraphique 
           show: true,
           position: 'top',
           color: c.texteDoux,
-          fontSize: 11,
+          fontSize: 12,
           fontFamily: c.police,
           formatter: (p: unknown) =>
             NOMBRE.format(lignes[(p as { dataIndex: number }).dataIndex]?.actifs ?? 0),
@@ -599,13 +599,13 @@ function evolution(
       data: jours.map((p) => p.court),
       axisTick: { show: false },
       axisLine: { lineStyle: { color: c.bordure } },
-      axisLabel: { color: c.texteDoux, fontSize: 11, fontFamily: c.police, hideOverlap: true },
+      axisLabel: { color: c.texteDoux, fontSize: 12, fontFamily: c.police, hideOverlap: true },
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
       splitNumber: 4,
-      axisLabel: { color: c.textePale, fontSize: 11, fontFamily: c.police },
+      axisLabel: { color: c.textePale, fontSize: 12, fontFamily: c.police },
       splitLine: { lineStyle: { color: c.ligne } },
     },
     series: [
@@ -625,7 +625,7 @@ function evolution(
               show: periode === 7,
               position: 'top',
               color: c.texteDoux,
-              fontSize: 11,
+              fontSize: 12,
               fontFamily: c.police,
             },
           }
@@ -657,7 +657,7 @@ function evolution(
               label: {
                 formatter: `moyenne ${NOMBRE.format(moyenne)}`,
                 color: c.textePale,
-                fontSize: 11,
+                fontSize: 12,
                 position: 'insideEndTop',
               },
               data: [{ yAxis: moyenne }],

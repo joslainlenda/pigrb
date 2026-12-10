@@ -34,7 +34,7 @@ import { RolesService } from './roles.service';
     }
     .module td {
       height: 40px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
       color: var(--pg-texte-doux);
       background: var(--pg-surface-douce);
@@ -45,7 +45,7 @@ import { RolesService } from './roles.service';
     .permission {
       padding: 8px 16px;
       color: var(--pg-texte);
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 500;
       white-space: normal;
       padding-left: 20px;
@@ -53,7 +53,7 @@ import { RolesService } from './roles.service';
     .permission small {
       display: block;
       color: var(--pg-texte-pale);
-      font-size: 12px;
+      font-size: 13px;
     }
     .badge {
       margin-left: 6px;
@@ -62,7 +62,7 @@ import { RolesService } from './roles.service';
     }
     .legende {
       margin: 12px 20px 24px;
-      font-size: 13px;
+      font-size: 14px;
       color: var(--pg-texte-doux);
     }
   `,

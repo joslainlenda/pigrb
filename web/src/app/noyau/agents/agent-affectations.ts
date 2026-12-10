@@ -146,7 +146,7 @@ import { EtatAction } from './etat-action';
       margin-bottom: 14px;
     }
     .historique strong {
-      font-size: 13.5px;
+      font-size: 14.5px;
       font-weight: 500;
     }
   `,

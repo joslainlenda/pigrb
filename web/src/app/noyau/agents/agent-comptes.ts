@@ -194,7 +194,7 @@ import { EtatAction } from './etat-action';
       align-items: center;
       gap: 8px;
       margin: 0 0 12px;
-      font-size: 13.5px;
+      font-size: 14.5px;
     }
     .liste--integree {
       margin: 0 0 8px;

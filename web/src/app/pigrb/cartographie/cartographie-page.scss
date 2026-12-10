@@ -16,7 +16,7 @@
   border: 1px solid var(--pg-ligne);
   border-radius: 10px;
   background: var(--pg-surface-douce);
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--pg-texte-doux);
 
   pg-icone {
@@ -57,7 +57,7 @@
   gap: 4px 8px;
 
   &__axe {
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -87,13 +87,13 @@
     width: 86px;
     padding: 0 6px 0 0;
     text-align: right;
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-weight: 400;
     color: var(--pg-texte-doux);
 
     strong {
       display: block;
-      font-size: 13px;
+      font-size: 14px;
       color: var(--pg-texte-fort);
     }
     span {
@@ -148,7 +148,7 @@
     }
   }
   &__nombre {
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -156,7 +156,7 @@
     position: absolute;
     right: 6px;
     bottom: 4px;
-    font-size: 10.5px;
+    font-size: 11.5px;
     font-variant-numeric: tabular-nums;
     opacity: 0.85;
   }
@@ -214,7 +214,7 @@ ul.legende-ligne {
 
 .vide {
   margin: 8px 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pg-texte-doux);
 }
 
@@ -223,7 +223,7 @@ ul.legende-ligne {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--pg-texte-fort);
 }
@@ -255,7 +255,7 @@ ul.legende-ligne {
   height: 22px;
   padding: 0 8px;
   border-radius: 11px;
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
   background: var(--pg-surface-douce);
   @include rampe;
@@ -270,7 +270,7 @@ ul.legende-ligne {
   align-items: center;
   gap: 3px;
   margin-left: 6px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--pg-alerte);
 }
@@ -288,7 +288,7 @@ ul.legende-ligne {
     gap: 12px;
     min-height: 40px;
     border-top: 1px solid var(--pg-ligne);
-    font-size: 13px;
+    font-size: 14px;
 
     &:first-child {
       border-top: 0;

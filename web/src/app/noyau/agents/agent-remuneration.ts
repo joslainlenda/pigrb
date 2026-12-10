@@ -91,7 +91,7 @@ import { EtatAction } from './etat-action';
       align-items: center;
       gap: 8px;
       min-height: 32px;
-      font-size: 13.5px;
+      font-size: 14.5px;
     }
   `,
 })

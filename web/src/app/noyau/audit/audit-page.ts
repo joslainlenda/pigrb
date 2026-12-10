@@ -31,7 +31,7 @@ interface Difference {
     }
     .detail__corps {
       padding-top: 4px;
-      font-size: 13px;
+      font-size: 14px;
     }
     .detail__corps table {
       width: auto;
@@ -47,7 +47,7 @@ interface Difference {
       color: var(--pg-texte-doux);
     }
     code {
-      font-size: 12px;
+      font-size: 13px;
       word-break: break-all;
     }
   `,

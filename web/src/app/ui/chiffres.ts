@@ -70,17 +70,17 @@ export interface Chiffre {
       background: var(--pg-survol);
     }
     .chiffre__libelle {
-      font-size: 12.5px;
+      font-size: 13.5px;
       color: var(--pg-texte-doux);
     }
     .chiffre__valeur {
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: var(--pg-texte-fort);
     }
     .chiffre__detail {
-      font-size: 12px;
+      font-size: 13px;
       color: var(--pg-texte-doux);
     }
     .chiffre--alerte {

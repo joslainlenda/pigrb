@@ -9,7 +9,7 @@
   min-height: 28px;
   margin-left: auto;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 400;
 }
 
@@ -25,7 +25,7 @@
     flex-wrap: wrap;
     gap: 8px;
     padding: 0 6px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
   }
   &__calcul {
@@ -33,12 +33,12 @@
     align-items: center;
     gap: 8px;
     font-weight: 400;
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--pg-texte-doux);
   }
   &__details summary {
     margin: 4px 0 8px;
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--pg-texte-doux);
     cursor: pointer;
   }
@@ -46,7 +46,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 12.5px;
+    font-size: 13.5px;
   }
 }
 
@@ -60,7 +60,7 @@
   align-items: flex-start;
   gap: 8px;
   padding: 6px 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   cursor: pointer;
 
   input {
@@ -74,7 +74,7 @@
     grid-template-columns: 1fr auto;
     gap: 6px 12px;
     margin: 0;
-    font-size: 13px;
+    font-size: 14px;
 
     dt {
       color: var(--pg-texte-doux);
@@ -89,7 +89,7 @@
         display: block;
         max-width: 160px;
         font-weight: 400;
-        font-size: 11.5px;
+        font-size: 12.5px;
         color: var(--pg-texte-pale);
       }
     }
@@ -103,12 +103,12 @@
     padding: 12px;
     border-radius: 10px;
     background: var(--pg-surface-douce);
-    font-size: 12.5px;
+    font-size: 13.5px;
     text-align: center;
     @include rampe;
 
     strong {
-      font-size: 30px;
+      font-size: 31px;
       line-height: 1.1;
       font-variant-numeric: tabular-nums;
     }
@@ -118,11 +118,11 @@
     align-items: flex-start;
     gap: 6px;
     margin: 0 0 10px;
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--pg-alerte);
   }
   &__methode {
     margin: 12px 0 0;
-    font-size: 12px;
+    font-size: 13px;
   }
 }

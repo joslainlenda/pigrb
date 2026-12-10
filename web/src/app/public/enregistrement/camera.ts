@@ -132,7 +132,7 @@ export function messageCamera(erreur: unknown): string {
 
       h2 {
         margin: 0;
-        font-size: 17px;
+        font-size: 18px;
       }
     }
     .camera__fermer {
@@ -184,13 +184,13 @@ export function messageCamera(erreur: unknown): string {
       margin: 0;
       padding: 0 24px;
       text-align: center;
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.5;
       color: #fff;
     }
     .camera__aide {
       margin: 12px 0;
-      font-size: 13px;
+      font-size: 14px;
       color: var(--pg-texte-doux);
     }
     .camera__actions {

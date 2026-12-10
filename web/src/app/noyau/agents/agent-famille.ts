@@ -134,7 +134,7 @@ import { EtatAction } from './etat-action';
 
       legend {
         margin-bottom: 6px;
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 600;
       }
       &__ligne {

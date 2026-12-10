@@ -21,19 +21,19 @@ type Etat = 'saisie' | 'active' | 'expire';
   styles: `
     h1 {
       margin: 0 0 4px;
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 600;
     }
     .intro {
       margin: 0 0 24px;
       color: var(--pg-texte-doux);
-      font-size: 14px;
+      font-size: 15px;
     }
     .criteres {
       list-style: none;
       margin: 0 0 16px;
       padding: 0;
-      font-size: 13px;
+      font-size: 14px;
       color: var(--pg-texte-doux);
     }
     .criteres li {

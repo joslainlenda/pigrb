@@ -27,7 +27,7 @@ import { SessionService } from '../../auth/session.service';
       list-style: none;
       margin: -8px 0 16px;
       padding: 0;
-      font-size: 13px;
+      font-size: 14px;
       color: var(--pg-texte-doux);
     }
     .criteres li {

@@ -228,7 +228,7 @@ function infobulle(c: Couleurs) {
   return {
     backgroundColor: c.surface,
     borderColor: c.bordure,
-    textStyle: { color: c.texte, fontFamily: c.police, fontSize: 12 },
+    textStyle: { color: c.texte, fontFamily: c.police, fontSize: 13 },
   };
 }
 
@@ -343,7 +343,7 @@ function barresFamilles(carte: Cartographie): (c: Couleurs) => OptionsGraphique 
       type: 'value',
       minInterval: 1,
       splitNumber: 4,
-      axisLabel: { color: c.textePale, fontSize: 11, fontFamily: c.police },
+      axisLabel: { color: c.textePale, fontSize: 12, fontFamily: c.police },
       splitLine: { lineStyle: { color: c.ligne } },
     },
     yAxis: {
@@ -352,7 +352,7 @@ function barresFamilles(carte: Cartographie): (c: Couleurs) => OptionsGraphique 
       data: familles.map((f) => f.code),
       axisTick: { show: false },
       axisLine: { show: false },
-      axisLabel: { color: c.texte, fontSize: 12.5, fontWeight: 500, fontFamily: c.police },
+      axisLabel: { color: c.texte, fontSize: 13.5, fontWeight: 500, fontFamily: c.police },
     },
     series: [
       ...carte.classes.map((k, i) => ({
@@ -409,12 +409,12 @@ function barresPertes(carte: Cartographie): (c: Couleurs) => OptionsGraphique {
       data: lignes.map((l) => l.periode),
       axisTick: { show: false },
       axisLine: { lineStyle: { color: c.bordure } },
-      axisLabel: { color: c.texteDoux, fontSize: 11.5, fontFamily: c.police },
+      axisLabel: { color: c.texteDoux, fontSize: 12.5, fontFamily: c.police },
     },
     yAxis: {
       type: 'value',
       splitNumber: 4,
-      axisLabel: { color: c.textePale, fontSize: 11, fontFamily: c.police },
+      axisLabel: { color: c.textePale, fontSize: 12, fontFamily: c.police },
       splitLine: { lineStyle: { color: c.ligne } },
     },
     series: [
@@ -428,7 +428,7 @@ function barresPertes(carte: Cartographie): (c: Couleurs) => OptionsGraphique {
           show: true,
           position: 'top',
           color: c.texteDoux,
-          fontSize: 11,
+          fontSize: 12,
           fontFamily: c.police,
           formatter: (p: unknown) => NOMBRE.format((p as { value: number }).value),
         },

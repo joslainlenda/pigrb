@@ -106,7 +106,7 @@ export function messageAttribution(erreur: unknown): string {
       gap: 8px;
       min-height: 44px;
       margin-bottom: 8px;
-      font-size: 14px;
+      font-size: 15px;
     }
     .case input {
       width: 18px;
