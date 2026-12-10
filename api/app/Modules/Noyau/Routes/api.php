@@ -11,6 +11,7 @@ use App\Modules\Noyau\Http\Controllers\DocumentController;
 use App\Modules\Noyau\Http\Controllers\PublicController;
 use App\Modules\Noyau\Http\Controllers\ReferentielController;
 use App\Modules\Noyau\Http\Controllers\RoleController;
+use App\Modules\Noyau\Http\Controllers\StatistiqueController;
 use App\Modules\Noyau\Http\Controllers\StructureController;
 use App\Modules\Noyau\Referentiels;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +50,7 @@ Route::middleware(['auth:sanctum', 'compte.actif'])->group(function () {
         ->name('referentiels.index');
 
     Route::get('structures', [StructureController::class, 'index'])->name('structures.index');
+    Route::get('statistiques', [StatistiqueController::class, 'index'])->name('statistiques.index');
 
     Route::middleware('permission:noyau.demande.consulter')->group(function () {
         Route::get('demandes', [DemandeController::class, 'index'])->name('demandes.index');

@@ -1,3 +1,4 @@
+import { BandeauStatistiques } from '../statistiques/bandeau-statistiques';
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '../../ui/ressource';
 import { FormsModule } from '@angular/forms';
@@ -22,7 +23,7 @@ interface Difference {
 /** Journal d'audit : recherche par action et par période, détail avant/après, contrôle d'intégrité. */
 @Component({
   selector: 'pg-audit-page',
-  imports: [FormsModule, Icone],
+  imports: [FormsModule, Icone, BandeauStatistiques],
   templateUrl: './audit-page.html',
   styles: `
     .integrite {

@@ -1,3 +1,4 @@
+import { BandeauStatistiques } from '../statistiques/bandeau-statistiques';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { rxResource } from '../../ui/ressource';
@@ -51,7 +52,15 @@ const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
 /** Comptes utilisateurs du périmètre : liste, détail dépliable, actions motivées et création. */
 @Component({
   selector: 'pg-comptes-page',
-  imports: [ReactiveFormsModule, FormsModule, CreationCompte, AttributionForm, Icone, Avatar],
+  imports: [
+    ReactiveFormsModule,
+    FormsModule,
+    CreationCompte,
+    AttributionForm,
+    Icone,
+    Avatar,
+    BandeauStatistiques,
+  ],
   templateUrl: './comptes-page.html',
   styleUrl: './comptes-page.scss',
 })

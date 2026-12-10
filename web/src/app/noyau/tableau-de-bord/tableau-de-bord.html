@@ -1,0 +1,86 @@
+<div class="entete">
+  <div>
+    <h1>Tableau de bord</h1>
+    <p>
+      Nombre de données enregistrées dans votre périmètre{{ nom() ? ', ' + nom() : '' }}. Les jours
+      s'entendent en heure de Kinshasa.
+    </p>
+  </div>
+  <div class="entete__actions">
+    <button type="button" class="bouton bouton--secondaire" (click)="stats.reload()">
+      Actualiser
+    </button>
+  </div>
+</div>
+
+<div class="page-corps tableau">
+  @if (stats.error()) {
+    <p class="message message--erreur" role="alert">
+      Les chiffres n'ont pas pu être chargés. Réessayez dans un instant.
+    </p>
+  } @else if (!stats.hasValue()) {
+    <p role="status">Chargement…</p>
+  } @else if (vide()) {
+    <p class="message">
+      Aucune rubrique du noyau ne relève de vos rôles. Les modules auxquels vous avez accès sont
+      dans le menu.
+    </p>
+  }
+
+  @if (demandes(); as d) {
+    <section class="rubrique">
+      <h2><pg-icone nom="demandes" />Demandes d'enregistrement</h2>
+      <pg-chiffres [chiffres]="d" titre="Demandes d'enregistrement" />
+    </section>
+  }
+  @if (agents(); as a) {
+    <section class="rubrique">
+      <h2><pg-icone nom="agents" />Agents</h2>
+      <pg-chiffres [chiffres]="a" titre="Agents" />
+    </section>
+  }
+  @if (comptes(); as c) {
+    <section class="rubrique">
+      <h2><pg-icone nom="comptes" />Utilisateurs</h2>
+      <pg-chiffres [chiffres]="c" titre="Comptes utilisateurs" />
+    </section>
+  }
+  @if (journal(); as j) {
+    <section class="rubrique">
+      <h2><pg-icone nom="audit" />Journal des actions</h2>
+      <pg-chiffres [chiffres]="j" titre="Journal des actions" />
+      <figure class="histogramme">
+        <figcaption>Actions enregistrées par jour, 7 derniers jours</figcaption>
+        <div class="histogramme__zone" aria-hidden="true">
+          @for (b of barres(); track b.date) {
+            <div class="histogramme__colonne" [title]="b.long + ' : ' + b.nombre + ' action(s)'">
+              <span class="histogramme__valeur">{{ b.nombre }}</span>
+              <span class="histogramme__barre" [style.height.%]="b.hauteur"></span>
+              <span class="histogramme__jour">{{ b.court }}</span>
+            </div>
+          }
+        </div>
+        <table class="visuellement-masque">
+          <caption>
+            Actions enregistrées par jour
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Jour</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of barres(); track b.date) {
+              <tr>
+                <td>{{ b.long }}</td>
+                <td>{{ b.nombre }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <a class="histogramme__lien" routerLink="/audit">Ouvrir le journal d'audit</a>
+      </figure>
+    </section>
+  }
+</div>

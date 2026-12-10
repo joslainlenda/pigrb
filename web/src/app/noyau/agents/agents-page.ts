@@ -1,3 +1,4 @@
+import { BandeauStatistiques } from '../statistiques/bandeau-statistiques';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { rxResource } from '../../ui/ressource';
@@ -30,7 +31,7 @@ import {
  */
 @Component({
   selector: 'pg-agents-page',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, Icone, Avatar],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, Icone, Avatar, BandeauStatistiques],
   templateUrl: './agents-page.html',
   styleUrl: './agents-page.scss',
 })

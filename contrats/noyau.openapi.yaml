@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
     d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
@@ -42,6 +42,8 @@ tags:
   - name: Structures et référentiels
   - name: Notifications
   - name: Audit
+  - name: Statistiques
+    description: Compteurs du tableau de bord et des listes
 
 security:
   - sessionSpa: []
@@ -1035,10 +1037,21 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Permission' } }
 
+  /statistiques:
+    get:
+      tags: [Statistiques]
+      summary: Compteurs des demandes, agents, comptes et du journal, selon les permissions du compte
+      responses:
+        '200':
+          description: Statistiques
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Statistiques' }
+
   /structures:
     get:
       tags: [Structures et référentiels]
-      summary: Arbre DEAMB → divisions → bureaux
+      summary: Arbre DEAMB → divisions → bureaux, avec responsable et effectif
       parameters:
         - { name: inclure_inactives, in: query, schema: { type: boolean, default: false } }
       responses:
@@ -1394,9 +1407,78 @@ components:
             valide_du: { type: string, format: date }
             valide_au: { type: [string, 'null'], format: date }
             responsable: { $ref: '#/components/schemas/AgentResume' }
+            effectif: { type: integer, description: 'Agents actifs affectés directement à la structure (sans les sous-structures)' }
             enfants:
               type: array
               items: { $ref: '#/components/schemas/Structure' }
+
+    Periodes:
+      type: object
+      description: Jours en heure de Kinshasa ; sept_jours comprend aujourd'hui
+      required: [aujourdhui, hier, sept_jours]
+      properties:
+        aujourdhui: { type: integer }
+        hier: { type: integer }
+        sept_jours: { type: integer }
+
+    Statistiques:
+      type: object
+      description: Seules les rubriques que le compte peut consulter sont présentes, dans le périmètre de la permission correspondante.
+      required: [genere_le]
+      properties:
+        genere_le: { type: string, format: date-time }
+        demandes:
+          type: object
+          description: Permission noyau.demande.consulter
+          required: [total, par_statut, en_retard, recues]
+          properties:
+            total: { type: integer }
+            par_statut: { type: object, additionalProperties: { type: integer } }
+            en_retard: { type: integer, description: En attente ou en vérification depuis plus de 10 jours }
+            recues: { $ref: '#/components/schemas/Periodes' }
+        agents:
+          type: object
+          description: Permission noyau.agent.consulter
+          required: [total, par_statut, sans_compte, acceptes]
+          properties:
+            total: { type: integer }
+            par_statut: { type: object, additionalProperties: { type: integer } }
+            sans_compte: { type: integer, description: Agents actifs sans compte utilisateur }
+            acceptes:
+              description: Agents enregistrés par le formulaire public (demandes acceptées), par date de décision
+              allOf:
+                - { $ref: '#/components/schemas/Periodes' }
+                - type: object
+                  required: [total]
+                  properties:
+                    total: { type: integer }
+        comptes:
+          type: object
+          description: Permission noyau.compte.consulter
+          required: [total, par_statut, connectes_aujourdhui, echecs_aujourdhui]
+          properties:
+            total: { type: integer }
+            par_statut: { type: object, additionalProperties: { type: integer } }
+            connectes_aujourdhui: { type: integer }
+            echecs_aujourdhui: { type: integer }
+        journal:
+          type: object
+          description: Permission noyau.audit.consulter
+          required: [total, aujourdhui, hier, sept_jours, trente_jours, par_jour]
+          properties:
+            total: { type: integer }
+            aujourdhui: { type: integer }
+            hier: { type: integer }
+            sept_jours: { type: integer }
+            trente_jours: { type: integer }
+            par_jour:
+              type: array
+              items:
+                type: object
+                required: [date, nombre]
+                properties:
+                  date: { type: string, format: date }
+                  nombre: { type: integer }
 
     StructureSaisie:
       type: object

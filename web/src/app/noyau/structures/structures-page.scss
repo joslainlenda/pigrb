@@ -1,0 +1,37 @@
+.case-outil {
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ligne-direction td,
+.ligne-division td {
+  background: var(--pg-surface-douce);
+}
+
+.ligne-bureau td:first-child {
+  padding-left: 46px;
+}
+
+.deplier {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--pg-texte-doux);
+  cursor: pointer;
+  vertical-align: middle;
+
+  &:hover {
+    background: var(--pg-survol);
+  }
+}
+
+.nombre {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

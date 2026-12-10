@@ -1,0 +1,149 @@
+<div class="entete">
+  <div>
+    <h1>Structures</h1>
+    <p>
+      Divisions de la DEAMB et leurs bureaux, avec le responsable (agent affecté au grade de chef de
+      division ou de chef de bureau) et l'effectif des agents actifs.
+    </p>
+  </div>
+</div>
+
+<div class="page-corps page-corps--serre">
+  <pg-chiffres [chiffres]="chiffres()" titre="Structures" />
+</div>
+
+<div class="filtres">
+  <span class="outil outil--fixe"><pg-icone nom="tableau" />Arborescence</span>
+  <span class="separateur" aria-hidden="true"></span>
+  <label class="outil case-outil">
+    <input
+      type="checkbox"
+      [ngModel]="inclureFermees()"
+      (ngModelChange)="inclureFermees.set($event)"
+    />
+    Inclure les structures fermées
+  </label>
+  <label class="filtres__recherche">
+    <pg-icone nom="recherche" [taille]="14" />
+    <span class="visuellement-masque">Rechercher une structure</span>
+    <input
+      type="search"
+      [ngModel]="recherche()"
+      (ngModelChange)="recherche.set($event)"
+      placeholder="Code, libellé ou responsable"
+    />
+  </label>
+</div>
+
+<section class="liste" aria-label="Divisions et bureaux">
+  @if (arbre.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les structures n'ont pas pu être chargées. Réessayez dans un instant.
+    </p>
+  } @else if (!arbre.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Code</th>
+          <th scope="col"><pg-icone nom="structures" [taille]="14" />Libellé</th>
+          <th scope="col"><pg-icone nom="utilisateur" [taille]="14" />Responsable</th>
+          <th scope="col" class="nombre"><pg-icone nom="agents" [taille]="14" />Effectif</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (arbre.value(); as racine) {
+          @if (!recherche()) {
+            <tr class="ligne-direction">
+              <td class="code">{{ racine.code }}</td>
+              <td>{{ racine.libelle }}</td>
+              <td>
+                @if (racine.responsable; as r) {
+                  <span class="personne"><pg-avatar />{{ r.nom_complet }}</span>
+                } @else {
+                  <span class="doux">Non désigné</span>
+                }
+              </td>
+              <td class="nombre">{{ racine.effectif ?? 0 }}</td>
+              <td>
+                <span class="statut" [attr.data-statut]="racine.actif ? 'ACTIF' : 'INACTIF'"
+                  ><span class="statut__point" aria-hidden="true"></span
+                  >{{ racine.actif ? 'Ouverte' : 'Fermée' }}</span
+                >
+              </td>
+            </tr>
+          }
+        }
+        @for (l of lignes(); track l.division.uuid) {
+          <tr class="ligne-division">
+            <td class="code">
+              <button
+                type="button"
+                class="deplier"
+                (click)="basculer(l.division.uuid)"
+                [attr.aria-expanded]="!replie(l.division.uuid)"
+                [attr.aria-label]="
+                  (replie(l.division.uuid) ? 'Déplier ' : 'Replier ') + l.division.code
+                "
+              >
+                <pg-icone
+                  [nom]="replie(l.division.uuid) ? 'chevronDroite' : 'chevronBas'"
+                  [taille]="14"
+                />
+              </button>
+              {{ l.division.code }}
+            </td>
+            <td>
+              <strong>{{ l.division.libelle }}</strong>
+              <span class="doux">
+                · {{ l.bureaux.length }} bureau{{ l.bureaux.length > 1 ? 'x' : '' }}</span
+              >
+            </td>
+            <td>
+              @if (l.division.responsable; as r) {
+                <span class="personne"><pg-avatar />{{ r.nom_complet }}</span>
+              } @else {
+                <span class="doux">Non désigné</span>
+              }
+            </td>
+            <td class="nombre" title="Division et ses bureaux">{{ l.effectif }}</td>
+            <td>
+              <span class="statut" [attr.data-statut]="l.division.actif ? 'ACTIF' : 'INACTIF'"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ l.division.actif ? 'Ouverte' : 'Fermée' }}</span
+              >
+            </td>
+          </tr>
+          @if (!replie(l.division.uuid)) {
+            @for (b of l.bureaux; track b.uuid) {
+              <tr class="ligne-bureau">
+                <td class="code">{{ b.code }}</td>
+                <td>{{ b.libelle }}</td>
+                <td>
+                  @if (b.responsable; as r) {
+                    <span class="personne"><pg-avatar />{{ r.nom_complet }}</span>
+                  } @else {
+                    <span class="doux">Non désigné</span>
+                  }
+                </td>
+                <td class="nombre">{{ b.effectif ?? 0 }}</td>
+                <td>
+                  <span class="statut" [attr.data-statut]="b.actif ? 'ACTIF' : 'INACTIF'"
+                    ><span class="statut__point" aria-hidden="true"></span
+                    >{{ b.actif ? 'Ouvert' : 'Fermé' }}</span
+                  >
+                </td>
+              </tr>
+            }
+          }
+        } @empty {
+          <tr>
+            <td colspan="5" class="doux">Aucune structure ne correspond.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

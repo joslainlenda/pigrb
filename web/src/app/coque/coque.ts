@@ -217,7 +217,7 @@ export class Coque implements OnDestroy {
   }
 
   private readonly menuPrincipal: EntreeMenu[] = [
-    { libelle: 'Tableau de bord', icone: 'tableauDeBord', lien: null },
+    { libelle: 'Tableau de bord', icone: 'tableauDeBord', lien: '/tableau-de-bord' },
     {
       libelle: "Demandes d'enregistrement",
       icone: 'demandes',
@@ -240,7 +240,7 @@ export class Coque implements OnDestroy {
   ];
 
   private readonly menuAdministration: EntreeMenu[] = [
-    { libelle: 'Structures', icone: 'structures', lien: null },
+    { libelle: 'Structures', icone: 'structures', lien: '/structures' },
     { libelle: 'Référentiels', icone: 'referentiels', lien: '/referentiels' },
     {
       libelle: "Journal d'audit",

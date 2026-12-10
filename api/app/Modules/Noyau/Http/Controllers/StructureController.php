@@ -11,12 +11,13 @@ use App\Modules\Noyau\Models\ValeurReferentiel;
 use App\Modules\Noyau\Structures\ArbreStructures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class StructureController extends Controller
 {
     public function __construct(private readonly ArbreStructures $arbre) {}
 
-    /** GET /structures : arbre DEAMB → divisions → bureaux, avec le responsable de chaque structure. */
+    /** GET /structures : arbre DEAMB → divisions → bureaux, avec le responsable et l'effectif de chaque structure. */
     public function index(Request $request): JsonResponse
     {
         $request->validate(['inclure_inactives' => ['sometimes', 'in:true,false,1,0']]);
@@ -27,7 +28,8 @@ class StructureController extends Controller
         abort_if($racine === null, 404);
 
         $responsables = $this->responsables();
-        $construire = function (Structure $s) use (&$construire, $structures, $responsables, $inclureInactives, $request): array {
+        $effectifs = $this->effectifs();
+        $construire = function (Structure $s) use (&$construire, $structures, $responsables, $effectifs, $inclureInactives, $request): array {
             $enfants = $structures->where('parent_id', $s->id)
                 ->filter(fn (Structure $e) => $inclureInactives || $e->estActive())
                 ->sortBy('code')
@@ -41,11 +43,34 @@ class StructureController extends Controller
                 'valide_du' => $s->valide_du->toDateString(),
                 'valide_au' => $s->valide_au?->toDateString(),
                 'responsable' => $responsable ? (new AgentResumeResource($responsable))->resolve($request) : null,
+                'effectif' => $effectifs[$s->id] ?? 0,
                 'enfants' => $enfants,
             ];
         };
 
         return response()->json($construire($racine));
+    }
+
+    /**
+     * Agents actifs affectés directement à chaque structure (affectation en cours).
+     *
+     * @return array<int, int> structure_id => nombre
+     */
+    private function effectifs(): array
+    {
+        $lignes = DB::table('noyau.agent_affectation as af')
+            ->join('noyau.agent as a', 'a.id', '=', 'af.agent_id')
+            ->whereNull('af.date_fin')
+            ->where('a.statut', 'ACTIF')
+            ->groupBy('af.structure_id')
+            ->selectRaw('af.structure_id, count(*) AS nombre')
+            ->pluck('nombre', 'structure_id');
+        $effectifs = [];
+        foreach ($lignes as $structure => $nombre) {
+            $effectifs[(int) $structure] = is_numeric($nombre) ? (int) $nombre : 0;
+        }
+
+        return $effectifs;
     }
 
     /**

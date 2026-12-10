@@ -38,3 +38,4 @@ export type Famille = Schemas['Famille'];
 export type ElementRemuneration = Schemas['ElementRemuneration'];
 export type CompteBancaire = Schemas['CompteBancaire'];
 export type CompteBancaireSaisie = Schemas['CompteBancaireSaisie'];
+export type Statistiques = Schemas['Statistiques'];

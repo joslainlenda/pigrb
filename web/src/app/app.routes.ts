@@ -31,7 +31,19 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./coque/coque').then((m) => m.Coque),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'referentiels/grade' },
+      { path: '', pathMatch: 'full', redirectTo: 'tableau-de-bord' },
+      {
+        path: 'tableau-de-bord',
+        title: 'Tableau de bord · PIGRB',
+        loadComponent: () =>
+          import('./noyau/tableau-de-bord/tableau-de-bord').then((m) => m.TableauDeBord),
+      },
+      {
+        path: 'structures',
+        title: 'Structures · PIGRB',
+        loadComponent: () =>
+          import('./noyau/structures/structures-page').then((m) => m.StructuresPage),
+      },
       {
         path: 'referentiels/:table',
         title: 'Référentiels · PIGRB',

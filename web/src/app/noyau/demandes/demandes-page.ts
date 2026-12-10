@@ -1,3 +1,4 @@
+import { BandeauStatistiques } from '../statistiques/bandeau-statistiques';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { rxResource } from '../../ui/ressource';
@@ -18,7 +19,7 @@ import {
 /** Demandes d'enregistrement du périmètre : liste filtrable, accès au détail pour les traiter. */
 @Component({
   selector: 'pg-demandes-page',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, Icone, Avatar],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, Icone, Avatar, BandeauStatistiques],
   templateUrl: './demandes-page.html',
   styleUrl: './demandes-page.scss',
 })

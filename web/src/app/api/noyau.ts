@@ -2277,6 +2277,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/statistiques": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compteurs des demandes, agents, comptes et du journal, selon les permissions du compte */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Statistiques */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Statistiques"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/structures": {
         parameters: {
             query?: never;
@@ -2284,7 +2320,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Arbre DEAMB → divisions → bureaux */
+        /** Arbre DEAMB → divisions → bureaux, avec responsable et effectif */
         get: {
             parameters: {
                 query?: {
@@ -2809,7 +2845,65 @@ export interface components {
             /** Format: date */
             valide_au?: string | null;
             responsable?: components["schemas"]["AgentResume"];
+            /** @description Agents actifs affectés directement à la structure (sans les sous-structures) */
+            effectif?: number;
             enfants?: components["schemas"]["Structure"][];
+        };
+        /** @description Jours en heure de Kinshasa ; sept_jours comprend aujourd'hui */
+        Periodes: {
+            aujourdhui: number;
+            hier: number;
+            sept_jours: number;
+        };
+        /** @description Seules les rubriques que le compte peut consulter sont présentes, dans le périmètre de la permission correspondante. */
+        Statistiques: {
+            /** Format: date-time */
+            genere_le: string;
+            /** @description Permission noyau.demande.consulter */
+            demandes?: {
+                total: number;
+                par_statut: {
+                    [key: string]: number;
+                };
+                /** @description En attente ou en vérification depuis plus de 10 jours */
+                en_retard: number;
+                recues: components["schemas"]["Periodes"];
+            };
+            /** @description Permission noyau.agent.consulter */
+            agents?: {
+                total: number;
+                par_statut: {
+                    [key: string]: number;
+                };
+                /** @description Agents actifs sans compte utilisateur */
+                sans_compte: number;
+                /** @description Agents enregistrés par le formulaire public (demandes acceptées), par date de décision */
+                acceptes: components["schemas"]["Periodes"] & {
+                    total: number;
+                };
+            };
+            /** @description Permission noyau.compte.consulter */
+            comptes?: {
+                total: number;
+                par_statut: {
+                    [key: string]: number;
+                };
+                connectes_aujourdhui: number;
+                echecs_aujourdhui: number;
+            };
+            /** @description Permission noyau.audit.consulter */
+            journal?: {
+                total: number;
+                aujourdhui: number;
+                hier: number;
+                sept_jours: number;
+                trente_jours: number;
+                par_jour: {
+                    /** Format: date */
+                    date: string;
+                    nombre: number;
+                }[];
+            };
         };
         StructureSaisie: {
             /** @enum {string} */
