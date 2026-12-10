@@ -44,6 +44,8 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./noyau/structures/structures-page').then((m) => m.StructuresPage),
       },
+      // Le menu pointe sur /referentiels : on ouvre la première table.
+      { path: 'referentiels', pathMatch: 'full', redirectTo: 'referentiels/grade' },
       {
         path: 'referentiels/:table',
         title: 'Référentiels · PIGRB',
