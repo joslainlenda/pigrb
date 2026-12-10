@@ -11,7 +11,7 @@ import { rxResource } from '../../ui/ressource';
 import { LIBELLES_CIRCUIT, LIBELLES_HORIZON } from './libelles';
 import { FiltresFiches, RegistreService } from './registre.service';
 
-/** Registre des risques budgétaires : fiches du périmètre, filtrables, accès à la fiche. */
+/** Registre des risques budgétaires : fiches de toute la DEAMB, filtrables, accès à la fiche. */
 @Component({
   selector: 'pg-risques-page',
   imports: [ReactiveFormsModule, FormsModule, RouterLink, Icone],

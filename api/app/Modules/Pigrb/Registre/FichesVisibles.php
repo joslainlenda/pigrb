@@ -9,8 +9,9 @@ use App\Modules\Pigrb\Models\FicheRisque;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Fiches que le compte peut voir : celles des structures de son périmètre
- * « pigrb.risque.consulter » ; un brouillon n'est visible que de son auteur.
+ * Fiches que le compte peut voir. Le registre est commun à toute la DEAMB (décision du
+ * 11/12/2026) : qui détient « pigrb.risque.consulter » voit toutes les fiches, quel que soit
+ * le périmètre de son rôle ; un brouillon n'est visible que de son auteur.
  */
 final class FichesVisibles
 {
@@ -20,7 +21,7 @@ final class FichesVisibles
     public function requete(CompteUtilisateur $moi): Builder
     {
         return FicheRisque::query()
-            ->whereIn('structure_id', $this->autorisation->perimetre($moi, 'pigrb.risque.consulter'))
+            ->when(! $this->autorisation->possede($moi, 'pigrb.risque.consulter'), fn (Builder $q) => $q->whereRaw('false'))
             ->where(fn (Builder $q) => $q->where('statut_circuit', '<>', StatutCircuit::Brouillon->value)->orWhere('cree_par', $moi->id));
     }
 }

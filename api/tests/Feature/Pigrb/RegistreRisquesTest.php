@@ -124,9 +124,14 @@ it('contrôle la cohérence de la classification et des natures côté serveur',
     $this->postJson(FICHES, saisieFiche(['facteurs_declencheurs' => str_repeat('Facteur fictif. ', 800)]))->assertCreated();
 });
 
-it('refuse une fiche hors du périmètre de saisie', function () {
-    $this->actingAs(compteAvecRole('PIGRB_SAISIE', 'DIV-RB'));
-    $this->postJson(FICHES, saisieFiche(['structure_uuid' => structure('BUR-SSEI-ECO')->uuid]))->assertForbidden();
+it('tient un registre commun à toute la DEAMB, quel que soit le périmètre du rôle', function () {
+    $saisie = compteAvecRole('PIGRB_SAISIE', 'DIV-RB');
+    $fiche = creerFiche($this, $saisie, ['structure_uuid' => structure('BUR-SSEI-ECO')->uuid]);
+    transitionFiche($this, $saisie, $fiche, 'soumettre')->assertOk();
+
+    // Un analyste rattaché à une autre division vérifie la fiche.
+    transitionFiche($this, compteAvecRole('PIGRB_ANALYSTE', 'BUR-SSDA-ADMIN'), $fiche, 'valider_technique')
+        ->assertOk()->assertJsonPath('statut_circuit', 'VALIDE_TECHNIQUE');
 });
 
 it('ne montre un brouillon qu\'à son auteur et filtre le registre', function () {
@@ -145,8 +150,13 @@ it('ne montre un brouillon qu\'à son auteur et filtre le registre', function ()
     $this->getJson(FICHES.'?q=inondations')->assertJsonPath('meta.total', 1);
     $this->getJson(FICHES.'?famille=R1')->assertJsonPath('meta.total', 0);
 
+    // Registre commun : un lecteur rattaché à une autre division voit aussi la fiche soumise.
     $this->actingAs(compteAvecRole('PIGRB_LECTEUR', 'DIV-SSEI'));
-    $this->getJson(FICHES)->assertJsonPath('meta.total', 0);
+    $this->getJson(FICHES)->assertJsonPath('meta.total', 1);
+
+    // Sans rôle PIGRB, rien.
+    $this->actingAs(compteAvecRole('GEST_AGENTS', 'DEAMB'));
+    $this->getJson(FICHES)->assertForbidden();
 });
 
 it('mène une fiche de la saisie à la clôture en séparant les fonctions', function () {

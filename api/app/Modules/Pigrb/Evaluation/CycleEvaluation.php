@@ -48,7 +48,7 @@ final class CycleEvaluation
     /** @param  array<string, mixed>  $entree */
     public function creer(CompteUtilisateur $moi, FicheRisque $fiche, array $entree): Evaluation
     {
-        $this->exigerPerimetre($moi, 'pigrb.risque.evaluer', $fiche);
+        $this->exigerPermission($moi, 'pigrb.risque.evaluer', $fiche);
         if ($raison = $this->obstacle($fiche)) {
             throw new ConflictHttpException($raison);
         }
@@ -76,7 +76,7 @@ final class CycleEvaluation
     /** @param  array<string, mixed>  $entree */
     public function modifier(CompteUtilisateur $moi, Evaluation $evaluation, array $entree): void
     {
-        $this->exigerPerimetre($moi, 'pigrb.risque.evaluer', $evaluation->fiche);
+        $this->exigerPermission($moi, 'pigrb.risque.evaluer', $evaluation->fiche);
         if ($evaluation->cree_par !== $moi->id) {
             throw new AuthorizationException('Seul l\'auteur de l\'évaluation peut la modifier.');
         }
@@ -107,7 +107,7 @@ final class CycleEvaluation
         if (! in_array($evaluation->statut, $departs, true)) {
             throw new ConflictHttpException('Cette action n\'est pas possible au statut actuel de l\'évaluation.');
         }
-        $this->exigerPerimetre($moi, $permission, $evaluation->fiche);
+        $this->exigerPermission($moi, $permission, $evaluation->fiche);
 
         $estAuteur = $evaluation->cree_par === $moi->id;
         if ($action === 'soumettre' && ! $estAuteur) {
@@ -284,15 +284,16 @@ final class CycleEvaluation
         ]);
     }
 
+    /** Registre commun à toute la DEAMB : la permission vaut pour tous les risques (voir FichesVisibles). */
     private function couvre(CompteUtilisateur $moi, string $permission, FicheRisque $fiche): bool
     {
-        return $this->autorisation->couvre($moi, $permission, $fiche->structure_id);
+        return $this->autorisation->possede($moi, $permission);
     }
 
-    private function exigerPerimetre(CompteUtilisateur $moi, string $permission, FicheRisque $fiche): void
+    private function exigerPermission(CompteUtilisateur $moi, string $permission, FicheRisque $fiche): void
     {
         if (! $this->couvre($moi, $permission, $fiche)) {
-            throw new AuthorizationException('Ce risque est hors de votre périmètre pour cette action.');
+            throw new AuthorizationException('Votre rôle ne permet pas cette action.');
         }
     }
 }

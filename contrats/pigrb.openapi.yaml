@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a : registre des risques budgétaires (RRB) —
     nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
@@ -13,8 +13,10 @@ info:
     par `uuid` et nomenclature par `code`, listes `{donnees, meta}`, erreurs RFC 9457, ETag et
     If-Match (428 sans en-tête, 412 si version dépassée), session Sanctum SPA, `x-permission`.
 
-    Visibilité : une fiche n'est visible que si sa structure relève du périmètre
-    `pigrb.risque.consulter` du compte ; un brouillon n'est visible que de son auteur. Sinon 404.
+    Visibilité : le registre est commun à toute la DEAMB. Toute fiche est visible de qui détient
+    `pigrb.risque.consulter`, et chaque permission PIGRB vaut pour toutes les fiches, quel que
+    soit le périmètre du rôle ; la structure de la fiche est une information. Un brouillon n'est
+    visible que de son auteur (sinon 404).
 servers:
   - url: https://pigrb.example.cd/api/v1/pigrb
     description: Adresse provisoire, à remplacer par l'hébergement retenu
@@ -79,7 +81,7 @@ paths:
     post:
       tags: [Registre]
       summary: Créer une fiche (statut BROUILLON, référence RB-AAAA-NNNN attribuée par le serveur)
-      description: La structure doit relever du périmètre `pigrb.risque.saisir` du compte.
+      description: La structure est celle de l'affectation de l'auteur, sans condition de périmètre (registre commun).
       x-permission: pigrb.risque.saisir
       requestBody:
         required: true
@@ -167,7 +169,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/FicheRisque' }
-        '403': { description: 'Permission absente, hors périmètre, ou séparation des fonctions' }
+        '403': { description: 'Permission absente ou séparation des fonctions' }
         '404': { $ref: '#/components/responses/Introuvable' }
         '409': { description: Action impossible au statut actuel }
         '412': { $ref: '#/components/responses/VersionDepassee' }
@@ -463,7 +465,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Evaluation' }
-        '403': { description: 'Permission absente, hors périmètre, ou séparation des fonctions' }
+        '403': { description: 'Permission absente ou séparation des fonctions' }
         '404': { $ref: '#/components/responses/Introuvable' }
         '409': { description: Action impossible au statut actuel }
         '412': { $ref: '#/components/responses/VersionDepassee' }
@@ -526,7 +528,7 @@ paths:
   /cartographie:
     get:
       tags: [Cartographie]
-      summary: Cartographie des risques actifs à fiche validée, dans le périmètre de consultation
+      summary: Cartographie des risques actifs à fiche validée, de toute la DEAMB
       description: |
         Chaque risque est pris avec sa dernière évaluation validée (de la période demandée, le cas échéant).
         Le filtre de cellule (probabilite, impact) ne restreint que la liste `risques`, dont le rang reste
@@ -588,7 +590,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Probleme' }
     Interdit:
-      description: Permission absente, hors périmètre, ou séparation des fonctions
+      description: Permission absente ou séparation des fonctions
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Probleme' }

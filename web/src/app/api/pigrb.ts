@@ -91,7 +91,7 @@ export interface paths {
         put?: never;
         /**
          * Créer une fiche (statut BROUILLON, référence RB-AAAA-NNNN attribuée par le serveur)
-         * @description La structure doit relever du périmètre `pigrb.risque.saisir` du compte.
+         * @description La structure est celle de l'affectation de l'auteur, sans condition de périmètre (registre commun).
          */
         post: {
             parameters: {
@@ -269,7 +269,7 @@ export interface paths {
                         "application/json": components["schemas"]["FicheRisque"];
                     };
                 };
-                /** @description Permission absente, hors périmètre, ou séparation des fonctions */
+                /** @description Permission absente ou séparation des fonctions */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -899,7 +899,7 @@ export interface paths {
                         "application/json": components["schemas"]["Evaluation"];
                     };
                 };
-                /** @description Permission absente, hors périmètre, ou séparation des fonctions */
+                /** @description Permission absente ou séparation des fonctions */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1054,7 +1054,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Cartographie des risques actifs à fiche validée, dans le périmètre de consultation
+         * Cartographie des risques actifs à fiche validée, de toute la DEAMB
          * @description Chaque risque est pris avec sa dernière évaluation validée (de la période demandée, le cas échéant).
          *     Le filtre de cellule (probabilite, impact) ne restreint que la liste `risques`, dont le rang reste
          *     celui du classement complet. Les pertes ne sont additionnées que par période.
@@ -1720,7 +1720,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Probleme"];
             };
         };
-        /** @description Permission absente, hors périmètre, ou séparation des fonctions */
+        /** @description Permission absente ou séparation des fonctions */
         Interdit: {
             headers: {
                 [name: string]: unknown;

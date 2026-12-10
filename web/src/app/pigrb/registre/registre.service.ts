@@ -49,7 +49,7 @@ export class RegistreService {
     return this.http.get<Structure>('/api/v1/noyau/structures');
   }
 
-  /** GET /fiches : fiches du périmètre (les brouillons des autres ne sont jamais renvoyés). */
+  /** GET /fiches : fiches de toute la DEAMB (les brouillons des autres ne sont jamais renvoyés). */
   lister(filtres: FiltresFiches, parPage = 25): Observable<Page<FicheRisqueResume>> {
     let params = new HttpParams()
       .set('page', filtres.page)

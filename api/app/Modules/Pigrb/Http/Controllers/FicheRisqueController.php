@@ -168,7 +168,7 @@ class FicheRisqueController extends Controller
         $moi = $this->moi($request);
 
         $participant = collect(['pigrb.risque.saisir', 'pigrb.risque.valider_technique', 'pigrb.risque.valider'])
-            ->contains(fn (string $p) => $this->autorisation->couvre($moi, $p, $fiche->structure_id));
+            ->contains(fn (string $p) => $this->autorisation->possede($moi, $p));
         if (! $participant) {
             throw new AuthorizationException('Seuls les participants au circuit de la fiche peuvent la commenter.');
         }

@@ -161,8 +161,8 @@ it('n\'évalue qu\'un risque à fiche validée, une évaluation en cours à la f
 it('réserve l\'évaluation aux titulaires de pigrb.risque.evaluer', function () {
     $fiche = ficheValidee($this);
     creerEvaluation($this, compteAvecRole('PIGRB_SAISIE', 'DEAMB'), $fiche)->assertForbidden();
-    // Hors périmètre de consultation : la fiche n'est pas révélée.
-    creerEvaluation($this, compteAvecRole('PIGRB_ANALYSTE', 'DIV-AMB'), $fiche)->assertNotFound();
+    // Registre commun : un analyste d'une autre division évalue aussi le risque.
+    creerEvaluation($this, compteAvecRole('PIGRB_ANALYSTE', 'DIV-AMB'), $fiche)->assertCreated();
 });
 
 it('recalcule à chaque modification, sous If-Match, et trace les écarts', function () {
@@ -325,7 +325,7 @@ it('dresse la cartographie : matrice, classes, familles, pertes et classement', 
         ->and($filtre->json('risques.0.rang'))->toBe(2);
     expect($this->getJson('/api/v1/pigrb/cartographie?classe=CRITIQUE')->json('indicateurs.risques'))->toBe(1);
 
-    // Périmètre : un lecteur de la division AMB ne voit que la fiche de son bureau, non évaluée.
+    // Registre commun : un lecteur rattaché à une division voit toute la cartographie de la DEAMB.
     $this->actingAs(compteAvecRole('PIGRB_LECTEUR', 'DIV-AMB'));
-    expect($this->getJson('/api/v1/pigrb/cartographie')->json('indicateurs'))->toMatchArray(['risques' => 1, 'evalues' => 0]);
+    expect($this->getJson('/api/v1/pigrb/cartographie')->json('indicateurs'))->toMatchArray(['risques' => 3, 'evalues' => 2]);
 });

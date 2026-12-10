@@ -64,7 +64,7 @@
       <label class="champ-filtre">
         <span>Division ou bureau</span>
         <select [ngModel]="filtres().structure" (ngModelChange)="changer('structure', $event)">
-          <option value="">Tout mon périmètre</option>
+          <option value="">Toute la DEAMB</option>
           @for (s of optionsStructures(); track s.uuid) {
             <option [value]="s.uuid">{{ s.libelle }}</option>
           }

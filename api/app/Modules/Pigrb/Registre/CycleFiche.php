@@ -62,7 +62,7 @@ final class CycleFiche
             $entree['structure_uuid'] = $structure->uuid;
         }
         $fiche = new FicheRisque($this->saisie->valider($entree));
-        $this->exigerPerimetre($moi, 'pigrb.risque.saisir', $fiche->structure_id);
+        $this->exigerPermission($moi, 'pigrb.risque.saisir');
 
         return DB::transaction(function () use ($fiche): FicheRisque {
             $fiche->uuid = (string) Str::uuid();
@@ -87,7 +87,7 @@ final class CycleFiche
         $this->exigerAuteurModifiable($moi, $fiche);
         $avant = SaisieFiche::enSaisie($fiche);
         $fiche->fill($this->saisie->valider($entree, $fiche));
-        $this->exigerPerimetre($moi, 'pigrb.risque.saisir', $fiche->structure_id);
+        $this->exigerPermission($moi, 'pigrb.risque.saisir');
 
         DB::transaction(function () use ($fiche, $avant): void {
             if (! $fiche->isDirty()) {
@@ -115,7 +115,7 @@ final class CycleFiche
         if ($action === 'demander_correction') {
             $permission = $fiche->statut_circuit === StatutCircuit::Soumis ? 'pigrb.risque.valider_technique' : 'pigrb.risque.valider';
         }
-        $this->exigerPerimetre($moi, $permission, $fiche->structure_id);
+        $this->exigerPermission($moi, $permission);
 
         $estAuteur = $fiche->cree_par === $moi->id;
         if ($action === 'soumettre' && ! $estAuteur) {
@@ -208,7 +208,7 @@ final class CycleFiche
 
     public function exigerAuteurModifiable(CompteUtilisateur $moi, FicheRisque $fiche): void
     {
-        $this->exigerPerimetre($moi, 'pigrb.risque.saisir', $fiche->structure_id);
+        $this->exigerPermission($moi, 'pigrb.risque.saisir');
         if ($fiche->cree_par !== $moi->id) {
             throw new AuthorizationException('Seul l\'auteur de la fiche peut la modifier.');
         }
@@ -230,15 +230,19 @@ final class CycleFiche
         ]);
     }
 
+    /**
+     * Registre commun à toute la DEAMB : la permission vaut pour toutes les fiches, quel que
+     * soit le périmètre du rôle. La structure de la fiche reste une information.
+     */
     private function couvre(CompteUtilisateur $moi, string $permission, FicheRisque $fiche): bool
     {
-        return $this->autorisation->couvre($moi, $permission, $fiche->structure_id);
+        return $this->autorisation->possede($moi, $permission);
     }
 
-    private function exigerPerimetre(CompteUtilisateur $moi, string $permission, int $structureId): void
+    private function exigerPermission(CompteUtilisateur $moi, string $permission): void
     {
-        if (! $this->autorisation->couvre($moi, $permission, $structureId)) {
-            throw new AuthorizationException('Cette structure est hors de votre périmètre pour cette action.');
+        if (! $this->autorisation->possede($moi, $permission)) {
+            throw new AuthorizationException('Votre rôle ne permet pas cette action.');
         }
     }
 

@@ -13,17 +13,18 @@ final class CataloguePigrb
     public const MODULE = 'PIGRB';
 
     /**
-     * code => [libellé, sensible, limitée au périmètre]
+     * code => [libellé, sensible, limitée au périmètre]. Le registre étant commun à toute la
+     * DEAMB (11/12/2026), aucune permission PIGRB n'est limitée au périmètre du rôle.
      *
      * @var array<string, array{0: string, 1: bool, 2: bool}>
      */
     public const PERMISSIONS = [
-        'pigrb.risque.consulter' => ['Consulter le registre des risques', false, true],
-        'pigrb.risque.saisir' => ['Créer et modifier ses fiches de risque, ajouter des sources, soumettre', false, true],
-        'pigrb.risque.evaluer' => ['Évaluer un risque validé : probabilité, impacts, criticité et pertes', false, true],
-        'pigrb.risque.valider_technique' => ['Vérifier une fiche, demander une correction, valider techniquement', false, true],
-        'pigrb.risque.valider' => ['Valider définitivement une fiche de risque', false, true],
-        'pigrb.risque.cloturer' => ['Clôturer une fiche de risque validée', false, true],
+        'pigrb.risque.consulter' => ['Consulter le registre des risques', false, false],
+        'pigrb.risque.saisir' => ['Créer et modifier ses fiches de risque, ajouter des sources, soumettre', false, false],
+        'pigrb.risque.evaluer' => ['Évaluer un risque validé : probabilité, impacts, criticité et pertes', false, false],
+        'pigrb.risque.valider_technique' => ['Vérifier une fiche, demander une correction, valider techniquement', false, false],
+        'pigrb.risque.valider' => ['Valider définitivement une fiche de risque', false, false],
+        'pigrb.risque.cloturer' => ['Clôturer une fiche de risque validée', false, false],
         'pigrb.referentiel.gerer' => ['Gérer la nomenclature des risques', false, false],
         'pigrb.methode.gerer' => ['Publier une version des paramètres méthodologiques', false, false],
     ];

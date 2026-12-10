@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Route;
 
 /*
  * Routes du module PIGRB (préfixe /api/v1/pigrb). Chaque route porte la permission indiquée
- * par « x-permission » dans contrats/pigrb.openapi.yaml ; le périmètre, l'auteur et la
- * séparation des fonctions sont contrôlés dans Registre\CycleFiche.
+ * par « x-permission » dans contrats/pigrb.openapi.yaml ; l'auteur et la séparation
+ * des fonctions sont contrôlés dans Registre\CycleFiche (le registre est commun à toute la DEAMB).
  */
 Route::middleware(['auth:sanctum', 'compte.actif', 'permission:pigrb.risque.consulter'])->group(function () {
     Route::get('nomenclature', [NomenclatureController::class, 'index'])->name('nomenclature');

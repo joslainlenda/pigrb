@@ -215,7 +215,9 @@ statut, sources, références des validations) et `drb_risque` (risques retenus,
 ## 5. Rôles et permissions du module
 
 On reprend les rôles de la référence (section 15), qui correspondent aux anciens rôles. Ils sont
-attribués comme ceux du noyau, sur un périmètre et pour une période.
+attribués comme ceux du noyau, sur un périmètre et pour une période. Décision du 11/12/2026 : le
+registre est commun à toute la DEAMB, chaque permission PIGRB vaut pour toutes les fiches quel que
+soit le périmètre du rôle (la structure de la fiche reste une information).
 
 | Rôle PIGRB | Ancien rôle | Peut |
 | --- | --- | --- |

@@ -72,9 +72,7 @@
 
 @if (lecture.error()) {
   <div class="page-corps">
-    <p class="message message--erreur" role="alert">
-      Cette fiche est introuvable ou hors de votre périmètre.
-    </p>
+    <p class="message message--erreur" role="alert">Cette fiche est introuvable.</p>
   </div>
 } @else if (!fiche()) {
   <div class="page-corps"><p role="status">Chargement…</p></div>
