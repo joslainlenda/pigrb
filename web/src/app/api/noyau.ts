@@ -2847,7 +2847,16 @@ export interface components {
             responsable?: components["schemas"]["AgentResume"];
             /** @description Agents actifs affectés directement à la structure (sans les sous-structures) */
             effectif?: number;
+            /** @description Les 10 premiers agents actifs affectés directement (ordre des grades, puis nom), pour les photos empilées. Vide hors du périmètre noyau.agent.consulter du compte. */
+            apercu_agents?: components["schemas"]["ApercuAgent"][];
             enfants?: components["schemas"]["Structure"][];
+        };
+        ApercuAgent: {
+            /** Format: uuid */
+            uuid: string;
+            nom_complet: string;
+            /** @description Lien signé relatif (5 minutes) vers la photo saine ; null sans photo ou en quarantaine */
+            photo_url: string | null;
         };
         /** @description Jours en heure de Kinshasa ; sept_jours comprend aujourd'hui */
         Periodes: {

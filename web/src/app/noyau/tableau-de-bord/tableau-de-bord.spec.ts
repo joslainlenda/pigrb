@@ -56,23 +56,41 @@ function rendre(stats: Statistiques = STATS) {
 }
 
 describe('TableauDeBord', () => {
-  it('montre les rubriques reçues, pas les autres', () => {
+  it('montre les rubriques reçues en cartes et répartitions, pas les autres', () => {
     const element = rendre();
-    const titres = Array.from(element.querySelectorAll('h2')).map((t) => t.textContent?.trim());
+    const cartes = Array.from(element.querySelectorAll('.carte__titre')).map((t) =>
+      t.textContent?.trim(),
+    );
+    expect(cartes).toEqual(["Demandes d'enregistrement", 'Agents', "Actions aujourd'hui"]);
+    expect(element.querySelector('[data-rubrique="agents"] .carte__valeur')?.textContent).toContain(
+      '482',
+    );
+    expect(
+      element.querySelector('[data-rubrique="demandes"] .carte__variation')?.textContent,
+    ).toContain("+1 aujourd'hui");
 
-    expect(titres).toEqual(["Demandes d'enregistrement", 'Agents', 'Journal des actions']);
-    expect(element.textContent).toContain('482');
-    expect(element.textContent).toContain('Acceptés par formulaire');
-    expect(element.querySelector('.chiffre--alerte')?.textContent).toContain('En retard');
+    const repartitions = Array.from(element.querySelectorAll('.repartition h2')).map((t) =>
+      t.textContent?.trim(),
+    );
+    expect(repartitions).toEqual(['Demandes par statut', 'Agents par statut']);
+    expect(element.querySelector('.repartition')?.textContent).toContain('En vérification');
   });
 
-  it('trace les 7 jours du journal, avec un tableau pour les lecteurs d’écran', () => {
+  it('signale les points d’attention', () => {
+    const element = rendre();
+    expect(element.querySelector('.attention')?.textContent).toContain(
+      '2 demandes sans traitement depuis plus de 10 jours',
+    );
+  });
+
+  it('trace les 7 jours du journal, aujourd’hui accentué, avec un tableau pour les lecteurs d’écran', () => {
     const element = rendre();
     const barres = element.querySelectorAll<HTMLElement>('.histogramme__barre');
 
     expect(barres).toHaveLength(7);
     expect(barres[0].style.height).toBe('0%');
-    expect(barres[5].style.height).toBe('85%');
+    expect(barres[5].style.height).toBe('100%');
+    expect(element.querySelectorAll('.histogramme__colonne--jour')).toHaveLength(1);
     expect(element.querySelectorAll('.histogramme table tbody tr')).toHaveLength(7);
   });
 

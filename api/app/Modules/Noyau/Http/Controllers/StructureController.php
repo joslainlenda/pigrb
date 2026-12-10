@@ -3,19 +3,28 @@
 namespace App\Modules\Noyau\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Noyau\Acces\Autorisation;
 use App\Modules\Noyau\Http\Resources\AgentResumeResource;
 use App\Modules\Noyau\Http\Resources\StructureResumeResource;
 use App\Modules\Noyau\Models\Agent;
+use App\Modules\Noyau\Models\CompteUtilisateur;
 use App\Modules\Noyau\Models\Structure;
 use App\Modules\Noyau\Models\ValeurReferentiel;
 use App\Modules\Noyau\Structures\ArbreStructures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 class StructureController extends Controller
 {
-    public function __construct(private readonly ArbreStructures $arbre) {}
+    /** Nombre d'agents présentés (photos empilées) par structure. */
+    private const APERCU = 10;
+
+    public function __construct(
+        private readonly ArbreStructures $arbre,
+        private readonly Autorisation $autorisation,
+    ) {}
 
     /** GET /structures : arbre DEAMB → divisions → bureaux, avec le responsable et l'effectif de chaque structure. */
     public function index(Request $request): JsonResponse
@@ -29,7 +38,9 @@ class StructureController extends Controller
 
         $responsables = $this->responsables();
         $effectifs = $this->effectifs();
-        $construire = function (Structure $s) use (&$construire, $structures, $responsables, $effectifs, $inclureInactives, $request): array {
+        $moi = $request->user();
+        $apercus = $moi instanceof CompteUtilisateur ? $this->apercus($moi) : [];
+        $construire = function (Structure $s) use (&$construire, $structures, $responsables, $effectifs, $apercus, $inclureInactives, $request): array {
             $enfants = $structures->where('parent_id', $s->id)
                 ->filter(fn (Structure $e) => $inclureInactives || $e->estActive())
                 ->sortBy('code')
@@ -44,6 +55,7 @@ class StructureController extends Controller
                 'valide_au' => $s->valide_au?->toDateString(),
                 'responsable' => $responsable ? (new AgentResumeResource($responsable))->resolve($request) : null,
                 'effectif' => $effectifs[$s->id] ?? 0,
+                'apercu_agents' => $apercus[$s->id] ?? [],
                 'enfants' => $enfants,
             ];
         };
@@ -71,6 +83,58 @@ class StructureController extends Controller
         }
 
         return $effectifs;
+    }
+
+    /**
+     * Les premiers agents actifs de chaque structure (ordre des grades, puis nom), avec un lien
+     * signé vers leur photo si elle est saine. Seulement dans le périmètre noyau.agent.consulter.
+     *
+     * @return array<int, list<array{uuid: string, nom_complet: string, photo_url: string|null}>>
+     */
+    private function apercus(CompteUtilisateur $moi): array
+    {
+        $perimetre = $this->autorisation->perimetre($moi, 'noyau.agent.consulter');
+        if ($perimetre === []) {
+            return [];
+        }
+
+        $classement = DB::table('noyau.agent_affectation as af')
+            ->join('noyau.agent as a', 'a.id', '=', 'af.agent_id')
+            ->leftJoin('reference.grade as g', 'g.id', '=', 'a.grade_id')
+            ->whereNull('af.date_fin')
+            ->where('a.statut', 'ACTIF')
+            ->whereIn('af.structure_id', $perimetre)
+            ->selectRaw('af.structure_id, a.id AS agent_id, row_number() OVER (PARTITION BY af.structure_id ORDER BY g.ordre NULLS LAST, a.nom, a.prenom, a.id) AS rang');
+        $lignes = DB::query()->fromSub($classement, 't')
+            ->where('rang', '<=', self::APERCU)
+            ->orderBy('structure_id')->orderBy('rang')
+            ->get(['structure_id', 'agent_id']);
+
+        $ids = [];
+        foreach ($lignes as $ligne) {
+            $ids[] = is_numeric($ligne->agent_id) ? (int) $ligne->agent_id : 0;
+        }
+        $agents = Agent::query()->whereIn('id', $ids)->with('photo')->get()->keyBy('id');
+
+        $minutes = config('noyau.documents.minutes_lien');
+        $expire = now()->addMinutes(is_numeric($minutes) ? (int) $minutes : 5);
+        $resultat = [];
+        foreach ($lignes as $ligne) {
+            $agent = $agents->get(is_numeric($ligne->agent_id) ? (int) $ligne->agent_id : 0);
+            if (! $agent instanceof Agent) {
+                continue;
+            }
+            $photo = $agent->photo;
+            $resultat[is_numeric($ligne->structure_id) ? (int) $ligne->structure_id : 0][] = [
+                'uuid' => $agent->uuid,
+                'nom_complet' => $agent->nomComplet(),
+                'photo_url' => $photo !== null && $photo->statut_analyse === 'SAIN'
+                    ? URL::temporarySignedRoute('noyau.documents.fichier', $expire, ['uuid' => $photo->uuid], absolute: false)
+                    : null,
+            ];
+        }
+
+        return $resultat;
     }
 
     /**

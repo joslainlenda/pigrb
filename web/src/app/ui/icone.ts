@@ -78,6 +78,7 @@ export const ICONES = {
   aide: [cercle(12, 12, 9), 'M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4', 'M12 17h.01'],
   calendrier: [rect(3.5, 5, 17, 15.5, 2), 'M3.5 10h17M8 3v4M16 3v4'],
   horloge: [cercle(12, 12, 9), 'M12 7v5l3 2'],
+  actualiser: ['M20 11.5a8 8 0 1 1-2.6-5.9', 'M20 4v5h-5'],
   coche: ['m5 12.5 4.5 4.5L19 7.5'],
   plusDActions: ['M5.5 12h.01M12 12h.01M18.5 12h.01'],
   tableau: [rect(3.5, 4.5, 17, 15, 2), 'M3.5 10h17M9.5 10v9.5'],

@@ -2,8 +2,8 @@
   <div>
     <h1>Structures</h1>
     <p>
-      Divisions de la DEAMB et leurs bureaux, avec le responsable (agent affecté au grade de chef de
-      division ou de chef de bureau) et l'effectif des agents actifs.
+      Divisions de la DEAMB et leurs bureaux, avec leurs agents actifs (le responsable en premier)
+      et leur effectif.
     </p>
   </div>
 </div>
@@ -30,7 +30,7 @@
       type="search"
       [ngModel]="recherche()"
       (ngModelChange)="recherche.set($event)"
-      placeholder="Code, libellé ou responsable"
+      placeholder="Code, libellé ou agent"
     />
   </label>
 </div>
@@ -48,7 +48,7 @@
         <tr>
           <th scope="col"><pg-icone nom="diese" [taille]="14" />Code</th>
           <th scope="col"><pg-icone nom="structures" [taille]="14" />Libellé</th>
-          <th scope="col"><pg-icone nom="utilisateur" [taille]="14" />Responsable</th>
+          <th scope="col"><pg-icone nom="utilisateur" [taille]="14" />Agents</th>
           <th scope="col" class="nombre"><pg-icone nom="agents" [taille]="14" />Effectif</th>
           <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
         </tr>
@@ -60,11 +60,7 @@
               <td class="code">{{ racine.code }}</td>
               <td>{{ racine.libelle }}</td>
               <td>
-                @if (racine.responsable; as r) {
-                  <span class="personne"><pg-avatar />{{ r.nom_complet }}</span>
-                } @else {
-                  <span class="doux">Non désigné</span>
-                }
+                <pg-pile-avatars [personnes]="apercu(racine)" [total]="racine.effectif ?? 0" />
               </td>
               <td class="nombre">{{ racine.effectif ?? 0 }}</td>
               <td>
@@ -101,13 +97,7 @@
                 · {{ l.bureaux.length }} bureau{{ l.bureaux.length > 1 ? 'x' : '' }}</span
               >
             </td>
-            <td>
-              @if (l.division.responsable; as r) {
-                <span class="personne"><pg-avatar />{{ r.nom_complet }}</span>
-              } @else {
-                <span class="doux">Non désigné</span>
-              }
-            </td>
+            <td><pg-pile-avatars [personnes]="l.apercu" [total]="l.effectif" /></td>
             <td class="nombre" title="Division et ses bureaux">{{ l.effectif }}</td>
             <td>
               <span class="statut" [attr.data-statut]="l.division.actif ? 'ACTIF' : 'INACTIF'"
@@ -121,13 +111,7 @@
               <tr class="ligne-bureau">
                 <td class="code">{{ b.code }}</td>
                 <td>{{ b.libelle }}</td>
-                <td>
-                  @if (b.responsable; as r) {
-                    <span class="personne"><pg-avatar />{{ r.nom_complet }}</span>
-                  } @else {
-                    <span class="doux">Non désigné</span>
-                  }
-                </td>
+                <td><pg-pile-avatars [personnes]="apercu(b)" [total]="b.effectif ?? 0" /></td>
                 <td class="nombre">{{ b.effectif ?? 0 }}</td>
                 <td>
                   <span class="statut" [attr.data-statut]="b.actif ? 'ACTIF' : 'INACTIF'"

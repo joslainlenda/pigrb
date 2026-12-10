@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { Structure } from '../../api/types';
-import { Avatar } from '../../ui/avatar';
 import { Chiffres } from '../../ui/chiffres';
 import { Icone } from '../../ui/icone';
+import { PersonneApercu, PileAvatars } from '../../ui/pile-avatars';
 import { rxResource } from '../../ui/ressource';
 import { StructuresService } from './structures.service';
 
@@ -11,6 +11,8 @@ interface LigneDivision {
   division: Structure;
   bureaux: Structure[];
   effectif: number;
+  /** Agents de la division puis de ses bureaux, pour la pile de photos. */
+  apercu: PersonneApercu[];
 }
 
 /**
@@ -20,7 +22,7 @@ interface LigneDivision {
  */
 @Component({
   selector: 'pg-structures-page',
-  imports: [FormsModule, Avatar, Chiffres, Icone],
+  imports: [FormsModule, Chiffres, Icone, PileAvatars],
   templateUrl: './structures-page.html',
   styleUrl: './structures-page.scss',
 })
@@ -43,11 +45,19 @@ export class StructuresPage {
         const bureaux = division.enfants ?? [];
         const correspond = (s: Structure) =>
           !terme ||
-          normaliser(`${s.code} ${s.libelle} ${s.responsable?.nom_complet ?? ''}`).includes(terme);
+          normaliser(
+            [
+              s.code,
+              s.libelle,
+              s.responsable?.nom_complet ?? '',
+              ...apercu(s).map((p) => p.nom_complet),
+            ].join(' '),
+          ).includes(terme);
         return {
           division,
           bureaux: correspond(division) ? bureaux : bureaux.filter(correspond),
           effectif: (division.effectif ?? 0) + bureaux.reduce((n, b) => n + (b.effectif ?? 0), 0),
+          apercu: [division, ...bureaux].flatMap(apercu).slice(0, 10),
           visible: correspond(division) || bureaux.some(correspond),
         };
       })
@@ -88,9 +98,15 @@ export class StructuresPage {
     this.replies.set(suivant);
   }
 
+  protected readonly apercu = apercu;
+
   protected replie(uuid: string | undefined): boolean {
     return !!uuid && this.replies().has(uuid) && !this.recherche();
   }
+}
+
+function apercu(s: Structure): PersonneApercu[] {
+  return s.apercu_agents ?? [];
 }
 
 function normaliser(texte: string): string {

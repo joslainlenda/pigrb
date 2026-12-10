@@ -18,6 +18,7 @@ const ARBRE: Structure = {
       actif: true,
       effectif: 1,
       responsable: { uuid: 'a1', nom_complet: 'FICTIF Chef' },
+      apercu_agents: [{ uuid: 'a1', nom_complet: 'FICTIF Chef', photo_url: null }],
       enfants: [
         {
           uuid: 'b1',
@@ -25,6 +26,10 @@ const ARBRE: Structure = {
           libelle: 'Bureau macro',
           actif: true,
           effectif: 5,
+          apercu_agents: [
+            { uuid: 'a2', nom_complet: 'FICTIVE Analyste', photo_url: '/photo-a2' },
+            { uuid: 'a3', nom_complet: 'FICTIF Attaché', photo_url: null },
+          ],
           enfants: [],
         },
         {
@@ -69,7 +74,7 @@ function rendre() {
 }
 
 describe('StructuresPage', () => {
-  it('liste les divisions avec leurs bureaux, responsables et effectifs', () => {
+  it('liste les divisions avec leurs bureaux, la pile des agents et les effectifs', () => {
     const { element } = rendre();
     const codes = Array.from(element.querySelectorAll('tbody tr td:first-child')).map((c) =>
       c.textContent?.trim(),
@@ -84,7 +89,16 @@ describe('StructuresPage', () => {
       'BUR-SR-PRIM',
     ]);
     const division = element.querySelectorAll('tr.ligne-division')[0];
-    expect(division.textContent).toContain('FICTIF Chef');
+    // Agents de la division puis de ses bureaux, et le reste de l'effectif (9 - 3).
+    const photos = Array.from(division.querySelectorAll<HTMLImageElement>('.pile__photo'));
+    expect(photos.map((p) => p.title)).toEqual([
+      'FICTIF Chef',
+      'FICTIVE Analyste',
+      'FICTIF Attaché',
+    ]);
+    expect(photos[1].getAttribute('src')).toBe('/photo-a2');
+    expect(photos[0].getAttribute('src')).toBe('/images/avatar-defaut.png');
+    expect(division.querySelector('.pile__reste')?.textContent?.trim()).toBe('+6');
     expect(division.querySelector('.nombre')?.textContent?.trim()).toBe('9');
     expect(element.querySelector('pg-chiffres')?.textContent).toContain('15');
   });

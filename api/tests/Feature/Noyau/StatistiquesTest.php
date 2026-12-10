@@ -60,3 +60,23 @@ it('donne l\'effectif de chaque structure', function () {
 
     expect(collect($effectif())->firstWhere('code', 'BUR-SR-SEC')['effectif'])->toBe($avant + 1);
 });
+
+it('présente les premiers agents de chaque structure, dans le périmètre seulement', function () {
+    $bureau = fn () => collect(collect($this->getJson('/api/v1/noyau/structures')->assertOk()->json('enfants'))
+        ->firstWhere('code', 'DIV-SR')['enfants'])->firstWhere('code', 'BUR-SR-TERT');
+    foreach (range(1, 12) as $i) {
+        creerAgent('BUR-SR-TERT');
+    }
+    $chef = creerAgent('BUR-SR-TERT', 'CB');
+
+    $this->actingAs(compteAvecRole('GEST_AGENTS'));
+    $apercu = $bureau()['apercu_agents'];
+    expect($apercu)->toHaveCount(10)
+        ->and($apercu[0]['uuid'])->toBe($chef->uuid)
+        ->and($apercu[0])->toHaveKeys(['nom_complet', 'photo_url'])
+        ->and($bureau()['effectif'])->toBeGreaterThanOrEqual(13);
+
+    // Sans la consultation des agents sur ce bureau : l'effectif reste, pas les noms ni les photos.
+    $this->actingAs(compteAvecRole('GEST_AGENTS', 'DIV-SSEI'));
+    expect($bureau()['apercu_agents'])->toBe([]);
+});
