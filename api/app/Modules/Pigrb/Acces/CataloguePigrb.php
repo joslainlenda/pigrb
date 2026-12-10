@@ -40,8 +40,8 @@ final class CataloguePigrb
         'PIGRB_SAISIE' => ['Agent de saisie PIGRB', 'Création des fiches, sources, soumission et réponse aux corrections.', [
             'pigrb.risque.consulter', 'pigrb.risque.saisir',
         ]],
-        'PIGRB_ANALYSTE' => ['Analyste PIGRB', 'Vérification, demandes de correction, validation technique et évaluation des risques.', [
-            'pigrb.risque.consulter', 'pigrb.risque.valider_technique', 'pigrb.risque.evaluer',
+        'PIGRB_ANALYSTE' => ['Analyste PIGRB', 'Saisie des fiches, vérification et validation technique des fiches des autres, évaluation des risques.', [
+            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.risque.valider_technique', 'pigrb.risque.evaluer',
         ]],
         'PIGRB_SUPERVISEUR' => ['Superviseur PIGRB', 'Validation finale et clôture des fiches, validation des évaluations.', [
             'pigrb.risque.consulter', 'pigrb.risque.valider', 'pigrb.risque.cloturer',

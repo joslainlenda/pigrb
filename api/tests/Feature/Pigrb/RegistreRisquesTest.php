@@ -274,3 +274,14 @@ it('rattache par défaut la fiche à la structure d\'affectation de l\'auteur', 
     $auteur->agent->affectationEnCours()->update(['date_fin' => '2026-11-30']);
     $this->postJson(FICHES, $saisie)->assertUnprocessable()->assertJsonValidationErrors(['structure_uuid'], 'erreurs');
 });
+
+it('laisse l\'analyste saisir une fiche, que seul un autre analyste vérifie', function () {
+    $analyste = compteAvecRole('PIGRB_ANALYSTE', 'DIV-RB');
+    $collegue = compteAvecRole('PIGRB_ANALYSTE', 'DIV-RB');
+    $fiche = creerFiche($this, $analyste);
+
+    transitionFiche($this, $analyste, $fiche, 'soumettre')->assertOk()->assertJsonPath('statut_circuit', 'SOUMIS')
+        ->assertJsonPath('actions', []);
+    transitionFiche($this, $analyste, $fiche, 'valider_technique')->assertForbidden();
+    transitionFiche($this, $collegue, $fiche, 'valider_technique')->assertOk()->assertJsonPath('statut_circuit', 'VALIDE_TECHNIQUE');
+});

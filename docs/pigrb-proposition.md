@@ -221,7 +221,7 @@ attribués comme ceux du noyau, sur un périmètre et pour une période.
 | --- | --- | --- |
 | PIGRB_LECTEUR | Utilisateur | Consulter le registre, les évaluations validées et les tableaux de bord |
 | PIGRB_SAISIE | Agent de saisie | Créer ses fiches, ajouter des sources, soumettre, répondre aux corrections |
-| PIGRB_ANALYSTE | Analyste | Vérifier, évaluer, demander des corrections, valider techniquement, simuler |
+| PIGRB_ANALYSTE | Analyste | Saisir des fiches, vérifier, évaluer, demander des corrections, valider techniquement (jamais ses propres fiches), simuler |
 | PIGRB_SUPERVISEUR | Superviseur | Valider définitivement, superviser les rapports et la DRB |
 | PIGRB_ADMIN | Administrateur | Nomenclatures, paramètres méthodologiques, règles d'alerte, modèles |
 
