@@ -12,6 +12,7 @@ use App\Modules\Pigrb\Enums\StatutRisque;
 use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\FicheSource;
 use App\Modules\Pigrb\Registre\CycleFiche;
+use App\Modules\Pigrb\Registre\FichesVisibles;
 use App\Modules\Pigrb\Registre\PresentationFiche;
 use App\Modules\Pigrb\Registre\SaisieFiche;
 use App\Modules\Pigrb\Registre\SourcesFiche;
@@ -28,8 +29,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
- * Registre des risques budgétaires (RRB). Chacun ne voit que les fiches des structures de son
- * périmètre « pigrb.risque.consulter » ; un brouillon n'est visible que de son auteur.
+ * Registre des risques budgétaires (RRB). Visibilité des fiches : Registre\FichesVisibles.
  */
 class FicheRisqueController extends Controller
 {
@@ -38,6 +38,7 @@ class FicheRisqueController extends Controller
         private readonly CycleFiche $cycle,
         private readonly PresentationFiche $presentation,
         private readonly SourcesFiche $sources,
+        private readonly FichesVisibles $fichesVisibles,
     ) {}
 
     /** GET /fiches */
@@ -244,9 +245,7 @@ class FicheRisqueController extends Controller
     /** @return Builder<FicheRisque> */
     private function visibles(CompteUtilisateur $moi): Builder
     {
-        return FicheRisque::query()
-            ->whereIn('structure_id', $this->autorisation->perimetre($moi, 'pigrb.risque.consulter'))
-            ->where(fn (Builder $q) => $q->where('statut_circuit', '<>', StatutCircuit::Brouillon->value)->orWhere('cree_par', $moi->id));
+        return $this->fichesVisibles->requete($moi);
     }
 
     /** Fiche visible par le compte ; 404 sinon (on ne révèle pas son existence). */

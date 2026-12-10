@@ -61,6 +61,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, FicheSource> $sources
  * @property-read Collection<int, FicheCommentaire> $commentaires
  * @property-read Collection<int, FicheHistorique> $historique
+ * @property-read Collection<int, Evaluation> $evaluations
  */
 class FicheRisque extends Model
 {
@@ -144,6 +145,12 @@ class FicheRisque extends Model
     public function commentaires(): HasMany
     {
         return $this->hasMany(FicheCommentaire::class, 'fiche_id');
+    }
+
+    /** @return HasMany<Evaluation, $this> */
+    public function evaluations(): HasMany
+    {
+        return $this->hasMany(Evaluation::class, 'fiche_id');
     }
 
     /** @return HasMany<FicheHistorique, $this> */

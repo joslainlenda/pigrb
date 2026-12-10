@@ -6,15 +6,19 @@ use App\Modules\Noyau\Models\Module;
 use App\Modules\Noyau\Models\Permission;
 use App\Modules\Noyau\Models\Role;
 use App\Modules\Pigrb\Acces\CataloguePigrb;
+use App\Modules\Pigrb\Evaluation\Methode;
 use App\Modules\Pigrb\Models\CategorieRisque;
 use App\Modules\Pigrb\Models\FamilleRisque;
+use App\Modules\Pigrb\Models\MethodeEvaluation;
 use App\Modules\Pigrb\Models\NatureRisque;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 /**
  * Socle du module PIGRB : permissions, rôles, familles R1 à R7 (libellés de la référence),
- * catégories (les 43 sous-catégories de l'ancienne application, doublons « Autre » fusionnés)
- * et natures du risque. Idempotent. À lancer après le socle du noyau (module PIGRB).
+ * catégories (les 43 sous-catégories de l'ancienne application, doublons « Autre » fusionnés),
+ * natures du risque et première version provisoire de la méthode d'évaluation. Idempotent.
+ * À lancer après le socle du noyau (module PIGRB).
  *
  * Les sous-catégories restent vides : la liste est à fournir par la DEAMB (proposition, question 1).
  */
@@ -128,6 +132,17 @@ class PigrbSeeder extends Seeder
         foreach (self::NATURES as $code => [$axe, $libelle]) {
             NatureRisque::query()->updateOrCreate(['code' => $code], ['axe' => $axe, 'libelle' => $libelle, 'ordre' => ++$ordre]);
         }
+
+        // Première version de la méthode : valeurs provisoires de l'ancienne application, en
+        // attendant la validation de la DEAMB. Une version existante n'est jamais réécrite.
+        MethodeEvaluation::query()->firstOrCreate(['code' => 'PROVISOIRE_2026'], [
+            'uuid' => (string) Str::uuid(),
+            'libelle' => 'Valeurs provisoires reprises de l\'ancienne application',
+            'statut' => 'PROVISOIRE',
+            'date_effet' => '2026-01-01',
+            'regles' => Methode::PROVISOIRE,
+            'commentaire' => 'Bornes et classes à valider par la DEAMB (proposition PIGRB, section 6, questions 2 à 4).',
+        ]);
     }
 
     private function acces(): void

@@ -19,7 +19,7 @@ it('expose le catalogue des 16 permissions du noyau et des 6 du module PIGRB', f
 
     $permissions = collect($this->getJson('/api/v1/noyau/permissions')->assertOk()->json())->keyBy('code');
 
-    expect($permissions)->toHaveCount(22)
+    expect($permissions)->toHaveCount(24)
         ->and($permissions->where('module', 'NOYAU'))->toHaveCount(16)
         ->and($permissions['pigrb.risque.valider']['module'])->toBe('PIGRB')
         ->and($permissions['noyau.agent.consulter_sensible'])->toMatchArray(['module' => 'NOYAU', 'sensible' => true, 'limitee_au_perimetre' => true])

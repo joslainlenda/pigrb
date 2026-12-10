@@ -1,10 +1,12 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.3.0
+  version: 0.4.0
   description: |
-    Contrat d'API du lot 2 (module PIGRB). Étape 5a implémentée : registre des risques budgétaires
-    (RRB) — nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
+    Contrat d'API du lot 2 (module PIGRB). Étape 5a : registre des risques budgétaires (RRB) —
+    nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
+    Étape 5b : paramètres méthodologiques versionnés, évaluations versionnées (brute et résiduelle)
+    calculées par l'API, comparaison des évaluations et cartographie (matrice 5 × 5, classement).
     Référence fonctionnelle : document de la DEAMB ; conception : docs/pigrb-proposition.md.
 
     Mêmes conventions que contrats/noyau.openapi.yaml : snake_case, dates ISO 8601, objets désignés
@@ -21,6 +23,12 @@ tags:
     description: Familles, catégories et sous-catégories de risques, natures du risque
   - name: Registre
     description: Registre des risques budgétaires (RRB) et circuit de validation des fiches
+  - name: Evaluation
+    description: Évaluations versionnées d'un risque, calculées par l'API
+  - name: Methode
+    description: Versions des paramètres méthodologiques (bornes, classes, règles)
+  - name: Cartographie
+    description: Matrice 5 × 5, répartitions et classement des risques évalués
 
 security:
   - sessionSpa: []
@@ -294,6 +302,251 @@ paths:
                   expire_le: { type: string, format: date-time }
         '404': { $ref: '#/components/responses/Introuvable' }
         '409': { description: Fichier en cours d'analyse antivirus ou infecté }
+
+  /fiches/{uuid}/evaluations:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Evaluation]
+      summary: Évaluations visibles de la fiche, de la plus récente à la plus ancienne
+      description: |
+        Une évaluation validée est visible de tous ceux qui voient la fiche ; un brouillon, de son seul auteur ;
+        une évaluation soumise ou à corriger, de son auteur et des titulaires de pigrb.risque.evaluer ou
+        pigrb.risque.valider sur la structure de la fiche.
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Évaluations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [donnees, peut_evaluer, obstacle]
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/EvaluationResume' } }
+                  peut_evaluer: { type: boolean, description: Le compte peut ouvrir une nouvelle évaluation maintenant }
+                  obstacle: { type: [string, 'null'], description: 'Pourquoi la fiche ne peut pas recevoir de nouvelle évaluation' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    post:
+      tags: [Evaluation]
+      summary: Ouvrir une nouvelle évaluation (version suivante) en brouillon
+      description: |
+        Seulement pour un risque ACTIF dont la fiche est VALIDE, et sans autre évaluation en cours (409 sinon).
+        Niveaux, score, classe, pertes et variation sont calculés par l'API avec la méthode en vigueur ;
+        les valeurs calculées éventuellement envoyées sont ignorées.
+      x-permission: pigrb.risque.evaluer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EvaluationSaisie' }
+      responses:
+        '201':
+          description: Évaluation créée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Evaluation' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: 'Fiche non validée ou risque inactif, évaluation déjà en cours, ou aucune méthode en vigueur' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /evaluations/apercu:
+    post:
+      tags: [Evaluation]
+      summary: Calculer sans enregistrer (aperçu du formulaire), avec la méthode en vigueur
+      x-permission: pigrb.risque.evaluer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [impacts]
+              properties:
+                probabilite: { type: [number, 'null'], minimum: 0, maximum: 100 }
+                probabilite_residuelle: { type: [number, 'null'], minimum: 0, maximum: 100 }
+                montant_residuel: { type: [number, 'null'], minimum: 0 }
+                impacts:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [sens]
+                    properties:
+                      montant: { type: [number, 'null'], minimum: 0 }
+                      pib: { type: [number, 'null'], exclusiveMinimum: 0 }
+                      sens: { $ref: '#/components/schemas/SensImpact' }
+      responses:
+        '200':
+          description: Trace du calcul
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/TraceCalcul' }
+                  - type: object
+                    required: [methode_detail]
+                    properties:
+                      methode_detail: { $ref: '#/components/schemas/MethodeResume' }
+        '409': { description: Aucune méthode en vigueur }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /evaluations/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Evaluation]
+      summary: Détail d'une évaluation, avec la comparaison à la précédente validée et les actions possibles
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Évaluation
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Evaluation' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Evaluation]
+      summary: Modifier une évaluation (auteur seulement, en BROUILLON ou A_CORRIGER), puis recalculer
+      description: |
+        Modification partielle ; `impacts` et `sources`, s'ils sont envoyés, remplacent la liste entière.
+        Le calcul est refait avec la méthode en vigueur. Une évaluation validée ne se modifie plus (409) :
+        on ouvre une nouvelle évaluation.
+      x-permission: pigrb.risque.evaluer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EvaluationModification' }
+      responses:
+        '200':
+          description: Évaluation modifiée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Evaluation' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Évaluation validée ou soumise }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /evaluations/{uuid}/transitions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Evaluation]
+      summary: Faire avancer une évaluation dans son circuit
+      description: |
+        soumettre (BROUILLON ou A_CORRIGER → SOUMISE) : auteur, pigrb.risque.evaluer ; probabilité, justification
+        et criticité calculable exigées (422) ; motif (réponse) obligatoire depuis A_CORRIGER.
+        demander_correction (SOUMISE → A_CORRIGER, motif obligatoire) et valider (SOUMISE → VALIDEE) :
+        pigrb.risque.valider, jamais par l'auteur.
+      x-permission: pigrb.risque.evaluer | pigrb.risque.valider
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { $ref: '#/components/schemas/ActionEvaluation' }
+                motif: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: Nouvel état de l'évaluation
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Evaluation' }
+        '403': { description: 'Permission absente, hors périmètre, ou séparation des fonctions' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Action impossible au statut actuel }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /evaluations/{uuid}/historique:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Evaluation]
+      summary: Historique de l'évaluation, du plus récent au plus ancien
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Étapes
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/EtapeEvaluation' } }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /methodes:
+    get:
+      tags: [Methode]
+      summary: Versions des paramètres méthodologiques, de la plus récente à la plus ancienne
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Versions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/MethodeEvaluation' } }
+    post:
+      tags: [Methode]
+      summary: Publier une nouvelle version (jamais de modification d'une version existante)
+      description: La date d'effet ne peut pas être passée. Bornes strictement croissantes ; classes contiguës de 1 à 25.
+      x-permission: pigrb.methode.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, libelle, statut, date_effet, regles]
+              properties:
+                code: { type: string, pattern: '^[A-Z0-9_]{1,30}$' }
+                libelle: { type: string, maxLength: 200 }
+                statut: { type: string, enum: [PROVISOIRE, VALIDE] }
+                date_effet: { type: string, format: date }
+                commentaire: { type: [string, 'null'], maxLength: 5000 }
+                regles: { $ref: '#/components/schemas/ReglesMethode' }
+      responses:
+        '201':
+          description: Version publiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MethodeEvaluation' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /cartographie:
+    get:
+      tags: [Cartographie]
+      summary: Cartographie des risques actifs à fiche validée, dans le périmètre de consultation
+      description: |
+        Chaque risque est pris avec sa dernière évaluation validée (de la période demandée, le cas échéant).
+        Le filtre de cellule (probabilite, impact) ne restreint que la liste `risques`, dont le rang reste
+        celui du classement complet. Les pertes ne sont additionnées que par période.
+      x-permission: pigrb.risque.consulter
+      parameters:
+        - { name: famille, in: query, schema: { type: string } }
+        - { name: structure, in: query, description: 'Structure et ses sous-structures', schema: { type: string, format: uuid } }
+        - { name: horizon, in: query, schema: { type: integer, enum: [1, 3, 5] } }
+        - { name: periode, in: query, schema: { $ref: '#/components/schemas/Periode' } }
+        - { name: classe, in: query, schema: { type: string } }
+        - { name: probabilite, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { name: impact, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
+      responses:
+        '200':
+          description: Cartographie
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cartographie' }
+        '422': { $ref: '#/components/responses/Validation' }
 
 components:
   securitySchemes:
@@ -596,3 +849,449 @@ components:
             properties:
               avant: {}
               apres: {}
+
+    Periode:
+      type: string
+      pattern: '^\d{4}(-(T[1-4]|S[12]|M(0[1-9]|1[0-2])))?$'
+      description: Année, trimestre, semestre ou mois (2026, 2026-T1, 2026-S2, 2026-M07)
+      example: '2026'
+
+    StatutEvaluation:
+      type: string
+      enum: [BROUILLON, SOUMISE, A_CORRIGER, VALIDEE]
+
+    ActionEvaluation:
+      type: string
+      enum: [soumettre, demander_correction, valider]
+
+    TypeEvaluation:
+      type: string
+      enum: [INITIALE, ANNUELLE, EVENEMENTIELLE]
+
+    SensImpact:
+      type: string
+      enum: [DEFAVORABLE, FAVORABLE, MIXTE]
+
+    NatureImpact:
+      type: string
+      enum: [RECETTES, DEPENSES, SOLDE, DETTE, TRESORERIE]
+
+    ImpactSaisie:
+      type: object
+      required: [nature, sens]
+      properties:
+        nature: { $ref: '#/components/schemas/NatureImpact' }
+        secteur: { type: [string, 'null'], maxLength: 100 }
+        variable: { type: [string, 'null'], maxLength: 100 }
+        montant: { type: [number, 'null'], minimum: 0, description: Milliards de CDF }
+        pib: { type: [number, 'null'], exclusiveMinimum: 0, description: 'PIB de référence, milliards de CDF' }
+        periode_pib: { oneOf: [ { $ref: '#/components/schemas/Periode' }, { type: 'null' } ] }
+        sens: { $ref: '#/components/schemas/SensImpact' }
+        delai: { type: [string, 'null'], maxLength: 50 }
+        transmission: { type: [string, 'null'], maxLength: 5000 }
+        hypotheses: { type: [string, 'null'], maxLength: 5000 }
+
+    ImpactEvaluation:
+      allOf:
+        - { $ref: '#/components/schemas/ImpactSaisie' }
+        - type: object
+          required: [impact_pib, niveau]
+          properties:
+            impact_pib: { type: [number, 'null'], description: '% du PIB, calculé' }
+            niveau: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+
+    EvaluationModification:
+      type: object
+      description: |
+        Saisie seule : les valeurs calculées sont refaites par l'API. Une justification est exigée avec la
+        probabilité résiduelle et avec le montant résiduel ; un événement déclencheur pour une évaluation ÉVÉNEMENTIELLE.
+      properties:
+        type: { $ref: '#/components/schemas/TypeEvaluation' }
+        periode: { $ref: '#/components/schemas/Periode' }
+        date_evaluation: { type: string, format: date }
+        evenement_declencheur: { type: [string, 'null'], maxLength: 2000 }
+        probabilite: { type: [number, 'null'], minimum: 0, maximum: 100, description: '%' }
+        methode_estimation: { type: [string, 'null'], maxLength: 255 }
+        source_probabilite: { type: [string, 'null'], maxLength: 255 }
+        niveau_confiance: { type: [string, 'null'], enum: [FAIBLE, MOYEN, ELEVE, null] }
+        justification: { type: [string, 'null'], maxLength: 10000 }
+        probabilite_residuelle: { type: [number, 'null'], minimum: 0, maximum: 100 }
+        justification_probabilite_residuelle: { type: [string, 'null'], maxLength: 10000 }
+        montant_residuel: { type: [number, 'null'], minimum: 0, description: Milliards de CDF }
+        justification_impact_residuel: { type: [string, 'null'], maxLength: 10000 }
+        impacts: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/ImpactSaisie' } }
+        sources: { type: array, description: 'uuid des sources de la fiche', items: { type: string, format: uuid } }
+
+    EvaluationSaisie:
+      allOf:
+        - { $ref: '#/components/schemas/EvaluationModification' }
+        - type: object
+          required: [type, periode, date_evaluation, impacts, sources]
+
+    EvaluationResume:
+      type: object
+      required: [uuid, numero, type, periode, date_evaluation, statut, probabilite, niveau_probabilite, niveau_impact, score, classe,
+        alerte_exceptionnelle, perte_attendue, score_residuel, classe_residuelle, variation_criticite, unite_montant, auteur, validee_le]
+      properties:
+        uuid: { type: string, format: uuid }
+        numero: { type: integer, description: 'Version de l''évaluation pour la fiche' }
+        type: { $ref: '#/components/schemas/TypeEvaluation' }
+        periode: { type: string }
+        date_evaluation: { type: string, format: date }
+        statut: { $ref: '#/components/schemas/StatutEvaluation' }
+        probabilite: { type: [number, 'null'] }
+        niveau_probabilite: { type: [integer, 'null'] }
+        niveau_impact: { type: [integer, 'null'] }
+        score: { type: [integer, 'null'], minimum: 1, maximum: 25 }
+        classe: { type: [string, 'null'] }
+        alerte_exceptionnelle: { type: boolean }
+        perte_attendue: { type: [number, 'null'] }
+        score_residuel: { type: [integer, 'null'] }
+        classe_residuelle: { type: [string, 'null'] }
+        variation_criticite: { type: [number, 'null'], description: '%' }
+        unite_montant: { type: string, enum: [MDS_CDF], description: Milliards de francs congolais }
+        auteur: { type: [string, 'null'] }
+        validee_le: { type: [string, 'null'], format: date-time }
+
+    Evaluation:
+      allOf:
+        - { $ref: '#/components/schemas/EvaluationResume' }
+        - type: object
+          required: [fiche, evenement_declencheur, methode_estimation, source_probabilite, niveau_confiance, justification,
+            perte_potentielle, probabilite_residuelle, justification_probabilite_residuelle, montant_residuel,
+            justification_impact_residuel, impact_pib_residuel, niveau_probabilite_residuel, niveau_impact_residuel,
+            perte_attendue_residuelle, impacts, sources, calculs, methode, validateur, comparaison, est_auteur, actions, version]
+          properties:
+            fiche:
+              type: object
+              required: [uuid, reference, intitule]
+              properties:
+                uuid: { type: string, format: uuid }
+                reference: { type: string }
+                intitule: { type: string }
+            evenement_declencheur: { type: [string, 'null'] }
+            methode_estimation: { type: [string, 'null'] }
+            source_probabilite: { type: [string, 'null'] }
+            niveau_confiance: { type: [string, 'null'], enum: [FAIBLE, MOYEN, ELEVE, null] }
+            justification: { type: [string, 'null'] }
+            perte_potentielle: { type: [number, 'null'] }
+            probabilite_residuelle: { type: [number, 'null'] }
+            justification_probabilite_residuelle: { type: [string, 'null'] }
+            montant_residuel: { type: [number, 'null'] }
+            justification_impact_residuel: { type: [string, 'null'] }
+            impact_pib_residuel: { type: [number, 'null'] }
+            niveau_probabilite_residuel: { type: [integer, 'null'] }
+            niveau_impact_residuel: { type: [integer, 'null'] }
+            perte_attendue_residuelle: { type: [number, 'null'] }
+            impacts: { type: array, items: { $ref: '#/components/schemas/ImpactEvaluation' } }
+            sources:
+              type: array
+              items:
+                type: object
+                required: [uuid, type, institution, url, nom_fichier]
+                properties:
+                  uuid: { type: string, format: uuid }
+                  type: { type: string, enum: [EN_LIGNE, DOCUMENT, IMPORT] }
+                  institution: { type: [string, 'null'] }
+                  url: { type: [string, 'null'] }
+                  nom_fichier: { type: [string, 'null'] }
+            calculs: { $ref: '#/components/schemas/TraceCalcul' }
+            methode: { $ref: '#/components/schemas/MethodeResume' }
+            validateur: { type: [string, 'null'] }
+            comparaison:
+              oneOf:
+                - { $ref: '#/components/schemas/ComparaisonEvaluation' }
+                - { type: 'null' }
+            est_auteur: { type: boolean }
+            actions:
+              type: array
+              items: { type: string, enum: [modifier, soumettre, demander_correction, valider] }
+            version: { type: integer }
+
+    ComparaisonEvaluation:
+      type: object
+      description: Dernière évaluation validée qui précède, et écarts (nouvelle − ancienne ; null si une valeur manque)
+      required: [uuid, numero, periode, date_evaluation, probabilite, niveau_probabilite, niveau_impact, score, classe, perte_attendue, score_residuel, ecarts]
+      properties:
+        uuid: { type: string, format: uuid }
+        numero: { type: integer }
+        periode: { type: string }
+        date_evaluation: { type: string, format: date }
+        probabilite: { type: [number, 'null'] }
+        niveau_probabilite: { type: [integer, 'null'] }
+        niveau_impact: { type: [integer, 'null'] }
+        score: { type: [integer, 'null'] }
+        classe: { type: [string, 'null'] }
+        perte_attendue: { type: [number, 'null'] }
+        score_residuel: { type: [integer, 'null'] }
+        ecarts:
+          type: object
+          required: [probabilite, niveau_probabilite, niveau_impact, score, perte_attendue]
+          properties:
+            probabilite: { type: [number, 'null'] }
+            niveau_probabilite: { type: [number, 'null'] }
+            niveau_impact: { type: [number, 'null'] }
+            score: { type: [number, 'null'] }
+            perte_attendue: { type: [number, 'null'] }
+
+    ResultatCalcul:
+      type: object
+      description: Une grandeur calculée, ou NON_CALCULABLE avec la raison (jamais zéro par défaut)
+      required: [valeur, statut, raison, formule]
+      properties:
+        valeur: { type: [number, string, 'null'] }
+        statut: { type: string, enum: [CALCULE, NON_CALCULABLE] }
+        raison: { type: [string, 'null'] }
+        formule: { type: string }
+
+    TraceCalcul:
+      type: object
+      required: [methode, unite_montant, impacts, brut, residuel]
+      properties:
+        methode: { type: string, description: Code de la version de la méthode }
+        unite_montant: { type: string, enum: [MDS_CDF] }
+        impacts:
+          type: array
+          items:
+            type: object
+            required: [impact_pib, niveau]
+            properties:
+              impact_pib: { $ref: '#/components/schemas/ResultatCalcul' }
+              niveau: { $ref: '#/components/schemas/ResultatCalcul' }
+        brut:
+          type: object
+          required: [niveau_probabilite, impact_retenu, niveau_impact, score, classe, alerte_exceptionnelle, perte_potentielle, perte_attendue]
+          properties:
+            niveau_probabilite: { $ref: '#/components/schemas/ResultatCalcul' }
+            impact_retenu: { type: [integer, 'null'], description: Rang (à partir de 0) de l'impact retenu }
+            niveau_impact: { $ref: '#/components/schemas/ResultatCalcul' }
+            score: { $ref: '#/components/schemas/ResultatCalcul' }
+            classe: { $ref: '#/components/schemas/ResultatCalcul' }
+            alerte_exceptionnelle: { type: boolean }
+            perte_potentielle: { $ref: '#/components/schemas/ResultatCalcul' }
+            perte_attendue: { $ref: '#/components/schemas/ResultatCalcul' }
+        residuel:
+          type: object
+          required: [niveau_probabilite, impact_pib, niveau_impact, score, classe, perte_attendue, variation]
+          properties:
+            niveau_probabilite: { $ref: '#/components/schemas/ResultatCalcul' }
+            impact_pib: { $ref: '#/components/schemas/ResultatCalcul' }
+            niveau_impact: { $ref: '#/components/schemas/ResultatCalcul' }
+            score: { $ref: '#/components/schemas/ResultatCalcul' }
+            classe: { $ref: '#/components/schemas/ResultatCalcul' }
+            perte_attendue: { $ref: '#/components/schemas/ResultatCalcul' }
+            variation: { $ref: '#/components/schemas/ResultatCalcul' }
+
+    EtapeEvaluation:
+      type: object
+      required: [horodatage, acteur, action, statut_avant, statut_apres, commentaire, modifications]
+      properties:
+        horodatage: { type: string, format: date-time }
+        acteur: { type: [string, 'null'] }
+        action: { type: string, enum: [creer, modifier, soumettre, demander_correction, valider] }
+        statut_avant: { oneOf: [ { $ref: '#/components/schemas/StatutEvaluation' }, { type: 'null' } ] }
+        statut_apres: { $ref: '#/components/schemas/StatutEvaluation' }
+        commentaire: { type: [string, 'null'] }
+        modifications:
+          type: [object, 'null']
+          additionalProperties:
+            type: object
+            properties:
+              avant: {}
+              apres: {}
+
+    BorneEchelle:
+      type: object
+      required: [max, inclus]
+      description: 'Niveau n si valeur < max (ou = max quand inclus) ; au-delà de la dernière borne : niveau 5'
+      properties:
+        max: { type: number }
+        inclus: { type: boolean }
+
+    ClasseCriticite:
+      type: object
+      required: [code, libelle, min, max]
+      properties:
+        code: { type: string, pattern: '^[A-Z0-9_]{1,30}$' }
+        libelle: { type: string }
+        min: { type: integer, minimum: 1, maximum: 25 }
+        max: { type: integer, minimum: 1, maximum: 25 }
+
+    ReglesMethode:
+      type: object
+      required: [probabilite, impact, criticite, classes, impact_retenu, perte_potentielle, alerte_exceptionnelle, hierarchisation, arrondis]
+      properties:
+        probabilite:
+          type: object
+          required: [bornes]
+          properties: { bornes: { type: array, minItems: 4, maxItems: 4, items: { $ref: '#/components/schemas/BorneEchelle' } } }
+        impact:
+          type: object
+          required: [bornes]
+          properties: { bornes: { type: array, minItems: 4, maxItems: 4, items: { $ref: '#/components/schemas/BorneEchelle' } } }
+        criticite:
+          type: object
+          required: [formule]
+          properties: { formule: { type: string, enum: [PRODUIT] } }
+        classes: { type: array, minItems: 2, maxItems: 6, items: { $ref: '#/components/schemas/ClasseCriticite' } }
+        impact_retenu: { type: string, enum: [MAX_DEFAVORABLE] }
+        perte_potentielle: { type: string, enum: [MONTANT_IMPACT_RETENU] }
+        alerte_exceptionnelle:
+          type: object
+          required: [actif, probabilite, impact]
+          properties:
+            actif: { type: boolean }
+            probabilite: { type: integer, minimum: 1, maximum: 5 }
+            impact: { type: integer, minimum: 1, maximum: 5 }
+        hierarchisation:
+          type: array
+          minItems: 1
+          description: Critères du classement, tous décroissants, valeurs manquantes en dernier
+          items: { type: string, enum: [score, perte_attendue, niveau_impact, probabilite, score_residuel] }
+        arrondis:
+          type: object
+          required: [pourcentage, montant]
+          properties:
+            pourcentage: { type: integer, minimum: 0, maximum: 6 }
+            montant: { type: integer, minimum: 0, maximum: 6 }
+
+    MethodeResume:
+      type: object
+      required: [uuid, code, libelle, statut, date_effet]
+      properties:
+        uuid: { type: string, format: uuid }
+        code: { type: string }
+        libelle: { type: string }
+        statut: { type: string, enum: [PROVISOIRE, VALIDE] }
+        date_effet: { type: string, format: date }
+
+    MethodeEvaluation:
+      allOf:
+        - { $ref: '#/components/schemas/MethodeResume' }
+        - type: object
+          required: [en_vigueur, regles, commentaire, cree_le]
+          properties:
+            en_vigueur: { type: boolean }
+            regles: { $ref: '#/components/schemas/ReglesMethode' }
+            commentaire: { type: [string, 'null'] }
+            cree_le: { type: string, format: date-time }
+
+    LigneCartographie:
+      type: object
+      required: [rang, fiche, famille, structure, tendance, evaluation, probabilite, niveau_probabilite, niveau_impact, score, classe,
+        alerte_exceptionnelle, perte_attendue, score_residuel, classe_residuelle, variation_criticite]
+      properties:
+        rang: { type: integer, description: Rang dans le classement multicritère complet }
+        fiche:
+          type: object
+          required: [uuid, reference, intitule]
+          properties:
+            uuid: { type: string, format: uuid }
+            reference: { type: string }
+            intitule: { type: string }
+        famille: { $ref: '#/components/schemas/CodeLibelle' }
+        structure: { $ref: '#/components/schemas/CodeLibelle' }
+        tendance: { type: [string, 'null'], enum: [HAUSSE, STABLE, BAISSE, null] }
+        evaluation:
+          type: object
+          required: [uuid, numero, periode, date_evaluation]
+          properties:
+            uuid: { type: string, format: uuid }
+            numero: { type: integer }
+            periode: { type: string }
+            date_evaluation: { type: string, format: date }
+        probabilite: { type: [number, 'null'] }
+        niveau_probabilite: { type: [integer, 'null'] }
+        niveau_impact: { type: [integer, 'null'] }
+        score: { type: [integer, 'null'] }
+        classe: { type: [string, 'null'] }
+        alerte_exceptionnelle: { type: boolean }
+        perte_attendue: { type: [number, 'null'] }
+        score_residuel: { type: [integer, 'null'] }
+        classe_residuelle: { type: [string, 'null'] }
+        variation_criticite: { type: [number, 'null'] }
+
+    Cartographie:
+      type: object
+      required: [methode, classes, periodes, indicateurs, par_classe, par_famille, pertes_par_periode, matrice, risques, non_evalues]
+      properties:
+        methode:
+          oneOf:
+            - { $ref: '#/components/schemas/MethodeResume' }
+            - { type: 'null' }
+        classes: { type: array, items: { $ref: '#/components/schemas/ClasseCriticite' } }
+        periodes: { type: array, description: Périodes des évaluations validées visibles, items: { type: string } }
+        indicateurs:
+          type: object
+          required: [risques, evalues, non_evalues, classe_haute, alertes_exceptionnelles, score_moyen, unite_montant]
+          properties:
+            risques: { type: integer }
+            evalues: { type: integer }
+            non_evalues: { type: integer }
+            classe_haute: { type: integer, description: Risques dans la classe la plus haute de la méthode }
+            alertes_exceptionnelles: { type: integer }
+            score_moyen: { type: [number, 'null'] }
+            unite_montant: { type: string, enum: [MDS_CDF] }
+        par_classe:
+          type: array
+          items:
+            type: object
+            required: [code, libelle, nombre, nombre_residuel]
+            properties:
+              code: { type: string }
+              libelle: { type: string }
+              nombre: { type: integer }
+              nombre_residuel: { type: integer }
+        par_famille:
+          type: array
+          items:
+            type: object
+            required: [code, libelle, risques, evalues, non_evalues, par_classe]
+            properties:
+              code: { type: string }
+              libelle: { type: string }
+              risques: { type: integer }
+              evalues: { type: integer }
+              non_evalues: { type: integer }
+              par_classe:
+                type: array
+                items:
+                  type: object
+                  required: [code, nombre]
+                  properties:
+                    code: { type: string }
+                    nombre: { type: integer }
+        pertes_par_periode:
+          type: array
+          items:
+            type: object
+            required: [periode, risques, perte_attendue, perte_attendue_residuelle]
+            properties:
+              periode: { type: string }
+              risques: { type: integer }
+              perte_attendue: { type: [number, 'null'] }
+              perte_attendue_residuelle: { type: [number, 'null'] }
+        matrice:
+          type: array
+          description: 25 cellules, probabilité 5 → 1 puis impact 1 → 5
+          items:
+            type: object
+            required: [probabilite, impact, score, classe, nombre, nombre_residuel]
+            properties:
+              probabilite: { type: integer }
+              impact: { type: integer }
+              score: { type: integer }
+              classe: { type: [string, 'null'] }
+              nombre: { type: integer }
+              nombre_residuel: { type: integer }
+        risques: { type: array, items: { $ref: '#/components/schemas/LigneCartographie' } }
+        non_evalues:
+          type: array
+          items:
+            type: object
+            required: [uuid, reference, intitule, famille]
+            properties:
+              uuid: { type: string, format: uuid }
+              reference: { type: string }
+              intitule: { type: string }
+              famille: { $ref: '#/components/schemas/CodeLibelle' }

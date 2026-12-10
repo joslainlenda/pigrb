@@ -604,6 +604,499 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fiches/{uuid}/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Évaluations visibles de la fiche, de la plus récente à la plus ancienne
+         * @description Une évaluation validée est visible de tous ceux qui voient la fiche ; un brouillon, de son seul auteur ;
+         *     une évaluation soumise ou à corriger, de son auteur et des titulaires de pigrb.risque.evaluer ou
+         *     pigrb.risque.valider sur la structure de la fiche.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Évaluations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            donnees: components["schemas"]["EvaluationResume"][];
+                            /** @description Le compte peut ouvrir une nouvelle évaluation maintenant */
+                            peut_evaluer: boolean;
+                            /** @description Pourquoi la fiche ne peut pas recevoir de nouvelle évaluation */
+                            obstacle: string | null;
+                        };
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        /**
+         * Ouvrir une nouvelle évaluation (version suivante) en brouillon
+         * @description Seulement pour un risque ACTIF dont la fiche est VALIDE, et sans autre évaluation en cours (409 sinon).
+         *     Niveaux, score, classe, pertes et variation sont calculés par l'API avec la méthode en vigueur ;
+         *     les valeurs calculées éventuellement envoyées sont ignorées.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EvaluationSaisie"];
+                };
+            };
+            responses: {
+                /** @description Évaluation créée */
+                201: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Evaluation"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Fiche non validée ou risque inactif, évaluation déjà en cours, ou aucune méthode en vigueur */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/evaluations/apercu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Calculer sans enregistrer (aperçu du formulaire), avec la méthode en vigueur */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        probabilite?: number | null;
+                        probabilite_residuelle?: number | null;
+                        montant_residuel?: number | null;
+                        impacts: {
+                            montant?: number | null;
+                            pib?: number | null;
+                            sens: components["schemas"]["SensImpact"];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Trace du calcul */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TraceCalcul"] & {
+                            methode_detail: components["schemas"]["MethodeResume"];
+                        };
+                    };
+                };
+                /** @description Aucune méthode en vigueur */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/evaluations/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** Détail d'une évaluation, avec la comparaison à la précédente validée et les actions possibles */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Évaluation */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Evaluation"];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une évaluation (auteur seulement, en BROUILLON ou A_CORRIGER), puis recalculer
+         * @description Modification partielle ; `impacts` et `sources`, s'ils sont envoyés, remplacent la liste entière.
+         *     Le calcul est refait avec la méthode en vigueur. Une évaluation validée ne se modifie plus (409) :
+         *     on ouvre une nouvelle évaluation.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EvaluationModification"];
+                };
+            };
+            responses: {
+                /** @description Évaluation modifiée */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Evaluation"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Évaluation validée ou soumise */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/evaluations/{uuid}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Faire avancer une évaluation dans son circuit
+         * @description soumettre (BROUILLON ou A_CORRIGER → SOUMISE) : auteur, pigrb.risque.evaluer ; probabilité, justification
+         *     et criticité calculable exigées (422) ; motif (réponse) obligatoire depuis A_CORRIGER.
+         *     demander_correction (SOUMISE → A_CORRIGER, motif obligatoire) et valider (SOUMISE → VALIDEE) :
+         *     pigrb.risque.valider, jamais par l'auteur.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        action: components["schemas"]["ActionEvaluation"];
+                        motif?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Nouvel état de l'évaluation */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Evaluation"];
+                    };
+                };
+                /** @description Permission absente, hors périmètre, ou séparation des fonctions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Introuvable"];
+                /** @description Action impossible au statut actuel */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/evaluations/{uuid}/historique": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** Historique de l'évaluation, du plus récent au plus ancien */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Étapes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EtapeEvaluation"][];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/methodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versions des paramètres méthodologiques, de la plus récente à la plus ancienne */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Versions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MethodeEvaluation"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Publier une nouvelle version (jamais de modification d'une version existante)
+         * @description La date d'effet ne peut pas être passée. Bornes strictement croissantes ; classes contiguës de 1 à 25.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                        libelle: string;
+                        /** @enum {string} */
+                        statut: "PROVISOIRE" | "VALIDE";
+                        /** Format: date */
+                        date_effet: string;
+                        commentaire?: string | null;
+                        regles: components["schemas"]["ReglesMethode"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Version publiée */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MethodeEvaluation"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cartographie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cartographie des risques actifs à fiche validée, dans le périmètre de consultation
+         * @description Chaque risque est pris avec sa dernière évaluation validée (de la période demandée, le cas échéant).
+         *     Le filtre de cellule (probabilite, impact) ne restreint que la liste `risques`, dont le rang reste
+         *     celui du classement complet. Les pertes ne sont additionnées que par période.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    famille?: string;
+                    /** @description Structure et ses sous-structures */
+                    structure?: string;
+                    horizon?: 1 | 3 | 5;
+                    periode?: components["schemas"]["Periode"];
+                    classe?: string;
+                    probabilite?: number;
+                    impact?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cartographie */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Cartographie"];
+                    };
+                };
+                422: components["responses"]["Validation"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -859,6 +1352,359 @@ export interface components {
                     apres?: unknown;
                 };
             } | null;
+        };
+        /**
+         * @description Année, trimestre, semestre ou mois (2026, 2026-T1, 2026-S2, 2026-M07)
+         * @example 2026
+         */
+        Periode: string;
+        /** @enum {string} */
+        StatutEvaluation: "BROUILLON" | "SOUMISE" | "A_CORRIGER" | "VALIDEE";
+        /** @enum {string} */
+        ActionEvaluation: "soumettre" | "demander_correction" | "valider";
+        /** @enum {string} */
+        TypeEvaluation: "INITIALE" | "ANNUELLE" | "EVENEMENTIELLE";
+        /** @enum {string} */
+        SensImpact: "DEFAVORABLE" | "FAVORABLE" | "MIXTE";
+        /** @enum {string} */
+        NatureImpact: "RECETTES" | "DEPENSES" | "SOLDE" | "DETTE" | "TRESORERIE";
+        ImpactSaisie: {
+            nature: components["schemas"]["NatureImpact"];
+            secteur?: string | null;
+            variable?: string | null;
+            /** @description Milliards de CDF */
+            montant?: number | null;
+            /** @description PIB de référence, milliards de CDF */
+            pib?: number | null;
+            periode_pib?: components["schemas"]["Periode"] | null;
+            sens: components["schemas"]["SensImpact"];
+            delai?: string | null;
+            transmission?: string | null;
+            hypotheses?: string | null;
+        };
+        ImpactEvaluation: components["schemas"]["ImpactSaisie"] & {
+            /** @description % du PIB, calculé */
+            impact_pib: number | null;
+            niveau: number | null;
+        };
+        /**
+         * @description Saisie seule : les valeurs calculées sont refaites par l'API. Une justification est exigée avec la
+         *     probabilité résiduelle et avec le montant résiduel ; un événement déclencheur pour une évaluation ÉVÉNEMENTIELLE.
+         */
+        EvaluationModification: {
+            type?: components["schemas"]["TypeEvaluation"];
+            periode?: components["schemas"]["Periode"];
+            /** Format: date */
+            date_evaluation?: string;
+            evenement_declencheur?: string | null;
+            /** @description % */
+            probabilite?: number | null;
+            methode_estimation?: string | null;
+            source_probabilite?: string | null;
+            /** @enum {string|null} */
+            niveau_confiance?: "FAIBLE" | "MOYEN" | "ELEVE" | null;
+            justification?: string | null;
+            probabilite_residuelle?: number | null;
+            justification_probabilite_residuelle?: string | null;
+            /** @description Milliards de CDF */
+            montant_residuel?: number | null;
+            justification_impact_residuel?: string | null;
+            impacts?: components["schemas"]["ImpactSaisie"][];
+            /** @description uuid des sources de la fiche */
+            sources?: string[];
+        };
+        EvaluationSaisie: components["schemas"]["EvaluationModification"] & Record<string, never>;
+        EvaluationResume: {
+            /** Format: uuid */
+            uuid: string;
+            /** @description Version de l'évaluation pour la fiche */
+            numero: number;
+            type: components["schemas"]["TypeEvaluation"];
+            periode: string;
+            /** Format: date */
+            date_evaluation: string;
+            statut: components["schemas"]["StatutEvaluation"];
+            probabilite: number | null;
+            niveau_probabilite: number | null;
+            niveau_impact: number | null;
+            score: number | null;
+            classe: string | null;
+            alerte_exceptionnelle: boolean;
+            perte_attendue: number | null;
+            score_residuel: number | null;
+            classe_residuelle: string | null;
+            /** @description % */
+            variation_criticite: number | null;
+            /**
+             * @description Milliards de francs congolais
+             * @enum {string}
+             */
+            unite_montant: "MDS_CDF";
+            auteur: string | null;
+            /** Format: date-time */
+            validee_le: string | null;
+        };
+        Evaluation: components["schemas"]["EvaluationResume"] & {
+            fiche: {
+                /** Format: uuid */
+                uuid: string;
+                reference: string;
+                intitule: string;
+            };
+            evenement_declencheur: string | null;
+            methode_estimation: string | null;
+            source_probabilite: string | null;
+            /** @enum {string|null} */
+            niveau_confiance: "FAIBLE" | "MOYEN" | "ELEVE" | null;
+            justification: string | null;
+            perte_potentielle: number | null;
+            probabilite_residuelle: number | null;
+            justification_probabilite_residuelle: string | null;
+            montant_residuel: number | null;
+            justification_impact_residuel: string | null;
+            impact_pib_residuel: number | null;
+            niveau_probabilite_residuel: number | null;
+            niveau_impact_residuel: number | null;
+            perte_attendue_residuelle: number | null;
+            impacts: components["schemas"]["ImpactEvaluation"][];
+            sources: {
+                /** Format: uuid */
+                uuid: string;
+                /** @enum {string} */
+                type: "EN_LIGNE" | "DOCUMENT" | "IMPORT";
+                institution: string | null;
+                url: string | null;
+                nom_fichier: string | null;
+            }[];
+            calculs: components["schemas"]["TraceCalcul"];
+            methode: components["schemas"]["MethodeResume"];
+            validateur: string | null;
+            comparaison: components["schemas"]["ComparaisonEvaluation"] | null;
+            est_auteur: boolean;
+            actions: ("modifier" | "soumettre" | "demander_correction" | "valider")[];
+            version: number;
+        };
+        /** @description Dernière évaluation validée qui précède, et écarts (nouvelle − ancienne ; null si une valeur manque) */
+        ComparaisonEvaluation: {
+            /** Format: uuid */
+            uuid: string;
+            numero: number;
+            periode: string;
+            /** Format: date */
+            date_evaluation: string;
+            probabilite: number | null;
+            niveau_probabilite: number | null;
+            niveau_impact: number | null;
+            score: number | null;
+            classe: string | null;
+            perte_attendue: number | null;
+            score_residuel: number | null;
+            ecarts: {
+                probabilite: number | null;
+                niveau_probabilite: number | null;
+                niveau_impact: number | null;
+                score: number | null;
+                perte_attendue: number | null;
+            };
+        };
+        /** @description Une grandeur calculée, ou NON_CALCULABLE avec la raison (jamais zéro par défaut) */
+        ResultatCalcul: {
+            valeur: number | string | null;
+            /** @enum {string} */
+            statut: "CALCULE" | "NON_CALCULABLE";
+            raison: string | null;
+            formule: string;
+        };
+        TraceCalcul: {
+            /** @description Code de la version de la méthode */
+            methode: string;
+            /** @enum {string} */
+            unite_montant: "MDS_CDF";
+            impacts: {
+                impact_pib: components["schemas"]["ResultatCalcul"];
+                niveau: components["schemas"]["ResultatCalcul"];
+            }[];
+            brut: {
+                niveau_probabilite: components["schemas"]["ResultatCalcul"];
+                /** @description Rang (à partir de 0) de l'impact retenu */
+                impact_retenu: number | null;
+                niveau_impact: components["schemas"]["ResultatCalcul"];
+                score: components["schemas"]["ResultatCalcul"];
+                classe: components["schemas"]["ResultatCalcul"];
+                alerte_exceptionnelle: boolean;
+                perte_potentielle: components["schemas"]["ResultatCalcul"];
+                perte_attendue: components["schemas"]["ResultatCalcul"];
+            };
+            residuel: {
+                niveau_probabilite: components["schemas"]["ResultatCalcul"];
+                impact_pib: components["schemas"]["ResultatCalcul"];
+                niveau_impact: components["schemas"]["ResultatCalcul"];
+                score: components["schemas"]["ResultatCalcul"];
+                classe: components["schemas"]["ResultatCalcul"];
+                perte_attendue: components["schemas"]["ResultatCalcul"];
+                variation: components["schemas"]["ResultatCalcul"];
+            };
+        };
+        EtapeEvaluation: {
+            /** Format: date-time */
+            horodatage: string;
+            acteur: string | null;
+            /** @enum {string} */
+            action: "creer" | "modifier" | "soumettre" | "demander_correction" | "valider";
+            statut_avant: components["schemas"]["StatutEvaluation"] | null;
+            statut_apres: components["schemas"]["StatutEvaluation"];
+            commentaire: string | null;
+            modifications: {
+                [key: string]: {
+                    avant?: unknown;
+                    apres?: unknown;
+                };
+            } | null;
+        };
+        /** @description Niveau n si valeur < max (ou = max quand inclus) ; au-delà de la dernière borne : niveau 5 */
+        BorneEchelle: {
+            max: number;
+            inclus: boolean;
+        };
+        ClasseCriticite: {
+            code: string;
+            libelle: string;
+            min: number;
+            max: number;
+        };
+        ReglesMethode: {
+            probabilite: {
+                bornes: components["schemas"]["BorneEchelle"][];
+            };
+            impact: {
+                bornes: components["schemas"]["BorneEchelle"][];
+            };
+            criticite: {
+                /** @enum {string} */
+                formule: "PRODUIT";
+            };
+            classes: components["schemas"]["ClasseCriticite"][];
+            /** @enum {string} */
+            impact_retenu: "MAX_DEFAVORABLE";
+            /** @enum {string} */
+            perte_potentielle: "MONTANT_IMPACT_RETENU";
+            alerte_exceptionnelle: {
+                actif: boolean;
+                probabilite: number;
+                impact: number;
+            };
+            /** @description Critères du classement, tous décroissants, valeurs manquantes en dernier */
+            hierarchisation: ("score" | "perte_attendue" | "niveau_impact" | "probabilite" | "score_residuel")[];
+            arrondis: {
+                pourcentage: number;
+                montant: number;
+            };
+        };
+        MethodeResume: {
+            /** Format: uuid */
+            uuid: string;
+            code: string;
+            libelle: string;
+            /** @enum {string} */
+            statut: "PROVISOIRE" | "VALIDE";
+            /** Format: date */
+            date_effet: string;
+        };
+        MethodeEvaluation: components["schemas"]["MethodeResume"] & {
+            en_vigueur: boolean;
+            regles: components["schemas"]["ReglesMethode"];
+            commentaire: string | null;
+            /** Format: date-time */
+            cree_le: string;
+        };
+        LigneCartographie: {
+            /** @description Rang dans le classement multicritère complet */
+            rang: number;
+            fiche: {
+                /** Format: uuid */
+                uuid: string;
+                reference: string;
+                intitule: string;
+            };
+            famille: components["schemas"]["CodeLibelle"];
+            structure: components["schemas"]["CodeLibelle"];
+            /** @enum {string|null} */
+            tendance: "HAUSSE" | "STABLE" | "BAISSE" | null;
+            evaluation: {
+                /** Format: uuid */
+                uuid: string;
+                numero: number;
+                periode: string;
+                /** Format: date */
+                date_evaluation: string;
+            };
+            probabilite: number | null;
+            niveau_probabilite: number | null;
+            niveau_impact: number | null;
+            score: number | null;
+            classe: string | null;
+            alerte_exceptionnelle: boolean;
+            perte_attendue: number | null;
+            score_residuel: number | null;
+            classe_residuelle: string | null;
+            variation_criticite: number | null;
+        };
+        Cartographie: {
+            methode: components["schemas"]["MethodeResume"] | null;
+            classes: components["schemas"]["ClasseCriticite"][];
+            /** @description Périodes des évaluations validées visibles */
+            periodes: string[];
+            indicateurs: {
+                risques: number;
+                evalues: number;
+                non_evalues: number;
+                /** @description Risques dans la classe la plus haute de la méthode */
+                classe_haute: number;
+                alertes_exceptionnelles: number;
+                score_moyen: number | null;
+                /** @enum {string} */
+                unite_montant: "MDS_CDF";
+            };
+            par_classe: {
+                code: string;
+                libelle: string;
+                nombre: number;
+                nombre_residuel: number;
+            }[];
+            par_famille: {
+                code: string;
+                libelle: string;
+                risques: number;
+                evalues: number;
+                non_evalues: number;
+                par_classe: {
+                    code: string;
+                    nombre: number;
+                }[];
+            }[];
+            pertes_par_periode: {
+                periode: string;
+                risques: number;
+                perte_attendue: number | null;
+                perte_attendue_residuelle: number | null;
+            }[];
+            /** @description 25 cellules, probabilité 5 → 1 puis impact 1 → 5 */
+            matrice: {
+                probabilite: number;
+                impact: number;
+                score: number;
+                classe: string | null;
+                nombre: number;
+                nombre_residuel: number;
+            }[];
+            risques: components["schemas"]["LigneCartographie"][];
+            non_evalues: {
+                /** Format: uuid */
+                uuid: string;
+                reference: string;
+                intitule: string;
+                famille: components["schemas"]["CodeLibelle"];
+            }[];
         };
     };
     responses: {

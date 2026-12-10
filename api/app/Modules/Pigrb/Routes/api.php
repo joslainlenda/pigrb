@@ -1,6 +1,9 @@
 <?php
 
+use App\Modules\Pigrb\Http\Controllers\CartographieController;
+use App\Modules\Pigrb\Http\Controllers\EvaluationController;
 use App\Modules\Pigrb\Http\Controllers\FicheRisqueController;
+use App\Modules\Pigrb\Http\Controllers\MethodeController;
 use App\Modules\Pigrb\Http\Controllers\NomenclatureController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,5 +31,20 @@ Route::middleware(['auth:sanctum', 'compte.actif', 'permission:pigrb.risque.cons
         Route::delete('sources/{source}', [FicheRisqueController::class, 'retirerSource'])->whereUuid('source')
             ->middleware('permission:pigrb.risque.saisir')->name('sources.retirer');
         Route::get('sources/{source}/lien', [FicheRisqueController::class, 'lienSource'])->whereUuid('source')->name('sources.lien');
+        Route::get('evaluations', [EvaluationController::class, 'index'])->name('evaluations');
+        Route::post('evaluations', [EvaluationController::class, 'store'])->middleware('permission:pigrb.risque.evaluer')->name('evaluations.creer');
     });
+
+    // Étape 5b : évaluations, méthode et cartographie.
+    Route::post('evaluations/apercu', [EvaluationController::class, 'apercu'])->middleware('permission:pigrb.risque.evaluer')->name('evaluations.apercu');
+    Route::prefix('evaluations/{uuid}')->whereUuid('uuid')->name('evaluations.')->group(function () {
+        Route::get('', [EvaluationController::class, 'show'])->name('show');
+        Route::patch('', [EvaluationController::class, 'update'])->middleware('permission:pigrb.risque.evaluer')->name('update');
+        Route::post('transitions', [EvaluationController::class, 'transition'])
+            ->middleware('permission:pigrb.risque.evaluer|pigrb.risque.valider')->name('transitions');
+        Route::get('historique', [EvaluationController::class, 'historique'])->name('historique');
+    });
+    Route::get('methodes', [MethodeController::class, 'index'])->name('methodes.index');
+    Route::post('methodes', [MethodeController::class, 'store'])->middleware('permission:pigrb.methode.gerer')->name('methodes.store');
+    Route::get('cartographie', CartographieController::class)->name('cartographie');
 });
