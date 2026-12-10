@@ -10,10 +10,10 @@
       <a class="retour" routerLink="/risques"
         ><pg-icone nom="chevronGauche" [taille]="14" />Registre des risques</a
       >
-      <h1>Nouvelle fiche de risque</h1>
+      <h1>Nouvelle fiche des risques</h1>
       <p>
-        La fiche est créée en brouillon, visible de vous seul, avec une référence attribuée
-        automatiquement. Vous la soumettrez ensuite pour validation.
+        Formulaire d'enregistrement des risques budgétaires, modèle de la DEAMB du Ministère du
+        Budget. La référence est attribuée automatiquement.
       </p>
     }
   </div>
@@ -35,212 +35,384 @@
     </p>
   </div>
 } @else {
-  <form class="page-corps saisie" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
-    <section class="bloc">
-      <h2><pg-icone nom="risques" />Identification</h2>
-      <div class="champ">
-        <label for="f-intitule">Intitulé du risque *</label>
-        <input id="f-intitule" formControlName="intitule" maxlength="255" />
-        @if (invalide('intitule')) {
-          <p class="champ__erreur">L'intitulé est obligatoire (5 caractères au moins).</p>
-        }
-      </div>
-      <div class="champ">
-        <label for="f-description">Description *</label>
-        <textarea id="f-description" rows="4" formControlName="description"></textarea>
-        @if (invalide('description')) {
-          <p class="champ__erreur">La description est obligatoire (10 caractères au moins).</p>
-        }
-      </div>
-      <div class="grille">
+  <div class="disposition-saisie">
+    <form class="saisie" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+      <p class="aide note">
+        <pg-icone nom="aide" [taille]="14" />Les champs marqués d'un astérisque (*) sont
+        obligatoires.
+      </p>
+
+      <section class="bloc">
+        <h2><pg-icone nom="risques" />1. Identification du risque</h2>
         <div class="champ">
-          <label for="f-date">Date d'identification *</label>
-          <input id="f-date" type="date" formControlName="date_identification" [max]="aujourdhui" />
-        </div>
-        <div class="champ">
-          <label for="f-structure">Structure concernée *</label>
-          <select id="f-structure" formControlName="structure_uuid">
-            <option value="">Choisir…</option>
-            @for (s of structures(); track s.uuid) {
-              <option [value]="s.uuid">{{ s.libelle }}</option>
-            }
-          </select>
-          @if (invalide('structure_uuid')) {
-            <p class="champ__erreur">Choisissez la structure.</p>
-          }
-        </div>
-        <div class="champ">
-          <label for="f-origine-id">Origine de l'identification</label>
+          <label for="f-intitule">Intitulé du risque *</label>
           <input
-            id="f-origine-id"
-            formControlName="origine_identification"
-            placeholder="Rapport, réunion, veille…"
+            id="f-intitule"
+            formControlName="intitule"
+            maxlength="255"
+            placeholder="Ex. : baisse des recettes issues des produits extractifs"
           />
-        </div>
-      </div>
-    </section>
-
-    <section class="bloc">
-      <h2><pg-icone nom="dossier" />Classification</h2>
-      <div class="grille">
-        <div class="champ">
-          <label for="f-famille">Famille *</label>
-          <select id="f-famille" formControlName="famille_code">
-            <option value="">Choisir…</option>
-            @for (f of nomenclature.value()?.familles ?? []; track f.code) {
-              <option [value]="f.code">{{ f.code }} · {{ f.libelle }}</option>
-            }
-          </select>
-          @if (invalide('famille_code')) {
-            <p class="champ__erreur">Choisissez la famille.</p>
+          <p class="compteur" aria-live="polite">
+            Longueur du titre : {{ longueurIntitule() }} caractères
+          </p>
+          @if (invalide('intitule')) {
+            <p class="champ__erreur">L'intitulé est obligatoire (5 caractères au moins).</p>
           }
         </div>
         <div class="champ">
-          <label for="f-categorie">Catégorie *</label>
-          <select id="f-categorie" formControlName="categorie_code">
-            <option value="">
-              {{ categories().length ? 'Choisir…' : 'Choisir d’abord la famille' }}
-            </option>
-            @for (c of categories(); track c.code) {
-              <option [value]="c.code">{{ c.libelle }}</option>
+          <label for="f-description">Description détaillée *</label>
+          <textarea
+            id="f-description"
+            rows="4"
+            formControlName="description"
+            placeholder="Décrire le risque, son contexte, ses causes et ses conséquences potentielles sur les finances publiques"
+          ></textarea>
+          @if (invalide('description')) {
+            <p class="champ__erreur">La description est obligatoire (10 caractères au moins).</p>
+          }
+        </div>
+        <div class="grille grille--3">
+          <div class="champ">
+            <label for="f-famille">Catégorie / Famille *</label>
+            <select id="f-famille" formControlName="famille_code">
+              <option value="">Choisir…</option>
+              @for (f of nomenclature.value()?.familles ?? []; track f.code) {
+                <option [value]="f.code">{{ f.code }} · {{ f.libelle }}</option>
+              }
+            </select>
+            @if (invalide('famille_code')) {
+              <p class="champ__erreur">Choisissez la famille.</p>
             }
-          </select>
-          @if (invalide('categorie_code')) {
-            <p class="champ__erreur">Choisissez la catégorie.</p>
+          </div>
+          <div class="champ">
+            <label for="f-categorie">Sous-catégorie *</label>
+            <select id="f-categorie" formControlName="categorie_code">
+              <option value="">
+                {{ categories().length ? 'Choisir…' : 'Choisir d’abord la famille' }}
+              </option>
+              @for (c of categories(); track c.code) {
+                <option [value]="c.code">{{ c.libelle }}</option>
+              }
+            </select>
+            @if (invalide('categorie_code')) {
+              <p class="champ__erreur">Choisissez la sous-catégorie.</p>
+            }
+          </div>
+          <div class="champ">
+            <label for="f-nature-origine">Source du risque *</label>
+            <select id="f-nature-origine" formControlName="nature_origine_code">
+              <option value="">Choisir…</option>
+              @for (n of nomenclature.value()?.natures?.origine ?? []; track n.code) {
+                <option [value]="n.code">{{ n.libelle }}</option>
+              }
+            </select>
+            @if (invalide('nature_origine_code')) {
+              <p class="champ__erreur">Choisissez la source du risque.</p>
+            }
+          </div>
+          @if (sousCategories().length) {
+            <div class="champ">
+              <label for="f-sous-categorie">Précision</label>
+              <select id="f-sous-categorie" formControlName="sous_categorie_code">
+                <option value="">—</option>
+                @for (c of sousCategories(); track c.code) {
+                  <option [value]="c.code">{{ c.libelle }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+        <div class="grille grille--3">
+          <div class="champ">
+            <label for="f-horizon">Horizon temporel *</label>
+            <select id="f-horizon" formControlName="horizon_temporel">
+              <option value="">Choisir…</option>
+              @for (h of ['1', '3', '5']; track h) {
+                <option [value]="h">{{ libellesHorizon[+h] }}</option>
+              }
+            </select>
+            @if (invalide('horizon_temporel')) {
+              <p class="champ__erreur">Choisissez l'horizon.</p>
+            }
+          </div>
+          <div class="champ">
+            <label for="f-structure">Structure concernée *</label>
+            <select id="f-structure" formControlName="structure_uuid">
+              <option value="">Choisir…</option>
+              @for (s of structures(); track s.uuid) {
+                <option [value]="s.uuid">{{ s.libelle }}</option>
+              }
+            </select>
+            @if (invalide('structure_uuid')) {
+              <p class="champ__erreur">Choisissez la structure.</p>
+            }
+          </div>
+          <div class="champ">
+            <label for="f-date">Date d'identification *</label>
+            <input
+              id="f-date"
+              type="date"
+              formControlName="date_identification"
+              [max]="aujourdhui"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="audit" />2. Analyse initiale</h2>
+        <div class="champ">
+          <label for="f-facteurs">Facteurs déclencheurs *</label>
+          <textarea
+            id="f-facteurs"
+            rows="3"
+            formControlName="facteurs_declencheurs"
+            placeholder="Quels événements ou conditions peuvent provoquer la matérialisation de ce risque ?"
+          ></textarea>
+          @if (invalide('facteurs_declencheurs')) {
+            <p class="champ__erreur">Les facteurs déclencheurs sont obligatoires.</p>
           }
         </div>
         <div class="champ">
-          <label for="f-sous-categorie">Sous-catégorie</label>
-          <select id="f-sous-categorie" formControlName="sous_categorie_code">
-            <option value="">
-              {{ sousCategories().length ? '—' : 'Aucune pour cette catégorie' }}
-            </option>
-            @for (c of sousCategories(); track c.code) {
-              <option [value]="c.code">{{ c.libelle }}</option>
-            }
-          </select>
-        </div>
-      </div>
-      <div class="grille">
-        <div class="champ">
-          <label for="f-nature-origine">Origine *</label>
-          <select id="f-nature-origine" formControlName="nature_origine_code">
-            <option value="">Choisir…</option>
-            @for (n of nomenclature.value()?.natures?.origine ?? []; track n.code) {
-              <option [value]="n.code">{{ n.libelle }}</option>
-            }
-          </select>
-          @if (invalide('nature_origine_code')) {
-            <p class="champ__erreur">Choisissez l'origine du risque.</p>
+          <label for="f-canaux">Canaux de transmission budgétaire *</label>
+          <textarea
+            id="f-canaux"
+            rows="3"
+            formControlName="canaux_transmission"
+            placeholder="Effets possibles sur les recettes, les dépenses, le solde, la dette et la trésorerie"
+          ></textarea>
+          @if (invalide('canaux_transmission')) {
+            <p class="champ__erreur">Les canaux de transmission sont obligatoires.</p>
           }
         </div>
-        <div class="champ">
-          <label for="f-nature-mode">Mode</label>
-          <select id="f-nature-mode" formControlName="nature_mode_code">
-            <option value="">—</option>
-            @for (n of nomenclature.value()?.natures?.mode ?? []; track n.code) {
-              <option [value]="n.code">{{ n.libelle }}</option>
-            }
-          </select>
-        </div>
-        <div class="champ">
-          <label for="f-nature-caractere">Caractère</label>
-          <select id="f-nature-caractere" formControlName="nature_caractere_code">
-            <option value="">—</option>
-            @for (n of nomenclature.value()?.natures?.caractere ?? []; track n.code) {
-              <option [value]="n.code">{{ n.libelle }}</option>
-            }
-          </select>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="bloc">
-      <h2><pg-icone nom="horloge" />Temporalité</h2>
-      <fieldset class="horizons">
-        <legend>Horizon temporel *</legend>
-        @for (h of [1, 3, 5]; track h) {
-          <label class="horizons__option">
-            <input type="radio" formControlName="horizon_temporel" [value]="h" />
-            {{ libellesHorizon[h] }}
-          </label>
+      <section class="bloc">
+        <h2><pg-icone nom="partage" />3. Traçabilité et source</h2>
+        @if (uuid(); as u) {
+          <p class="aide">
+            Les sources de la fiche se gèrent dans son onglet
+            <a [routerLink]="['/risques', u]">Sources</a>.
+          </p>
+        } @else {
+          <div class="grille grille--2" [formGroup]="source">
+            <fieldset class="modes">
+              <legend>Mode de collecte *</legend>
+              <label class="modes__option">
+                <input type="radio" formControlName="mode" value="EN_LIGNE" />
+                Consultation d'un lien institutionnel
+              </label>
+              <label class="modes__option">
+                <input type="radio" formControlName="mode" value="DOCUMENT" />
+                Saisie manuelle avec pièce jointe
+              </label>
+              <label class="modes__option">
+                <input type="radio" formControlName="mode" value="IMPORT" />
+                Import structuré Excel / CSV
+              </label>
+              @if (sourceInvalide('mode')) {
+                <p class="champ__erreur">Choisissez le mode de collecte.</p>
+              }
+            </fieldset>
+            <div>
+              @switch (mode()) {
+                @case ('EN_LIGNE') {
+                  <div class="champ">
+                    <label for="s-url">URL de la source *</label>
+                    <input id="s-url" type="url" formControlName="url" placeholder="https://…" />
+                  </div>
+                }
+                @case ('DOCUMENT') {
+                  <div class="champ">
+                    <label for="s-documents">Documents justificatifs *</label>
+                    <input
+                      id="s-documents"
+                      type="file"
+                      multiple
+                      accept=".pdf,.doc,.docx,.xls,.xlsx"
+                      (change)="choisirFichiers($event)"
+                    />
+                    <p class="aide">PDF, Word ou Excel, 10 Mo au plus par fichier.</p>
+                  </div>
+                }
+                @case ('IMPORT') {
+                  <div class="champ">
+                    <label for="s-import">Fichier Excel ou CSV *</label>
+                    <input
+                      id="s-import"
+                      type="file"
+                      accept=".csv,.xls,.xlsx"
+                      (change)="choisirFichiers($event)"
+                    />
+                    <p class="aide">10 Mo au plus.</p>
+                  </div>
+                }
+                @default {
+                  <p class="aide">Choisissez d'abord le mode de collecte.</p>
+                }
+              }
+            </div>
+            <div class="champ">
+              <label for="s-institution">Institution source *</label>
+              <input
+                id="s-institution"
+                formControlName="institution"
+                maxlength="200"
+                placeholder="Ex. : Banque mondiale, FMI, ministère des Finances"
+              />
+              @if (sourceInvalide('institution')) {
+                <p class="champ__erreur">L'institution source est obligatoire.</p>
+              }
+            </div>
+            <div class="champ">
+              <label for="s-date">Date de réception / consultation *</label>
+              <input
+                id="s-date"
+                type="date"
+                formControlName="date_consultation"
+                [max]="aujourdhui"
+              />
+              @if (sourceInvalide('date_consultation')) {
+                <p class="champ__erreur">La date est obligatoire.</p>
+              }
+            </div>
+          </div>
         }
-      </fieldset>
-      <div class="grille">
-        <div class="champ">
-          <label for="f-debut">Début d'exposition</label>
-          <input id="f-debut" type="date" formControlName="date_debut_exposition" />
-        </div>
-        <div class="champ">
-          <label for="f-fin">Fin d'exposition</label>
-          <input id="f-fin" type="date" formControlName="date_fin_exposition" />
-        </div>
-        <div class="champ">
-          <label for="f-periode">Période de référence</label>
-          <input
-            id="f-periode"
-            formControlName="periode_reference"
-            maxlength="20"
-            placeholder="2026-T4"
-          />
-        </div>
-        <div class="champ">
-          <label for="f-tendance">Tendance</label>
-          <select id="f-tendance" formControlName="tendance">
-            <option value="">—</option>
-            @for (t of tendances; track t[0]) {
-              <option [value]="t[0]">{{ t[1] }}</option>
-            }
-          </select>
-        </div>
-        <div class="champ">
-          <label for="f-statut">Statut du risque</label>
-          <select id="f-statut" formControlName="statut_risque">
-            <option value="ACTIF">Actif</option>
-            <option value="INACTIF">Inactif</option>
-          </select>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="bloc">
-      <h2><pg-icone nom="partage" />Analyse</h2>
-      <div class="champ">
-        <label for="f-facteurs">Facteurs déclencheurs</label>
-        <textarea id="f-facteurs" rows="3" formControlName="facteurs_declencheurs"></textarea>
-      </div>
-      <div class="champ">
-        <label for="f-canaux">Canaux de transmission au budget</label>
-        <textarea id="f-canaux" rows="3" formControlName="canaux_transmission"></textarea>
-      </div>
-    </section>
+      <details class="bloc complements">
+        <summary><pg-icone nom="plus" [taille]="14" />4. Compléments (facultatif)</summary>
+        <div class="grille grille--3">
+          <div class="champ">
+            <label for="f-origine-id">Origine de l'identification</label>
+            <input
+              id="f-origine-id"
+              formControlName="origine_identification"
+              placeholder="Rapport, réunion, veille…"
+            />
+          </div>
+          <div class="champ">
+            <label for="f-nature-mode">Mode</label>
+            <select id="f-nature-mode" formControlName="nature_mode_code">
+              <option value="">—</option>
+              @for (n of nomenclature.value()?.natures?.mode ?? []; track n.code) {
+                <option [value]="n.code">{{ n.libelle }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="f-nature-caractere">Caractère</label>
+            <select id="f-nature-caractere" formControlName="nature_caractere_code">
+              <option value="">—</option>
+              @for (n of nomenclature.value()?.natures?.caractere ?? []; track n.code) {
+                <option [value]="n.code">{{ n.libelle }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="f-debut">Début d'exposition</label>
+            <input id="f-debut" type="date" formControlName="date_debut_exposition" />
+          </div>
+          <div class="champ">
+            <label for="f-fin">Fin d'exposition</label>
+            <input id="f-fin" type="date" formControlName="date_fin_exposition" />
+          </div>
+          <div class="champ">
+            <label for="f-periode">Période de référence</label>
+            <input
+              id="f-periode"
+              formControlName="periode_reference"
+              maxlength="20"
+              placeholder="2026-T4"
+            />
+          </div>
+          <div class="champ">
+            <label for="f-tendance">Tendance</label>
+            <select id="f-tendance" formControlName="tendance">
+              <option value="">—</option>
+              @for (t of tendances; track t[0]) {
+                <option [value]="t[0]">{{ t[1] }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="f-statut">Statut du risque</label>
+            <select id="f-statut" formControlName="statut_risque">
+              <option value="ACTIF">Actif</option>
+              <option value="INACTIF">Inactif</option>
+            </select>
+          </div>
+        </div>
+      </details>
 
-    @if (erreur(); as m) {
-      <div class="message message--erreur" role="alert">
-        {{ m }}
-        @if (erreursChamps().length) {
-          <ul>
-            @for (e of erreursChamps(); track $index) {
-              <li>{{ e }}</li>
-            }
-          </ul>
-        }
-        @if (versionDepassee()) {
-          <button type="button" class="lien" (click)="recharger()">Recharger la fiche</button>
+      @if (erreur(); as m) {
+        <div class="message message--erreur" role="alert">
+          {{ m }}
+          @if (erreursChamps().length) {
+            <ul>
+              @for (e of erreursChamps(); track $index) {
+                <li>{{ e }}</li>
+              }
+            </ul>
+          }
+          @if (ficheCreee(); as f) {
+            <a [routerLink]="['/risques', f.uuid]">Ouvrir la fiche {{ f.reference }}</a>
+          }
+          @if (versionDepassee()) {
+            <button type="button" class="lien" (click)="recharger()">Recharger la fiche</button>
+          }
+        </div>
+      }
+      <div class="boutons boutons--droite">
+        @if (uuid()) {
+          <a class="bouton bouton--secondaire" [routerLink]="['/risques', uuid()]">Annuler</a>
+          <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+            <pg-icone nom="coche" />Enregistrer les modifications
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="bouton bouton--secondaire"
+            (click)="reinitialiser()"
+            [disabled]="envoi() || !!ficheCreee()"
+          >
+            Réinitialiser
+          </button>
+          <button
+            type="submit"
+            class="bouton bouton--secondaire"
+            [disabled]="envoi() || !!ficheCreee()"
+          >
+            Enregistrer le brouillon
+          </button>
+          <button
+            type="button"
+            class="bouton bouton--principal"
+            (click)="enregistrer(true)"
+            [disabled]="envoi() || !!ficheCreee()"
+          >
+            <pg-icone nom="envoi" />Soumettre pour vérification
+          </button>
         }
       </div>
-    }
-    <div class="boutons">
-      <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
-        <pg-icone nom="coche" />{{
-          uuid() ? 'Enregistrer les modifications' : 'Créer le brouillon'
-        }}
-      </button>
-      <a
-        class="bouton bouton--secondaire"
-        [routerLink]="uuid() ? ['/risques', uuid()] : ['/risques']"
-        >Annuler</a
-      >
-    </div>
-  </form>
+    </form>
+
+    <aside class="cote-saisie">
+      <section class="carte">
+        <h2><pg-icone nom="recherche" />Mes risques récents</h2>
+        @for (f of recents.value() ?? []; track f.uuid) {
+          <a class="recent" [routerLink]="['/risques', f.uuid]">
+            <span class="recent__ref"
+              >{{ f.reference }} · {{ libellesCircuit[f.statut_circuit] }}</span
+            >
+            <span class="recent__titre">{{ f.intitule }}</span>
+            <span class="doux">{{ f.famille.code }} · {{ jour(f.date_identification) }}</span>
+          </a>
+        } @empty {
+          <p class="doux">Vous n'avez encore enregistré aucun risque.</p>
+        }
+        <a class="lien-tout" routerLink="/risques">Afficher tout</a>
+      </section>
+    </aside>
+  </div>
 }

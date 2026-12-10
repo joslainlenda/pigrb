@@ -230,7 +230,8 @@ export interface paths {
         put?: never;
         /**
          * Faire avancer une fiche dans le circuit de validation
-         * @description soumettre (BROUILLON ou A_CORRIGER → SOUMIS) : auteur, pigrb.risque.saisir ; motif (réponse) obligatoire depuis A_CORRIGER.
+         * @description soumettre (BROUILLON ou A_CORRIGER → SOUMIS) : auteur, pigrb.risque.saisir ; au moins une source (422 sinon) ;
+         *     motif (réponse) obligatoire depuis A_CORRIGER.
          *     demander_correction (→ A_CORRIGER, motif obligatoire) : depuis SOUMIS avec pigrb.risque.valider_technique,
          *     depuis VALIDE_TECHNIQUE avec pigrb.risque.valider.
          *     valider_technique (SOUMIS → VALIDE_TECHNIQUE) : pigrb.risque.valider_technique.
@@ -449,8 +450,9 @@ export interface paths {
         put?: never;
         /**
          * Ajouter une source (auteur, fiche en BROUILLON ou A_CORRIGER)
-         * @description EN_LIGNE : institution et url obligatoires, date de consultation (aujourd'hui par défaut), sans fichier.
-         *     DOCUMENT : institution et fichier PDF, Word ou Excel (10 Mo au plus).
+         * @description Toute source : institution et date de réception ou de consultation obligatoires.
+         *     EN_LIGNE : url obligatoire, sans fichier.
+         *     DOCUMENT : fichier PDF, Word ou Excel (10 Mo au plus) ; une source par fichier.
          *     IMPORT : fichier CSV ou Excel ; le bilan des lignes sera rempli par l'import des données économiques (étape 5e).
          *     Le fichier reste EN_ATTENTE jusqu'à l'analyse antivirus.
          */
@@ -695,8 +697,10 @@ export interface components {
              * @enum {string|null}
              */
             statut_risque?: "ACTIF" | "INACTIF" | null;
-            facteurs_declencheurs?: string | null;
-            canaux_transmission?: string | null;
+            /** @description Analyse initiale, longueur libre */
+            facteurs_declencheurs: string;
+            /** @description Analyse initiale, longueur libre */
+            canaux_transmission: string;
         };
         /** @description Mêmes champs que FicheRisqueSaisie, tous facultatifs. */
         FicheRisqueModification: {
@@ -726,8 +730,8 @@ export interface components {
             tendance?: "HAUSSE" | "STABLE" | "BAISSE" | null;
             /** @enum {string|null} */
             statut_risque?: "ACTIF" | "INACTIF" | null;
-            facteurs_declencheurs?: string | null;
-            canaux_transmission?: string | null;
+            facteurs_declencheurs?: string;
+            canaux_transmission?: string;
         };
         FicheRisqueResume: {
             /** Format: uuid */
@@ -780,13 +784,23 @@ export interface components {
             version: number;
         };
         SourceSaisie: {
-            /** @enum {string} */
+            /**
+             * @description Mode de collecte : lien institutionnel, saisie avec pièce jointe, import
+             * @enum {string}
+             */
             type: "EN_LIGNE" | "DOCUMENT" | "IMPORT";
-            institution?: string | null;
-            /** Format: uri */
+            /** @description Institution source */
+            institution: string;
+            /**
+             * Format: uri
+             * @description Obligatoire pour EN_LIGNE
+             */
             url?: string | null;
-            /** Format: date */
-            date_consultation?: string | null;
+            /**
+             * Format: date
+             * @description Date de réception ou de consultation, pas dans le futur
+             */
+            date_consultation: string;
             /** Format: date */
             date_document?: string | null;
             version_document?: string | null;

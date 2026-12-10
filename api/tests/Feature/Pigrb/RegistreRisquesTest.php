@@ -42,10 +42,15 @@ function saisieFiche(array $remplacements = []): array
     ], $remplacements);
 }
 
-function creerFiche(TestCase $test, CompteUtilisateur $auteur, array $remplacements = []): FicheRisque
+/** Fiche en brouillon, avec une source en ligne (exigée pour la soumettre) sauf demande contraire. */
+function creerFiche(TestCase $test, CompteUtilisateur $auteur, array $remplacements = [], bool $avecSource = true): FicheRisque
 {
     $test->actingAs($auteur);
     $uuid = $test->postJson(FICHES, saisieFiche($remplacements))->assertCreated()->json('uuid');
+    if ($avecSource) {
+        $test->postJson(FICHES."/{$uuid}/sources", ['type' => 'EN_LIGNE', 'institution' => 'Banque centrale (fictif)',
+            'url' => 'https://exemple.cd/conjoncture', 'date_consultation' => '2026-11-15'])->assertCreated();
+    }
 
     return FicheRisque::query()->where('uuid', $uuid)->firstOrFail();
 }
@@ -110,8 +115,13 @@ it('contrôle la cohérence de la classification et des natures côté serveur',
         ->assertUnprocessable()->assertJsonValidationErrors(['date_fin_exposition'], 'erreurs');
     $this->postJson(FICHES, saisieFiche(['statut_risque' => 'CLOTURE']))->assertUnprocessable();
     $this->postJson(FICHES, saisieFiche(['sous_categorie_code' => 'INCONNUE']))->assertUnprocessable();
+    // Analyse initiale obligatoire, de longueur libre.
+    $this->postJson(FICHES, saisieFiche(['facteurs_declencheurs' => null, 'canaux_transmission' => '']))
+        ->assertUnprocessable()->assertJsonValidationErrors(['facteurs_declencheurs', 'canaux_transmission'], 'erreurs');
 
     expect(FicheRisque::query()->count())->toBe(0);
+
+    $this->postJson(FICHES, saisieFiche(['facteurs_declencheurs' => str_repeat('Facteur fictif. ', 800)]))->assertCreated();
 });
 
 it('refuse une fiche hors du périmètre de saisie', function () {
@@ -202,21 +212,27 @@ it('mène une fiche de la saisie à la clôture en séparant les fonctions', fun
 
 it('ajoute des sources en ligne, des documents et des imports à une fiche', function () {
     $saisie = compteAvecRole('PIGRB_SAISIE', 'DIV-RB');
-    $fiche = creerFiche($this, $saisie);
+    $fiche = creerFiche($this, $saisie, [], false);
     $url = FICHES."/{$fiche->uuid}/sources";
 
-    $this->postJson($url, ['type' => 'EN_LIGNE', 'institution' => 'Banque centrale (fictif)', 'url' => 'https://exemple.cd/rapport'])
-        ->assertCreated()->assertJsonPath('date_consultation', Dates::aujourdhui());
-    $this->postJson($url, ['type' => 'EN_LIGNE', 'institution' => 'Banque centrale (fictif)'])->assertUnprocessable();
+    // Pas de soumission sans source (section « Traçabilité et source » du modèle de la DEAMB).
+    transitionFiche($this, $saisie, $fiche, 'soumettre')->assertUnprocessable()->assertJsonValidationErrors(['sources'], 'erreurs');
+
+    $this->postJson($url, ['type' => 'EN_LIGNE', 'institution' => 'Banque centrale (fictif)', 'url' => 'https://exemple.cd/rapport',
+        'date_consultation' => Dates::aujourdhui()])->assertCreated()->assertJsonPath('date_consultation', Dates::aujourdhui());
+    $this->postJson($url, ['type' => 'EN_LIGNE', 'institution' => 'Banque centrale (fictif)', 'date_consultation' => '2026-11-01'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['url'], 'erreurs');
+    $this->postJson($url, ['type' => 'EN_LIGNE', 'url' => 'https://exemple.cd/rapport'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['institution', 'date_consultation'], 'erreurs');
 
     $pdf = UploadedFile::fake()->create('note.pdf', 120, 'application/pdf');
-    $document = $this->post($url, ['type' => 'DOCUMENT', 'institution' => 'Ministère (fictif)', 'date_document' => '2026-10-01',
+    $document = $this->post($url, ['type' => 'DOCUMENT', 'institution' => 'Ministère (fictif)', 'date_consultation' => '2026-11-02', 'date_document' => '2026-10-01',
         'version_document' => 'v2', 'fichier' => $pdf], ['Accept' => 'application/json'])
         ->assertCreated()->assertJsonPath('fichier.statut_analyse', 'EN_ATTENTE');
 
-    $this->post($url, ['type' => 'DOCUMENT', 'institution' => 'Ministère (fictif)',
+    $this->post($url, ['type' => 'DOCUMENT', 'institution' => 'Ministère (fictif)', 'date_consultation' => '2026-11-02',
         'fichier' => UploadedFile::fake()->create('photo.png', 10, 'image/png')], ['Accept' => 'application/json'])->assertUnprocessable();
-    $this->post($url, ['type' => 'IMPORT', 'fichier' => UploadedFile::fake()->createWithContent('serie.csv', "annee;valeur\n2025;1\n")],
+    $this->post($url, ['type' => 'IMPORT', 'institution' => 'INS (fictif)', 'date_consultation' => '2026-11-03', 'fichier' => UploadedFile::fake()->createWithContent('serie.csv', "annee;valeur\n2025;1\n")],
         ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('lignes_lues', null);
 
     expect($this->getJson($url)->assertOk()->json())->toHaveCount(3);

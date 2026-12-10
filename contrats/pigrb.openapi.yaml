@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a implémentée : registre des risques budgétaires
     (RRB) — nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
@@ -132,7 +132,8 @@ paths:
       tags: [Registre]
       summary: Faire avancer une fiche dans le circuit de validation
       description: |
-        soumettre (BROUILLON ou A_CORRIGER → SOUMIS) : auteur, pigrb.risque.saisir ; motif (réponse) obligatoire depuis A_CORRIGER.
+        soumettre (BROUILLON ou A_CORRIGER → SOUMIS) : auteur, pigrb.risque.saisir ; au moins une source (422 sinon) ;
+        motif (réponse) obligatoire depuis A_CORRIGER.
         demander_correction (→ A_CORRIGER, motif obligatoire) : depuis SOUMIS avec pigrb.risque.valider_technique,
         depuis VALIDE_TECHNIQUE avec pigrb.risque.valider.
         valider_technique (SOUMIS → VALIDE_TECHNIQUE) : pigrb.risque.valider_technique.
@@ -230,8 +231,9 @@ paths:
       tags: [Registre]
       summary: Ajouter une source (auteur, fiche en BROUILLON ou A_CORRIGER)
       description: |
-        EN_LIGNE : institution et url obligatoires, date de consultation (aujourd'hui par défaut), sans fichier.
-        DOCUMENT : institution et fichier PDF, Word ou Excel (10 Mo au plus).
+        Toute source : institution et date de réception ou de consultation obligatoires.
+        EN_LIGNE : url obligatoire, sans fichier.
+        DOCUMENT : fichier PDF, Word ou Excel (10 Mo au plus) ; une source par fichier.
         IMPORT : fichier CSV ou Excel ; le bilan des lignes sera rempli par l'import des données économiques (étape 5e).
         Le fichier reste EN_ATTENTE jusqu'à l'analyse antivirus.
       x-permission: pigrb.risque.saisir
@@ -418,7 +420,8 @@ components:
 
     FicheRisqueSaisie:
       type: object
-      required: [intitule, description, date_identification, structure_uuid, famille_code, categorie_code, nature_origine_code, horizon_temporel]
+      required: [intitule, description, date_identification, structure_uuid, famille_code, categorie_code, nature_origine_code, horizon_temporel,
+        facteurs_declencheurs, canaux_transmission]
       properties:
         intitule: { type: string, minLength: 5, maxLength: 255 }
         description: { type: string, minLength: 10, maxLength: 10000 }
@@ -438,8 +441,8 @@ components:
         periode_reference: { type: [string, 'null'], maxLength: 20 }
         tendance: { type: [string, 'null'], enum: [HAUSSE, STABLE, BAISSE, null] }
         statut_risque: { type: [string, 'null'], enum: [ACTIF, INACTIF, null], description: ACTIF par défaut ; CLOTURE passe par le circuit }
-        facteurs_declencheurs: { type: [string, 'null'], maxLength: 5000 }
-        canaux_transmission: { type: [string, 'null'], maxLength: 5000 }
+        facteurs_declencheurs: { type: string, minLength: 1, description: 'Analyse initiale, longueur libre' }
+        canaux_transmission: { type: string, minLength: 1, description: 'Analyse initiale, longueur libre' }
 
     FicheRisqueModification:
       description: Mêmes champs que FicheRisqueSaisie, tous facultatifs.
@@ -463,8 +466,8 @@ components:
         periode_reference: { type: [string, 'null'] }
         tendance: { type: [string, 'null'], enum: [HAUSSE, STABLE, BAISSE, null] }
         statut_risque: { type: [string, 'null'], enum: [ACTIF, INACTIF, null] }
-        facteurs_declencheurs: { type: [string, 'null'] }
-        canaux_transmission: { type: [string, 'null'] }
+        facteurs_declencheurs: { type: string, minLength: 1 }
+        canaux_transmission: { type: string, minLength: 1 }
 
     FicheRisqueResume:
       type: object
@@ -526,12 +529,12 @@ components:
 
     SourceSaisie:
       type: object
-      required: [type]
+      required: [type, institution, date_consultation]
       properties:
-        type: { type: string, enum: [EN_LIGNE, DOCUMENT, IMPORT] }
-        institution: { type: [string, 'null'], maxLength: 200 }
-        url: { type: [string, 'null'], format: uri }
-        date_consultation: { type: [string, 'null'], format: date }
+        type: { type: string, enum: [EN_LIGNE, DOCUMENT, IMPORT], description: 'Mode de collecte : lien institutionnel, saisie avec pièce jointe, import' }
+        institution: { type: string, maxLength: 200, description: Institution source }
+        url: { type: [string, 'null'], format: uri, description: Obligatoire pour EN_LIGNE }
+        date_consultation: { type: string, format: date, description: 'Date de réception ou de consultation, pas dans le futur' }
         date_document: { type: [string, 'null'], format: date }
         version_document: { type: [string, 'null'], maxLength: 50 }
         commentaire: { type: [string, 'null'], maxLength: 2000 }

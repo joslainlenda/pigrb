@@ -16,7 +16,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Sources d'une fiche (référence, section 3.5). Une fiche peut en avoir plusieurs, de trois types :
- * - EN_LIGNE : institution, adresse web, date de consultation (aujourd'hui par défaut) ;
+ * Toute source porte l'institution et la date de réception ou de consultation (modèle de la DEAMB).
+ * - EN_LIGNE : adresse web ;
  * - DOCUMENT : PDF, Word ou Excel, avec institution, date et version du document ;
  * - IMPORT : fichier CSV ou Excel de données. Son bilan (lignes lues, acceptées, rejetées, rapport
  *   d'erreurs) sera rempli par le moteur d'import des données économiques (étape 5e).
@@ -44,9 +45,9 @@ final class SourcesFiche
         $type = $entree['type'] ?? null;
         $valide = Validator::make($entree + ['fichier' => $fichier], [
             'type' => ['required', Rule::in(FicheSource::TYPES)],
-            'institution' => [$type === 'IMPORT' ? 'nullable' : 'required', 'string', 'max:200'],
+            'institution' => ['required', 'string', 'max:200'],
             'url' => ['required_if:type,EN_LIGNE', 'nullable', 'url:http,https', 'max:2048'],
-            'date_consultation' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.Dates::aujourdhui()],
+            'date_consultation' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.Dates::aujourdhui()],
             'date_document' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.Dates::aujourdhui()],
             'version_document' => ['nullable', 'string', 'max:50'],
             'commentaire' => ['nullable', 'string', 'max:2000'],
@@ -56,6 +57,9 @@ final class SourcesFiche
             ],
         ], [
             'url.required_if' => 'L\'adresse web est obligatoire pour une source en ligne.',
+            'institution.required' => 'L\'institution source est obligatoire.',
+            'date_consultation.required' => 'La date de réception ou de consultation est obligatoire.',
+            'date_consultation.before_or_equal' => 'La date de réception ou de consultation ne peut pas être dans le futur.',
             'fichier.required' => 'Joignez le fichier.',
             'fichier.prohibited' => 'Une source en ligne ne comporte pas de fichier.',
             'fichier.mimes' => $type === 'IMPORT' ? 'Le fichier doit être au format CSV ou Excel.' : 'Le fichier doit être au format PDF, Word ou Excel.',
@@ -72,7 +76,7 @@ final class SourcesFiche
                 'type' => $type,
                 'institution' => $texte('institution'),
                 'url' => $type === 'EN_LIGNE' ? $texte('url') : null,
-                'date_consultation' => $type === 'EN_LIGNE' ? ($valide['date_consultation'] ?? Dates::aujourdhui()) : null,
+                'date_consultation' => $valide['date_consultation'],
                 'date_document' => $type === 'DOCUMENT' ? ($valide['date_document'] ?? null) : null,
                 'version_document' => $type === 'DOCUMENT' ? $texte('version_document') : null,
                 'document_id' => $document?->id,

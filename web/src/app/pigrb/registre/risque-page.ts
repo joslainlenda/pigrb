@@ -65,6 +65,7 @@ export class RisquePage {
   protected readonly libellesSource = LIBELLES_SOURCE;
   protected readonly actionsCircuit = ACTIONS_CIRCUIT;
   protected readonly etapesCircuit = ETAPES_CIRCUIT;
+  protected readonly aujourdhui = new Date().toISOString().slice(0, 10);
 
   protected readonly lecture = rxResource({
     params: () => this.uuid(),
@@ -204,7 +205,7 @@ export class RisquePage {
     type: this.fb.control<SourceSaisie['type']>('EN_LIGNE'),
     institution: [''],
     url: [''],
-    date_consultation: [''],
+    date_consultation: [new Date().toISOString().slice(0, 10)],
     date_document: [''],
     version_document: [''],
     commentaire: [''],
@@ -218,15 +219,21 @@ export class RisquePage {
   protected ajouterSource(): void {
     const v = this.source.getRawValue();
     const vide = (x: string): string | null => x.trim() || null;
+    if (!v.institution.trim() || !v.date_consultation) {
+      this.erreur.set(
+        'L’institution source et la date de réception ou de consultation sont obligatoires.',
+      );
+      return;
+    }
     if (v.type !== 'EN_LIGNE' && !this.fichier()) {
       this.erreur.set('Joignez le fichier de la source.');
       return;
     }
     const saisie: SourceSaisie = {
       type: v.type,
-      institution: vide(v.institution),
+      institution: v.institution.trim(),
       url: v.type === 'EN_LIGNE' ? vide(v.url) : null,
-      date_consultation: v.type === 'EN_LIGNE' ? vide(v.date_consultation) : null,
+      date_consultation: v.date_consultation,
       date_document: v.type === 'DOCUMENT' ? vide(v.date_document) : null,
       version_document: v.type === 'DOCUMENT' ? vide(v.version_document) : null,
       commentaire: vide(v.commentaire),
@@ -239,7 +246,7 @@ export class RisquePage {
         next: () => {
           this.envoi.set(false);
           this.ajoutSource.set(false);
-          this.source.reset({ type: 'EN_LIGNE' });
+          this.source.reset({ type: 'EN_LIGNE', date_consultation: this.aujourdhui });
           this.fichier.set(null);
           this.annonce.set('Source ajoutée.');
           this.sources.reload();

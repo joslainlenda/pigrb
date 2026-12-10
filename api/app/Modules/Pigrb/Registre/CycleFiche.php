@@ -118,6 +118,11 @@ final class CycleFiche
             throw new AuthorizationException('La validation finale doit être faite par une autre personne que la validation technique.');
         }
 
+        // Section « Traçabilité et source » du modèle de la DEAMB : au moins une source pour soumettre.
+        if ($action === 'soumettre' && ! $fiche->sources()->exists()) {
+            throw ValidationException::withMessages(['sources' => 'Ajoutez au moins une source avant de soumettre la fiche.']);
+        }
+
         $motif = $motif !== null && trim($motif) !== '' ? trim($motif) : null;
         // La resoumission d'une fiche corrigée porte la réponse de l'auteur.
         if ($motifObligatoire || ($action === 'soumettre' && $fiche->statut_circuit === StatutCircuit::ACorriger)) {

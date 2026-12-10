@@ -265,19 +265,22 @@
                     </select>
                   </div>
                   <div class="champ">
-                    <label for="s-institution"
-                      >Institution{{ source.controls.type.value === 'IMPORT' ? '' : ' *' }}</label
-                    >
+                    <label for="s-institution">Institution source *</label>
                     <input id="s-institution" formControlName="institution" maxlength="200" />
+                  </div>
+                  <div class="champ">
+                    <label for="s-consultation">Date de réception / consultation *</label>
+                    <input
+                      id="s-consultation"
+                      type="date"
+                      formControlName="date_consultation"
+                      [max]="aujourdhui"
+                    />
                   </div>
                   @if (source.controls.type.value === 'EN_LIGNE') {
                     <div class="champ">
                       <label for="s-url">Adresse (URL) *</label>
                       <input id="s-url" type="url" formControlName="url" placeholder="https://" />
-                    </div>
-                    <div class="champ">
-                      <label for="s-consultation">Consultée le</label>
-                      <input id="s-consultation" type="date" formControlName="date_consultation" />
                     </div>
                   } @else {
                     @if (source.controls.type.value === 'DOCUMENT') {
@@ -370,7 +373,7 @@
                 }
                 <span class="doux">
                   @if (s.date_consultation) {
-                    Consultée le {{ jour(s.date_consultation) }} ·
+                    Reçue ou consultée le {{ jour(s.date_consultation) }} ·
                   }
                   @if (s.date_document) {
                     Document du {{ jour(s.date_document) }} ·

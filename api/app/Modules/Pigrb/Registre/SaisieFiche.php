@@ -59,9 +59,12 @@ final class SaisieFiche
             'periode_reference' => ['nullable', 'string', 'max:20'],
             'tendance' => ['nullable', Rule::in(['HAUSSE', 'STABLE', 'BAISSE'])],
             'statut_risque' => ['nullable', Rule::in(['ACTIF', 'INACTIF'])],
-            'facteurs_declencheurs' => $texte(5000),
-            'canaux_transmission' => $texte(5000),
+            // Analyse initiale du modèle de la DEAMB : obligatoire, longueur libre.
+            'facteurs_declencheurs' => ['required', 'string'],
+            'canaux_transmission' => ['required', 'string'],
         ], [
+            'facteurs_declencheurs.required' => 'Les facteurs déclencheurs sont obligatoires.',
+            'canaux_transmission.required' => 'Les canaux de transmission budgétaire sont obligatoires.',
             'date_identification.before_or_equal' => 'La date d\'identification ne peut pas être dans le futur.',
             'date_fin_exposition.after_or_equal' => 'La fin de l\'exposition ne peut pas précéder son début.',
             'horizon_temporel.in' => 'L\'horizon doit être de 1, 3 ou 5 ans.',
