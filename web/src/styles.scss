@@ -12,6 +12,12 @@
   --pg-drapeau-rouge: #ed1c24;
   --pg-primaire: #006e9e;
   --pg-primaire-fonce: #00557a;
+  /* Séries des graphiques, dans cet ordre fixe (palette validée daltonisme, 10/12/2026). */
+  --pg-serie-1: #006e9e;
+  --pg-serie-2: #f47230;
+  --pg-serie-3: #00b894;
+  --pg-serie-4: #f2a600;
+  --pg-serie-5: #ee7fac;
   --pg-action: #18181b;
   --pg-action-survol: #000000;
   --pg-fond: #ffffff;
@@ -56,6 +62,11 @@
 :root[data-theme='sombre'] {
   --pg-primaire: #4fb3e0;
   --pg-primaire-fonce: #7cc8ec;
+  --pg-serie-1: #338ced;
+  --pg-serie-2: #e76624;
+  --pg-serie-3: #00a888;
+  --pg-serie-4: #d28e05;
+  --pg-serie-5: #e24d8b;
   --pg-action: #f4f4f5;
   --pg-action-survol: #ffffff;
   --pg-texte-sur-action: #18181b;

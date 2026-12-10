@@ -265,122 +265,13 @@ h2 {
   }
 }
 
-/* Histogramme d'une seule série : barres fines arrondies en tête, aujourd'hui accentué. */
-.histogramme {
-  &__zone {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 2px;
-    background: repeating-linear-gradient(
-      to top,
-      transparent 0,
-      transparent calc(25% - 1px),
-      var(--pg-ligne) calc(25% - 1px),
-      var(--pg-ligne) 25%
-    );
-    background-size: 100% 170px;
-    background-repeat: no-repeat;
-  }
-  &__colonne {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    cursor: default;
-
-    &:hover .histogramme__barre {
-      filter: brightness(1.1);
-    }
-  }
-  &__piste {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 4px;
-    width: 100%;
-    height: 170px;
-    border-bottom: 1px solid var(--pg-bordure);
-  }
-  &__barre {
-    width: 55%;
-    max-width: 36px;
-    border-radius: 4px 4px 0 0;
-    background: color-mix(in srgb, var(--pg-primaire) 55%, var(--pg-surface));
-  }
-  &__colonne--jour &__barre {
-    background: var(--pg-primaire);
-  }
-  &__valeur {
-    font-size: 11.5px;
-    font-variant-numeric: tabular-nums;
-    color: var(--pg-texte-doux);
-  }
-  &__colonne--jour &__valeur {
-    font-weight: 600;
-    color: var(--pg-texte-fort);
-  }
-  &__jour {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    font-size: 11.5px;
-    color: var(--pg-texte-doux);
-    text-transform: capitalize;
-
-    small {
-      font-size: 11px;
-      color: var(--pg-texte-pale);
-    }
-  }
-  &__colonne--jour &__jour {
-    font-weight: 600;
-    color: var(--pg-texte-fort);
-  }
-}
-
-/* Répartitions par statut : une ligne par statut, barre fine relative au plus grand. */
+/* Répartitions par statut : anneau ECharts, total au centre, légende avec nombres et parts. */
 .repartition {
-  &__lignes {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    li {
-      display: grid;
-      grid-template-columns: minmax(110px, 40%) 1fr auto;
-      align-items: center;
-      gap: 12px;
-      font-size: 13px;
-    }
-  }
-  &__libelle {
-    color: var(--pg-texte);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  &__piste {
-    height: 8px;
-    border-radius: 4px;
-    background: var(--pg-surface-douce);
-    overflow: hidden;
-  }
-  &__barre {
-    display: block;
-    height: 100%;
-    border-radius: 4px;
-    background: var(--pg-primaire);
-  }
-  &__nombre {
-    min-width: 3ch;
-    text-align: right;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--pg-texte-fort);
+  &__corps {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    align-items: center;
+    gap: 18px;
   }
   &__notes {
     display: flex;
@@ -415,5 +306,96 @@ h2 {
     dd {
       color: var(--pg-alerte);
     }
+  }
+}
+
+.anneau {
+  position: relative;
+
+  &__centre {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+
+    strong {
+      font-size: 22px;
+      font-weight: 680;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--pg-texte-fort);
+    }
+    span {
+      font-size: 11.5px;
+      color: var(--pg-texte-doux);
+    }
+  }
+}
+
+.legende {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 10px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+  &__puce {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+
+    @for $i from 1 through 5 {
+      &[data-serie='#{$i}'] {
+        background: var(--pg-serie-#{$i});
+      }
+    }
+  }
+  &__libelle {
+    color: var(--pg-texte);
+    line-height: 1.25;
+  }
+  &__valeur {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+
+    strong {
+      font-weight: 600;
+      color: var(--pg-texte-fort);
+    }
+    small {
+      font-size: 11px;
+      color: var(--pg-texte-doux);
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .repartition__corps {
+    grid-template-columns: 1fr;
+  }
+}
+
+.couverture__texte {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--pg-texte-doux);
+
+  strong {
+    color: var(--pg-texte-fort);
   }
 }

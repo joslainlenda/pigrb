@@ -67,7 +67,7 @@
 
   <div class="panneaux">
     @if (journal(); as j) {
-      <figure class="panneau panneau--large histogramme">
+      <figure class="panneau panneau--large">
         <figcaption class="panneau__tete">
           <span class="panneau__titre"
             ><pg-icone nom="audit" [taille]="16" />Actions enregistrées par jour</span
@@ -76,23 +76,7 @@
             >{{ nombre(j.total) }} sur 7 jours · moyenne {{ nombre(j.moyenne) }} par jour</span
           >
         </figcaption>
-        <div class="histogramme__zone" aria-hidden="true">
-          @for (b of j.barres; track b.date) {
-            <div
-              class="histogramme__colonne"
-              [class.histogramme__colonne--jour]="b.aujourdhui"
-              [title]="b.long + ' : ' + b.nombre + ' action(s)'"
-            >
-              <div class="histogramme__piste">
-                <span class="histogramme__valeur">{{ b.nombre }}</span>
-                <span class="histogramme__barre" [style.height.%]="b.hauteur"></span>
-              </div>
-              <span class="histogramme__jour"
-                >{{ b.aujourdhui ? 'Auj.' : b.jour }}<small>{{ b.numero }}</small></span
-              >
-            </div>
-          }
-        </div>
+        <pg-graphique class="histogramme" [options]="j.options" [hauteur]="240" />
         <table class="visuellement-masque">
           <caption>
             Actions enregistrées par jour
@@ -104,10 +88,10 @@
             </tr>
           </thead>
           <tbody>
-            @for (b of j.barres; track b.date) {
+            @for (p of j.jours; track p.date) {
               <tr>
-                <td>{{ b.long }}</td>
-                <td>{{ b.nombre }}</td>
+                <td>{{ p.long }}</td>
+                <td>{{ p.nombre }}</td>
               </tr>
             }
           </tbody>
@@ -123,17 +107,29 @@
           </h2>
           <a class="panneau__lien" [routerLink]="r.lien">Voir tout</a>
         </div>
-        <ul class="repartition__lignes">
-          @for (l of r.lignes; track l.libelle) {
-            <li>
-              <span class="repartition__libelle">{{ l.libelle }}</span>
-              <span class="repartition__piste" aria-hidden="true"
-                ><span class="repartition__barre" [style.width.%]="l.part"></span
-              ></span>
-              <span class="repartition__nombre">{{ nombre(l.nombre) }}</span>
-            </li>
-          }
-        </ul>
+        <div class="repartition__corps">
+          <div class="anneau">
+            <pg-graphique [options]="r.options" [hauteur]="140" />
+            <div class="anneau__centre">
+              <strong>{{ nombre(r.total) }}</strong>
+              <span>au total</span>
+            </div>
+          </div>
+          <ul class="legende">
+            @for (l of r.lignes; track l.libelle) {
+              <li>
+                <span class="legende__puce" [attr.data-serie]="l.serie + 1"></span>
+                <span class="legende__libelle"
+                  >{{ l.libelle }}<span class="visuellement-masque"> : </span></span
+                >
+                <span class="legende__valeur"
+                  ><strong>{{ nombre(l.nombre) }}</strong
+                  ><span class="visuellement-masque">, </span><small>{{ l.part }} %</small></span
+                >
+              </li>
+            }
+          </ul>
+        </div>
         <dl class="repartition__notes">
           @for (n of r.notes; track n.libelle) {
             <div [class.repartition__note--alerte]="n.alerte">
@@ -142,6 +138,21 @@
             </div>
           }
         </dl>
+      </section>
+    }
+
+    @if (couverture(); as c) {
+      <section class="panneau couverture" aria-labelledby="titre-couverture">
+        <div class="panneau__tete">
+          <h2 class="panneau__titre" id="titre-couverture">
+            <pg-icone nom="cle" [taille]="16" />Agents actifs disposant d'un compte
+          </h2>
+        </div>
+        <pg-graphique [options]="c.options" [hauteur]="180" />
+        <p class="couverture__texte">
+          <strong>{{ nombre(c.avecCompte) }}</strong> agents actifs sur
+          <strong>{{ nombre(c.actifs) }}</strong> ont un compte ({{ c.taux }} %).
+        </p>
       </section>
     }
   </div>

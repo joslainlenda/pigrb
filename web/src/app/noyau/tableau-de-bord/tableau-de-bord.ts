@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Statistiques } from '../../api/types';
 import { SessionService } from '../../auth/session.service';
+import { Couleurs, Graphique, OptionsGraphique } from '../../ui/graphique';
 import { Icone, NomIcone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
 import { LIBELLES_STATUT_AGENT } from '../agents/agents.service';
@@ -45,7 +46,10 @@ interface Repartition {
   titre: string;
   icone: NomIcone;
   total: number;
-  lignes: { libelle: string; nombre: number; part: number }[];
+  /** Une ligne par statut, couleur dans l'ordre fixe des séries ; part en % du total. */
+  lignes: { libelle: string; nombre: number; part: number; serie: number }[];
+  /** Anneau : options ECharts selon les couleurs du thème. */
+  options: (c: Couleurs) => OptionsGraphique;
   lien: string;
   /** Mentions sous la répartition (par exemple les connexions du jour). */
   notes: { libelle: string; nombre: number; alerte?: boolean }[];
@@ -63,7 +67,7 @@ interface Attention {
  */
 @Component({
   selector: 'pg-tableau-de-bord',
-  imports: [RouterLink, Icone],
+  imports: [RouterLink, Graphique, Icone],
   templateUrl: './tableau-de-bord.html',
   styleUrl: './tableau-de-bord.scss',
 })
@@ -83,31 +87,136 @@ export class TableauDeBord {
   protected readonly repartitions = computed<Repartition[]>(() => repartitions(this.stats.value()));
   protected readonly attention = computed<Attention[]>(() => attention(this.stats.value()));
 
-  /** Histogramme des 7 derniers jours : hauteur relative au plus grand jour. */
+  /** Histogramme des 7 derniers jours, aujourd'hui accentué. */
   protected readonly journal = computed(() => {
     const j = this.stats.value()?.journal;
     if (!j) {
       return null;
     }
-    const serie = j.par_jour;
-    const max = Math.max(1, ...serie.map((p) => p.nombre));
-    const total = serie.reduce((n, p) => n + p.nombre, 0);
-    return {
-      total,
-      moyenne: Math.round(total / Math.max(1, serie.length)),
-      barres: serie.map((p, i) => {
-        const date = new Date(p.date + 'T12:00:00Z');
-        return {
-          date: p.date,
-          jour: JOUR_COURT.format(date).replace('.', ''),
-          numero: NUMERO_JOUR.format(date),
-          long: JOUR_LONG.format(date),
-          nombre: p.nombre,
-          hauteur: p.nombre ? Math.max(4, Math.round((p.nombre / max) * 100)) : 0,
-          aujourdhui: i === serie.length - 1,
-        };
-      }),
-    };
+    const jours = j.par_jour.map((p, i) => {
+      const date = new Date(p.date + 'T12:00:00Z');
+      const aujourdhui = i === j.par_jour.length - 1;
+      return {
+        date: p.date,
+        court: aujourdhui
+          ? "Aujourd'hui"
+          : `${JOUR_COURT.format(date).replace('.', '')} ${NUMERO_JOUR.format(date)}`,
+        long: JOUR_LONG.format(date),
+        nombre: p.nombre,
+        aujourdhui,
+      };
+    });
+    const total = jours.reduce((n, p) => n + p.nombre, 0);
+    const moyenne = Math.round(total / Math.max(1, jours.length));
+    const options = (c: Couleurs): OptionsGraphique => ({
+      animationDuration: 600,
+      textStyle: { fontFamily: c.police },
+      grid: { left: 8, right: 8, top: 28, bottom: 4, containLabel: true },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow', shadowStyle: { color: c.surfaceDouce, opacity: 0.6 } },
+        backgroundColor: c.surface,
+        borderColor: c.bordure,
+        textStyle: { color: c.texte, fontFamily: c.police, fontSize: 12 },
+        formatter: (p: unknown) => {
+          const point = (p as { dataIndex: number }[])[0];
+          const jour = jours[point?.dataIndex ?? 0];
+          return jour ? `${jour.long}<br/><b>${NOMBRE.format(jour.nombre)}</b> action(s)` : '';
+        },
+      },
+      xAxis: {
+        type: 'category',
+        data: jours.map((p) => p.court),
+        axisTick: { show: false },
+        axisLine: { lineStyle: { color: c.bordure } },
+        axisLabel: { color: c.texteDoux, fontSize: 11.5, fontFamily: c.police },
+      },
+      yAxis: {
+        type: 'value',
+        splitNumber: 4,
+        axisLabel: { color: c.textePale, fontSize: 11, fontFamily: c.police },
+        splitLine: { lineStyle: { color: c.ligne } },
+      },
+      series: [
+        {
+          type: 'bar',
+          barMaxWidth: 34,
+          data: jours.map((p) => ({
+            value: p.nombre,
+            itemStyle: {
+              color: c.series[0],
+              opacity: p.aujourdhui ? 1 : 0.55,
+              borderRadius: [4, 4, 0, 0],
+            },
+          })),
+          label: {
+            show: true,
+            position: 'top',
+            color: c.texteDoux,
+            fontSize: 11,
+            fontFamily: c.police,
+          },
+          emphasis: { itemStyle: { opacity: 1 } },
+          markLine: {
+            silent: true,
+            symbol: 'none',
+            lineStyle: { color: c.textePale, type: 'dashed', width: 1 },
+            label: {
+              formatter: `moyenne ${NOMBRE.format(moyenne)}`,
+              color: c.textePale,
+              fontSize: 11,
+              position: 'insideEndTop',
+            },
+            data: [{ yAxis: moyenne }],
+          },
+        },
+      ],
+    });
+    return { total, moyenne, jours, options };
+  });
+
+  /** Jauge : part des agents actifs qui disposent d'un compte utilisateur. */
+  protected readonly couverture = computed(() => {
+    const a = this.stats.value()?.agents;
+    if (!a) {
+      return null;
+    }
+    const actifs = a.par_statut['ACTIF'] ?? 0;
+    const avecCompte = Math.max(0, actifs - a.sans_compte);
+    const taux = actifs ? Math.round((avecCompte / actifs) * 100) : 0;
+    const options = (c: Couleurs): OptionsGraphique => ({
+      animationDuration: 800,
+      series: [
+        {
+          type: 'gauge',
+          startAngle: 210,
+          endAngle: -30,
+          min: 0,
+          max: 100,
+          radius: '95%',
+          center: ['50%', '58%'],
+          progress: { show: true, roundCap: true, width: 14, itemStyle: { color: c.series[0] } },
+          axisLine: { roundCap: true, lineStyle: { width: 14, color: [[1, c.bordure]] } },
+          pointer: { show: false },
+          axisTick: { show: false },
+          splitLine: { show: false },
+          axisLabel: { show: false },
+          anchor: { show: false },
+          title: { show: false },
+          detail: {
+            offsetCenter: [0, '0%'],
+            valueAnimation: true,
+            formatter: '{value} %',
+            color: c.texte,
+            fontSize: 28,
+            fontWeight: 650,
+            fontFamily: c.police,
+          },
+          data: [{ value: taux }],
+        },
+      ],
+    });
+    return { actifs, avecCompte, taux, options };
   });
 
   protected readonly vide = computed(
@@ -181,12 +290,60 @@ function repartition(
   libelles: Record<string, string>,
   parStatut: Record<string, number>,
 ): Repartition['lignes'] {
-  const lignes = Object.entries(libelles).map(([code, libelle]) => ({
+  const lignes = Object.entries(libelles).map(([code, libelle], serie) => ({
     libelle,
     nombre: parStatut[code] ?? 0,
+    serie,
   }));
-  const max = Math.max(1, ...lignes.map((l) => l.nombre));
-  return lignes.map((l) => ({ ...l, part: l.nombre ? Math.max(2, (l.nombre / max) * 100) : 0 }));
+  const total = lignes.reduce((n, l) => n + l.nombre, 0);
+  return lignes.map((l) => ({
+    ...l,
+    part: total ? Math.round((l.nombre / total) * 1000) / 10 : 0,
+  }));
+}
+
+function statuts(
+  libelles: Record<string, string>,
+  parStatut: Record<string, number>,
+): Pick<Repartition, 'lignes' | 'options'> {
+  const lignes = repartition(libelles, parStatut);
+  return { lignes, options: anneau(lignes) };
+}
+
+/** Anneau d'une répartition : un segment par statut, 2 px de surface entre les segments. */
+function anneau(lignes: Repartition['lignes']): (c: Couleurs) => OptionsGraphique {
+  return (c) => ({
+    animationDuration: 700,
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: c.surface,
+      borderColor: c.bordure,
+      textStyle: { color: c.texte, fontFamily: c.police, fontSize: 12 },
+      formatter: (p: unknown) => {
+        const point = p as { name: string; value: number; percent: number };
+        return `${point.name}<br/><b>${NOMBRE.format(point.value)}</b> · ${point.percent} %`;
+      },
+    },
+    series: [
+      {
+        type: 'pie',
+        radius: ['62%', '88%'],
+        avoidLabelOverlap: false,
+        padAngle: 1.5,
+        itemStyle: { borderRadius: 4, borderColor: c.surface, borderWidth: 2 },
+        label: { show: false },
+        labelLine: { show: false },
+        emphasis: { scale: true, scaleSize: 4 },
+        data: lignes
+          .filter((l) => l.nombre > 0)
+          .map((l) => ({
+            name: l.libelle,
+            value: l.nombre,
+            itemStyle: { color: c.series[l.serie % c.series.length] },
+          })),
+      },
+    ],
+  });
 }
 
 function repartitions(s: Statistiques | undefined): Repartition[] {
@@ -197,7 +354,7 @@ function repartitions(s: Statistiques | undefined): Repartition[] {
       titre: 'Demandes par statut',
       icone: 'demandes',
       total: s.demandes.total,
-      lignes: repartition(LIBELLES_STATUT_DEMANDE_INTERNE, s.demandes.par_statut),
+      ...statuts(LIBELLES_STATUT_DEMANDE_INTERNE, s.demandes.par_statut),
       lien: '/demandes',
       notes: [
         { libelle: "Reçues aujourd'hui", nombre: s.demandes.recues.aujourdhui },
@@ -212,7 +369,7 @@ function repartitions(s: Statistiques | undefined): Repartition[] {
       titre: 'Agents par statut',
       icone: 'agents',
       total: s.agents.total,
-      lignes: repartition(LIBELLES_STATUT_AGENT, s.agents.par_statut),
+      ...statuts(LIBELLES_STATUT_AGENT, s.agents.par_statut),
       lien: '/agents',
       notes: [
         { libelle: 'Acceptés par formulaire', nombre: s.agents.acceptes.total },
@@ -226,7 +383,7 @@ function repartitions(s: Statistiques | undefined): Repartition[] {
       titre: 'Comptes par statut',
       icone: 'comptes',
       total: s.comptes.total,
-      lignes: repartition(LIBELLES_STATUT_COMPTE, s.comptes.par_statut),
+      ...statuts(LIBELLES_STATUT_COMPTE, s.comptes.par_statut),
       lien: '/comptes',
       notes: [
         { libelle: "Connectés aujourd'hui", nombre: s.comptes.connectes_aujourdhui },

@@ -83,15 +83,16 @@ describe('TableauDeBord', () => {
     );
   });
 
-  it('trace les 7 jours du journal, aujourd’hui accentué, avec un tableau pour les lecteurs d’écran', () => {
+  it('trace les 7 jours du journal et les anneaux, avec les données en texte', () => {
     const element = rendre();
-    const barres = element.querySelectorAll<HTMLElement>('.histogramme__barre');
 
-    expect(barres).toHaveLength(7);
-    expect(barres[0].style.height).toBe('0%');
-    expect(barres[5].style.height).toBe('100%');
-    expect(element.querySelectorAll('.histogramme__colonne--jour')).toHaveLength(1);
-    expect(element.querySelectorAll('.histogramme table tbody tr')).toHaveLength(7);
+    expect(element.querySelectorAll('pg-graphique')).toHaveLength(4);
+    expect(element.querySelectorAll('figure table tbody tr')).toHaveLength(7);
+    const legende = Array.from(
+      element.querySelectorAll('.repartition')[0].querySelectorAll('.legende li'),
+    ).map((l) => l.textContent?.replace(/\s+/g, ' ').replace(' :', ' :').trim());
+    expect(legende[0]).toBe('En attente : 5, 11.9 %');
+    expect(element.querySelector('.couverture__texte')?.textContent).toContain('10');
   });
 
   it('explique l’absence de rubrique du noyau', () => {
