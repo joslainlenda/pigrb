@@ -1,0 +1,595 @@
+openapi: 3.1.0
+info:
+  title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
+  version: 0.1.0
+  description: |
+    Contrat d'API du lot 2 (module PIGRB). Étape 5a implémentée : registre des risques budgétaires
+    (RRB) — nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
+    Référence fonctionnelle : document de la DEAMB ; conception : docs/pigrb-proposition.md.
+
+    Mêmes conventions que contrats/noyau.openapi.yaml : snake_case, dates ISO 8601, objets désignés
+    par `uuid` et nomenclature par `code`, listes `{donnees, meta}`, erreurs RFC 9457, ETag et
+    If-Match (428 sans en-tête, 412 si version dépassée), session Sanctum SPA, `x-permission`.
+
+    Visibilité : une fiche n'est visible que si sa structure relève du périmètre
+    `pigrb.risque.consulter` du compte ; un brouillon n'est visible que de son auteur. Sinon 404.
+servers:
+  - url: https://pigrb.example.cd/api/v1/pigrb
+    description: Adresse provisoire, à remplacer par l'hébergement retenu
+tags:
+  - name: Nomenclature
+    description: Familles, catégories et sous-catégories de risques, natures du risque
+  - name: Registre
+    description: Registre des risques budgétaires (RRB) et circuit de validation des fiches
+
+security:
+  - sessionSpa: []
+
+paths:
+  /nomenclature:
+    get:
+      tags: [Nomenclature]
+      summary: Familles, catégories et sous-catégories de risques, natures par axe (valeurs actives)
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Nomenclature
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Nomenclature' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /fiches:
+    get:
+      tags: [Registre]
+      summary: Registre des risques visibles par le compte
+      x-permission: pigrb.risque.consulter
+      parameters:
+        - { name: q, in: query, description: Intitulé ou référence, schema: { type: string, maxLength: 100 } }
+        - { name: famille, in: query, schema: { type: string } }
+        - { name: categorie, in: query, schema: { type: string } }
+        - { name: statut_circuit, in: query, schema: { $ref: '#/components/schemas/StatutCircuit' } }
+        - { name: statut_risque, in: query, schema: { $ref: '#/components/schemas/StatutRisque' } }
+        - { name: horizon, in: query, schema: { type: integer, enum: [1, 3, 5] } }
+        - { name: structure, in: query, description: Structure et ses sous-structures, schema: { type: string, format: uuid } }
+        - { name: annee, in: query, description: Année de la date d'identification, schema: { type: integer } }
+        - { name: mes_fiches, in: query, schema: { type: boolean } }
+        - { name: tri, in: query, schema: { type: string, enum: [reference, -reference, intitule, -intitule, cree_le, -cree_le], default: -reference } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/ParPage' }
+      responses:
+        '200':
+          description: Page de fiches
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [donnees, meta]
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/FicheRisqueResume' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+    post:
+      tags: [Registre]
+      summary: Créer une fiche (statut BROUILLON, référence RB-AAAA-NNNN attribuée par le serveur)
+      description: La structure doit relever du périmètre `pigrb.risque.saisir` du compte.
+      x-permission: pigrb.risque.saisir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FicheRisqueSaisie' }
+      responses:
+        '201':
+          description: Fiche créée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FicheRisque' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /fiches/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Registre]
+      summary: Détail d'une fiche, avec les actions possibles pour le compte
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Fiche
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FicheRisque' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Registre]
+      summary: Modifier une fiche (auteur seulement, en BROUILLON ou A_CORRIGER)
+      description: Modification partielle ; un champ envoyé à null est effacé. Anciennes et nouvelles valeurs vont à l'historique.
+      x-permission: pigrb.risque.saisir
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FicheRisqueModification' }
+      responses:
+        '200':
+          description: Fiche modifiée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FicheRisque' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { description: Fiche ni en brouillon ni à corriger }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /fiches/{uuid}/transitions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Registre]
+      summary: Faire avancer une fiche dans le circuit de validation
+      description: |
+        soumettre (BROUILLON ou A_CORRIGER → SOUMIS) : auteur, pigrb.risque.saisir ; motif (réponse) obligatoire depuis A_CORRIGER.
+        demander_correction (→ A_CORRIGER, motif obligatoire) : depuis SOUMIS avec pigrb.risque.valider_technique,
+        depuis VALIDE_TECHNIQUE avec pigrb.risque.valider.
+        valider_technique (SOUMIS → VALIDE_TECHNIQUE) : pigrb.risque.valider_technique.
+        valider (VALIDE_TECHNIQUE → VALIDE) : pigrb.risque.valider, pas par le validateur technique.
+        cloturer (VALIDE → CLOTURE, statut du risque CLOTURE, motif obligatoire) : pigrb.risque.cloturer.
+        L'auteur ne vérifie ni ne valide sa propre fiche.
+      x-permission: pigrb.risque.saisir | pigrb.risque.valider_technique | pigrb.risque.valider | pigrb.risque.cloturer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { $ref: '#/components/schemas/ActionFiche' }
+                motif: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: Nouvel état de la fiche
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FicheRisque' }
+        '403': { description: 'Permission absente, hors périmètre, ou séparation des fonctions' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Action impossible au statut actuel }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /fiches/{uuid}/historique:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Registre]
+      summary: Historique de la fiche, du plus récent au plus ancien
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Étapes
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/EtapeFiche' } }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /fiches/{uuid}/commentaires:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Registre]
+      summary: Commentaires de la fiche, du plus ancien au plus récent
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Commentaires
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CommentaireFiche' } }
+    post:
+      tags: [Registre]
+      summary: Ajouter une observation
+      description: Réservé aux participants au circuit (saisie, validation technique ou finale sur la structure de la fiche).
+      x-permission: pigrb.risque.consulter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [texte]
+              properties:
+                texte: { type: string, minLength: 2, maxLength: 2000 }
+      responses:
+        '201':
+          description: Commentaire ajouté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommentaireFiche' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /fiches/{uuid}/sources:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Registre]
+      summary: Sources de la fiche
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Sources
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SourceFiche' } }
+    post:
+      tags: [Registre]
+      summary: Ajouter une source (auteur, fiche en BROUILLON ou A_CORRIGER)
+      description: |
+        EN_LIGNE : institution et url obligatoires, date de consultation (aujourd'hui par défaut), sans fichier.
+        DOCUMENT : institution et fichier PDF, Word ou Excel (10 Mo au plus).
+        IMPORT : fichier CSV ou Excel ; le bilan des lignes sera rempli par l'import des données économiques (étape 5e).
+        Le fichier reste EN_ATTENTE jusqu'à l'analyse antivirus.
+      x-permission: pigrb.risque.saisir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SourceSaisie' }
+          multipart/form-data:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/SourceSaisie' }
+                - type: object
+                  properties:
+                    fichier: { type: string, format: binary }
+      responses:
+        '201':
+          description: Source ajoutée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SourceFiche' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { description: Fiche ni en brouillon ni à corriger }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /fiches/{uuid}/sources/{source}:
+    parameters:
+      - { $ref: '#/components/parameters/Uuid' }
+      - { name: source, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [Registre]
+      summary: Retirer une source (auteur, fiche en BROUILLON ou A_CORRIGER)
+      x-permission: pigrb.risque.saisir
+      responses:
+        '204': { description: Source retirée }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Fiche ni en brouillon ni à corriger }
+
+  /fiches/{uuid}/sources/{source}/lien:
+    parameters:
+      - { $ref: '#/components/parameters/Uuid' }
+      - { name: source, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Registre]
+      summary: Lien signé de 5 minutes vers le fichier d'une source, s'il est déclaré sain
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Lien
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, expire_le]
+                properties:
+                  url: { type: string }
+                  expire_le: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Fichier en cours d'analyse antivirus ou infecté }
+
+components:
+  securitySchemes:
+    sessionSpa:
+      type: apiKey
+      in: cookie
+      name: pigrb_session
+      description: Cookie de session Laravel Sanctum ; chaque requête modifiante envoie aussi l'en-tête X-XSRF-TOKEN.
+
+  headers:
+    ETag:
+      description: Version de la ressource, à renvoyer dans If-Match
+      schema: { type: string, example: '"7"' }
+
+  parameters:
+    Uuid:
+      name: uuid
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    ParPage:
+      name: par_page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      schema: { type: string }
+
+  responses:
+    Validation:
+      description: Données invalides
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Interdit:
+      description: Permission absente, hors périmètre, ou séparation des fonctions
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Introuvable:
+      description: Ressource introuvable (ou non visible, sans le révéler)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    VersionDepassee:
+      description: La ressource a été modifiée entre-temps ; recharger avant de réessayer
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+
+  schemas:
+    Probleme:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        id_requete: { type: string, format: uuid }
+        erreurs:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+
+    MetaPagination:
+      type: object
+      required: [page, par_page, total]
+      properties:
+        page: { type: integer }
+        par_page: { type: integer }
+        total: { type: integer }
+
+    CodeLibelle:
+      type: object
+      required: [code, libelle]
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+
+    Nomenclature:
+      type: object
+      required: [familles, natures]
+      properties:
+        familles:
+          type: array
+          items:
+            type: object
+            required: [code, libelle, categories]
+            properties:
+              code: { type: string, example: R1 }
+              libelle: { type: string }
+              categories:
+                type: array
+                items:
+                  type: object
+                  required: [code, libelle, sous_categories]
+                  properties:
+                    code: { type: string, example: R1_INFLATION }
+                    libelle: { type: string }
+                    sous_categories: { type: array, items: { $ref: '#/components/schemas/CodeLibelle' } }
+        natures:
+          type: object
+          required: [origine, mode, caractere]
+          properties:
+            origine: { type: array, items: { $ref: '#/components/schemas/CodeLibelle' } }
+            mode: { type: array, items: { $ref: '#/components/schemas/CodeLibelle' } }
+            caractere: { type: array, items: { $ref: '#/components/schemas/CodeLibelle' } }
+
+    StatutCircuit:
+      type: string
+      enum: [BROUILLON, SOUMIS, A_CORRIGER, VALIDE_TECHNIQUE, VALIDE, CLOTURE]
+    StatutRisque:
+      type: string
+      enum: [ACTIF, INACTIF, CLOTURE]
+    ActionFiche:
+      type: string
+      enum: [soumettre, demander_correction, valider_technique, valider, cloturer]
+
+    FicheRisqueSaisie:
+      type: object
+      required: [intitule, description, date_identification, structure_uuid, famille_code, categorie_code, nature_origine_code, horizon_temporel]
+      properties:
+        intitule: { type: string, minLength: 5, maxLength: 255 }
+        description: { type: string, minLength: 10, maxLength: 10000 }
+        date_identification: { type: string, format: date, description: Pas dans le futur }
+        responsable_agent_uuid: { type: [string, 'null'], format: uuid }
+        structure_uuid: { type: string, format: uuid, description: 'Direction, division ou bureau concerné' }
+        origine_identification: { type: [string, 'null'], maxLength: 255 }
+        famille_code: { type: string }
+        categorie_code: { type: string, description: Doit appartenir à la famille }
+        sous_categorie_code: { type: [string, 'null'], description: Doit appartenir à la catégorie }
+        nature_origine_code: { type: string, description: 'Axe ORIGINE (ENDOGENE, EXOGENE)' }
+        nature_mode_code: { type: [string, 'null'], description: 'Axe MODE (DIRECT, INDIRECT)' }
+        nature_caractere_code: { type: [string, 'null'], description: 'Axe CARACTERE (EXPLICITE, CONTINGENT)' }
+        horizon_temporel: { type: integer, enum: [1, 3, 5] }
+        date_debut_exposition: { type: [string, 'null'], format: date }
+        date_fin_exposition: { type: [string, 'null'], format: date, description: Pas avant le début }
+        periode_reference: { type: [string, 'null'], maxLength: 20 }
+        tendance: { type: [string, 'null'], enum: [HAUSSE, STABLE, BAISSE, null] }
+        statut_risque: { type: [string, 'null'], enum: [ACTIF, INACTIF, null], description: ACTIF par défaut ; CLOTURE passe par le circuit }
+        facteurs_declencheurs: { type: [string, 'null'], maxLength: 5000 }
+        canaux_transmission: { type: [string, 'null'], maxLength: 5000 }
+
+    FicheRisqueModification:
+      description: Mêmes champs que FicheRisqueSaisie, tous facultatifs.
+      type: object
+      properties:
+        intitule: { type: string }
+        description: { type: string }
+        date_identification: { type: string, format: date }
+        responsable_agent_uuid: { type: [string, 'null'], format: uuid }
+        structure_uuid: { type: string, format: uuid }
+        origine_identification: { type: [string, 'null'] }
+        famille_code: { type: string }
+        categorie_code: { type: string }
+        sous_categorie_code: { type: [string, 'null'] }
+        nature_origine_code: { type: string }
+        nature_mode_code: { type: [string, 'null'] }
+        nature_caractere_code: { type: [string, 'null'] }
+        horizon_temporel: { type: integer, enum: [1, 3, 5] }
+        date_debut_exposition: { type: [string, 'null'], format: date }
+        date_fin_exposition: { type: [string, 'null'], format: date }
+        periode_reference: { type: [string, 'null'] }
+        tendance: { type: [string, 'null'], enum: [HAUSSE, STABLE, BAISSE, null] }
+        statut_risque: { type: [string, 'null'], enum: [ACTIF, INACTIF, null] }
+        facteurs_declencheurs: { type: [string, 'null'] }
+        canaux_transmission: { type: [string, 'null'] }
+
+    FicheRisqueResume:
+      type: object
+      required: [uuid, reference, intitule, famille, categorie, structure, horizon_temporel, date_identification, statut_risque, statut_circuit, auteur, cree_le]
+      properties:
+        uuid: { type: string, format: uuid }
+        reference: { type: string, example: RB-2026-0001 }
+        intitule: { type: string }
+        famille: { $ref: '#/components/schemas/CodeLibelle' }
+        categorie: { $ref: '#/components/schemas/CodeLibelle' }
+        structure:
+          type: object
+          required: [uuid, code, libelle]
+          properties:
+            uuid: { type: string, format: uuid }
+            code: { type: string }
+            libelle: { type: string }
+        horizon_temporel: { type: integer, enum: [1, 3, 5] }
+        date_identification: { type: string, format: date }
+        statut_risque: { $ref: '#/components/schemas/StatutRisque' }
+        statut_circuit: { $ref: '#/components/schemas/StatutCircuit' }
+        auteur: { type: [string, 'null'] }
+        cree_le: { type: string, format: date-time }
+
+    FicheRisque:
+      allOf:
+        - { $ref: '#/components/schemas/FicheRisqueResume' }
+        - type: object
+          required: [description, sous_categorie, responsable, origine_identification, nature_origine, nature_mode, nature_caractere,
+            date_debut_exposition, date_fin_exposition, periode_reference, tendance, facteurs_declencheurs, canaux_transmission,
+            est_auteur, actions, version]
+          properties:
+            description: { type: string }
+            sous_categorie: { oneOf: [ { $ref: '#/components/schemas/CodeLibelle' }, { type: 'null' } ] }
+            responsable:
+              oneOf:
+                - type: object
+                  required: [uuid, nom_complet]
+                  properties:
+                    uuid: { type: string, format: uuid }
+                    nom_complet: { type: string }
+                - { type: 'null' }
+            origine_identification: { type: [string, 'null'] }
+            nature_origine: { $ref: '#/components/schemas/CodeLibelle' }
+            nature_mode: { oneOf: [ { $ref: '#/components/schemas/CodeLibelle' }, { type: 'null' } ] }
+            nature_caractere: { oneOf: [ { $ref: '#/components/schemas/CodeLibelle' }, { type: 'null' } ] }
+            date_debut_exposition: { type: [string, 'null'], format: date }
+            date_fin_exposition: { type: [string, 'null'], format: date }
+            periode_reference: { type: [string, 'null'] }
+            tendance: { type: [string, 'null'], enum: [HAUSSE, STABLE, BAISSE, null] }
+            facteurs_declencheurs: { type: [string, 'null'] }
+            canaux_transmission: { type: [string, 'null'] }
+            est_auteur: { type: boolean }
+            actions:
+              type: array
+              description: Ce que le compte peut faire maintenant (modifier, ou une action du circuit)
+              items: { type: string, enum: [modifier, soumettre, demander_correction, valider_technique, valider, cloturer] }
+            version: { type: integer }
+
+    SourceSaisie:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [EN_LIGNE, DOCUMENT, IMPORT] }
+        institution: { type: [string, 'null'], maxLength: 200 }
+        url: { type: [string, 'null'], format: uri }
+        date_consultation: { type: [string, 'null'], format: date }
+        date_document: { type: [string, 'null'], format: date }
+        version_document: { type: [string, 'null'], maxLength: 50 }
+        commentaire: { type: [string, 'null'], maxLength: 2000 }
+
+    SourceFiche:
+      type: object
+      required: [uuid, type, institution, url, date_consultation, date_document, version_document, fichier,
+        lignes_lues, lignes_acceptees, lignes_rejetees, rapport_erreurs, commentaire, auteur, cree_le]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, enum: [EN_LIGNE, DOCUMENT, IMPORT] }
+        institution: { type: [string, 'null'] }
+        url: { type: [string, 'null'] }
+        date_consultation: { type: [string, 'null'], format: date }
+        date_document: { type: [string, 'null'], format: date }
+        version_document: { type: [string, 'null'] }
+        fichier:
+          oneOf:
+            - type: object
+              required: [nom, taille, statut_analyse]
+              properties:
+                nom: { type: [string, 'null'] }
+                taille: { type: integer }
+                statut_analyse: { type: string, enum: [EN_ATTENTE, SAIN, INFECTE] }
+            - { type: 'null' }
+        lignes_lues: { type: [integer, 'null'] }
+        lignes_acceptees: { type: [integer, 'null'] }
+        lignes_rejetees: { type: [integer, 'null'] }
+        rapport_erreurs: { type: [string, 'null'] }
+        commentaire: { type: [string, 'null'] }
+        auteur: { type: [string, 'null'] }
+        cree_le: { type: string, format: date-time }
+
+    CommentaireFiche:
+      type: object
+      required: [uuid, type, texte, auteur, cree_le]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, enum: [OBSERVATION, DEMANDE_CORRECTION, REPONSE, VALIDATION, CLOTURE] }
+        texte: { type: string }
+        auteur: { type: [string, 'null'] }
+        cree_le: { type: string, format: date-time }
+
+    EtapeFiche:
+      type: object
+      required: [horodatage, acteur, action, statut_avant, statut_apres, commentaire, modifications]
+      properties:
+        horodatage: { type: string, format: date-time }
+        acteur: { type: [string, 'null'] }
+        action: { type: string, enum: [creer, modifier, soumettre, demander_correction, valider_technique, valider, cloturer] }
+        statut_avant: { oneOf: [ { $ref: '#/components/schemas/StatutCircuit' }, { type: 'null' } ] }
+        statut_apres: { $ref: '#/components/schemas/StatutCircuit' }
+        commentaire: { type: [string, 'null'] }
+        modifications:
+          type: [object, 'null']
+          description: Champ modifié → ancienne et nouvelle valeur (forme saisie, codes et uuid)
+          additionalProperties:
+            type: object
+            properties:
+              avant: {}
+              apres: {}

@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npx --yes @redocly/cli@latest lint contrats/noyau.openapi.yaml --extends=minimal
+      - run: npx --yes @redocly/cli@latest lint contrats/pigrb.openapi.yaml --extends=minimal
 
   secrets:
     name: Recherche de secrets
