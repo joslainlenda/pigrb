@@ -18,9 +18,10 @@ return [
         'disque' => env('NOYAU_DISQUE_DOCUMENTS', env('FILESYSTEM_DISK', 'local')),
     ],
 
-    // Analyse antivirus des fichiers reçus : clamd (démon ClamAV) ; « developpement » sur le poste local seulement.
+    // Analyse antivirus des fichiers reçus : clamd (démon ClamAV) en ligne ; « developpement » par
+    // défaut sur le poste local (APP_ENV=local), où les fichiers sont déclarés sains dès le dépôt.
     'antivirus' => [
-        'pilote' => env('NOYAU_ANTIVIRUS', 'clamd'),
+        'pilote' => env('NOYAU_ANTIVIRUS', env('APP_ENV') === 'local' ? 'developpement' : 'clamd'),
         'hote' => env('NOYAU_CLAMD_HOTE', '127.0.0.1'),
         'port' => (int) env('NOYAU_CLAMD_PORT', 3310),
     ],
