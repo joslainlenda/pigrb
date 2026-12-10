@@ -8,21 +8,41 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { BarChart, GaugeChart, PieChart } from 'echarts/charts';
-import { GridComponent, TooltipComponent } from 'echarts/components';
+import { BarChart, GaugeChart, LineChart, PieChart } from 'echarts/charts';
+import { GridComponent, MarkLineComponent, TooltipComponent } from 'echarts/components';
 import { type ComposeOption, type ECharts, init, use } from 'echarts/core';
-import type { BarSeriesOption, GaugeSeriesOption, PieSeriesOption } from 'echarts/charts';
-import type { GridComponentOption, TooltipComponentOption } from 'echarts/components';
+import type {
+  BarSeriesOption,
+  GaugeSeriesOption,
+  LineSeriesOption,
+  PieSeriesOption,
+} from 'echarts/charts';
+import type {
+  GridComponentOption,
+  MarkLineComponentOption,
+  TooltipComponentOption,
+} from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
 
 // Seuls les modules utilisés sont embarqués (Apache ECharts, licence Apache 2.0).
-use([BarChart, PieChart, GaugeChart, GridComponent, TooltipComponent, SVGRenderer]);
+use([
+  BarChart,
+  LineChart,
+  PieChart,
+  GaugeChart,
+  GridComponent,
+  MarkLineComponent,
+  TooltipComponent,
+  SVGRenderer,
+]);
 
 export type OptionsGraphique = ComposeOption<
   | BarSeriesOption
+  | LineSeriesOption
   | PieSeriesOption
   | GaugeSeriesOption
   | GridComponentOption
+  | MarkLineComponentOption
   | TooltipComponentOption
 >;
 
@@ -30,10 +50,13 @@ export type OptionsGraphique = ComposeOption<
 export interface Couleurs {
   series: string[];
   texte: string;
+  texteFort: string;
   texteDoux: string;
   textePale: string;
   ligne: string;
   bordure: string;
+  bordureForte: string;
+  alerte: string;
   surface: string;
   surfaceDouce: string;
   police: string;
@@ -47,10 +70,13 @@ function lireCouleurs(): Couleurs {
   return {
     series: [1, 2, 3, 4, 5].map((i) => jeton(`--pg-serie-${i}`, '#006e9e')),
     texte: jeton('--pg-texte', '#18181b'),
+    texteFort: jeton('--pg-texte-fort', '#09090b'),
     texteDoux: jeton('--pg-texte-doux', '#52525b'),
     textePale: jeton('--pg-texte-pale', '#71717a'),
     ligne: jeton('--pg-ligne', '#ecedef'),
     bordure: jeton('--pg-bordure', '#e4e4e7'),
+    bordureForte: jeton('--pg-bordure-forte', '#a1a1aa'),
+    alerte: jeton('--pg-alerte', '#b45309'),
     surface: jeton('--pg-surface', '#ffffff'),
     surfaceDouce: jeton('--pg-surface-douce', '#f4f4f5'),
     police: POLICE,

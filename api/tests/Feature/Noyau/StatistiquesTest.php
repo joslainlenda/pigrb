@@ -45,7 +45,9 @@ it('compte demandes, agents acceptés, comptes et journal dans le périmètre', 
         ->and($apres['agents']['acceptes']['total'] - $avant['agents']['acceptes']['total'])->toBe(1)
         ->and($apres['agents']['acceptes']['aujourdhui'] - $avant['agents']['acceptes']['aujourdhui'])->toBe(1)
         ->and($apres['comptes']['connectes_aujourdhui'])->toBe(1)
-        ->and($apres['journal']['par_jour'])->toHaveCount(7)
+        ->and($apres['journal']['par_jour'])->toHaveCount(30)
+        ->and($apres['demandes']['par_jour'])->toHaveCount(30)
+        ->and(end($apres['demandes']['par_jour'])['nombre'] - end($avant['demandes']['par_jour'])['nombre'])->toBe(2)
         ->and(end($apres['journal']['par_jour'])['date'])->toBe(now('Africa/Kinshasa')->toDateString());
 });
 
@@ -79,4 +81,29 @@ it('présente les premiers agents de chaque structure, dans le périmètre seule
     // Sans la consultation des agents sur ce bureau : l'effectif reste, pas les noms ni les photos.
     $this->actingAs(compteAvecRole('GEST_AGENTS', 'DIV-SSEI'));
     expect($bureau()['apercu_agents'])->toBe([]);
+});
+
+it('répartit les agents actifs par division et filtre par structure', function () {
+    $this->actingAs(compteAvecRole('GEST_AGENTS'));
+    $division = fn (array $stats, string $code) => collect($stats['agents']['par_division'])->firstWhere('code', $code);
+    $avant = $this->getJson(STATISTIQUES)->assertOk()->json();
+
+    creerCompte(creerAgent('BUR-SR-TERT'));
+    creerAgent('BUR-SR-PRIM');
+    creerAgent('DIV-SR');
+    creerAgent('BUR-SR-SEC', 'ATA1', ['statut' => 'INACTIF']);
+    creerDemande(['administratif.bureau_uuid' => structure('BUR-SR-PRIM')->uuid]);
+    creerDemande(['administratif.bureau_uuid' => structure('BUR-RB-MACRO')->uuid]);
+
+    $apres = $this->getJson(STATISTIQUES)->assertOk()->json();
+    expect($division($apres, 'DIV-SR')['actifs'] - ($division($avant, 'DIV-SR')['actifs'] ?? 0))->toBe(3)
+        ->and($division($apres, 'DIV-SR')['avec_compte'] - ($division($avant, 'DIV-SR')['avec_compte'] ?? 0))->toBe(1)
+        ->and($division($apres, 'DIV-SR')['libelle'])->toBe('Sources des Recettes');
+
+    // Filtre sur la division SR : les autres divisions disparaissent, le journal ne dépend pas du filtre.
+    $filtre = $this->getJson(STATISTIQUES.'?structure='.structure('DIV-SR')->uuid)->assertOk()->json();
+    expect(collect($filtre['agents']['par_division'])->pluck('code')->all())->toBe(['DIV-SR'])
+        ->and($filtre['demandes']['total'])->toBeLessThan($apres['demandes']['total']);
+
+    $this->getJson(STATISTIQUES.'?structure=pas-un-uuid')->assertUnprocessable();
 });

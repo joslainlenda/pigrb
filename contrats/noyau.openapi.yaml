@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
-  version: 0.7.0
+  version: 0.8.0
   description: |
     Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
     d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
@@ -1041,6 +1041,11 @@ paths:
     get:
       tags: [Statistiques]
       summary: Compteurs des demandes, agents, comptes et du journal, selon les permissions du compte
+      parameters:
+        - name: structure
+          in: query
+          description: Division ou bureau (uuid) ; restreint chaque rubrique à cette structure et à ses sous-structures, dans le périmètre du compte. Le journal reste global.
+          schema: { type: string, format: uuid }
       responses:
         '200':
           description: Statistiques
@@ -1447,16 +1452,20 @@ components:
         demandes:
           type: object
           description: Permission noyau.demande.consulter
-          required: [total, par_statut, en_retard, recues]
+          required: [total, par_statut, en_retard, recues, par_jour]
           properties:
             total: { type: integer }
             par_statut: { type: object, additionalProperties: { type: integer } }
             en_retard: { type: integer, description: En attente ou en vérification depuis plus de 10 jours }
             recues: { $ref: '#/components/schemas/Periodes' }
+            par_jour:
+              description: Demandes reçues par jour, 30 derniers jours (aujourd'hui compris)
+              type: array
+              items: { $ref: '#/components/schemas/NombreParJour' }
         agents:
           type: object
           description: Permission noyau.agent.consulter
-          required: [total, par_statut, sans_compte, acceptes]
+          required: [total, par_statut, sans_compte, acceptes, par_division]
           properties:
             total: { type: integer }
             par_statut: { type: object, additionalProperties: { type: integer } }
@@ -1469,6 +1478,17 @@ components:
                   required: [total]
                   properties:
                     total: { type: integer }
+            par_division:
+              description: Agents actifs par division (un bureau compte pour sa division ; la Direction à part), triés par code
+              type: array
+              items:
+                type: object
+                required: [code, libelle, actifs, avec_compte]
+                properties:
+                  code: { type: string }
+                  libelle: { type: string }
+                  actifs: { type: integer }
+                  avec_compte: { type: integer, description: Dont titulaires d'un compte non révoqué }
         comptes:
           type: object
           description: Permission noyau.compte.consulter
@@ -1489,13 +1509,16 @@ components:
             sept_jours: { type: integer }
             trente_jours: { type: integer }
             par_jour:
+              description: Actions par jour, 30 derniers jours (aujourd'hui compris)
               type: array
-              items:
-                type: object
-                required: [date, nombre]
-                properties:
-                  date: { type: string, format: date }
-                  nombre: { type: integer }
+              items: { $ref: '#/components/schemas/NombreParJour' }
+
+    NombreParJour:
+      type: object
+      required: [date, nombre]
+      properties:
+        date: { type: string, format: date, description: Jour en heure de Kinshasa }
+        nombre: { type: integer }
 
     StructureSaisie:
       type: object

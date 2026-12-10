@@ -1,22 +1,40 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import type { Statistiques } from '../../api/types';
+import { of } from 'rxjs';
+import type { EvenementAudit, Statistiques } from '../../api/types';
 import { SessionService } from '../../auth/session.service';
 import { Couleurs, Graphique, OptionsGraphique } from '../../ui/graphique';
 import { Icone, NomIcone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
 import { LIBELLES_STATUT_AGENT } from '../agents/agents.service';
+import { AuditService, LIBELLES_ACTION_AUDIT } from '../audit/audit.service';
+import { DemandesService } from '../demandes/demandes.service';
 import { JOURS_ALERTE, LIBELLES_STATUT_DEMANDE_INTERNE } from '../demandes/libelles';
 import { StatistiquesService } from '../statistiques/statistiques.service';
+import { StructuresService } from '../structures/structures.service';
 
-const JOUR_COURT = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: 'UTC' });
-const NUMERO_JOUR = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', timeZone: 'UTC' });
+const JOUR_COURT = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+const JOUR_SEMAINE = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
 const JOUR_LONG = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' });
 const DATE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'full',
   timeZone: 'Africa/Kinshasa',
 });
 const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
+  timeStyle: 'short',
+  timeZone: 'Africa/Kinshasa',
+});
+const HORODATAGE = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'short',
   timeStyle: 'short',
   timeZone: 'Africa/Kinshasa',
 });
@@ -29,30 +47,48 @@ const LIBELLES_STATUT_COMPTE: Record<string, string> = {
   REVOQUE: 'Révoqués',
 };
 
-interface Carte {
+type Periode = 7 | 30;
+
+/** Carte d'indicateur : chiffre, puis une barre de progression avec sa part. */
+interface Indicateur {
   cle: string;
   titre: string;
   icone: NomIcone;
   valeur: number;
-  /** Ligne sous le chiffre : variation du jour et précision. */
-  variation: string;
-  precision: string;
+  libelle: string;
+  part: number;
+  description: string;
   lien: string;
-  libelleLien: string;
+}
+
+/** Encadré avec un cercle de progression. */
+interface Taux {
+  cle: string;
+  titre: string;
+  icone: NomIcone;
+  valeur: number;
+  part: number;
+  detail: string;
+  alerte?: boolean;
+  options: (c: Couleurs) => OptionsGraphique;
+}
+
+interface LigneStatut {
+  libelle: string;
+  nombre: number;
+  part: number;
+  serie: number;
 }
 
 interface Repartition {
   cle: string;
   titre: string;
   icone: NomIcone;
+  forme: 'anneau' | 'barres';
   total: number;
-  /** Une ligne par statut, couleur dans l'ordre fixe des séries ; part en % du total. */
-  lignes: { libelle: string; nombre: number; part: number; serie: number }[];
-  /** Anneau : options ECharts selon les couleurs du thème. */
-  options: (c: Couleurs) => OptionsGraphique;
+  lignes: LigneStatut[];
   lien: string;
-  /** Mentions sous la répartition (par exemple les connexions du jour). */
-  notes: { libelle: string; nombre: number; alerte?: boolean }[];
+  options: (c: Couleurs) => OptionsGraphique;
 }
 
 interface Attention {
@@ -61,21 +97,55 @@ interface Attention {
   libelleLien: string;
 }
 
+interface OptionStructure {
+  uuid: string;
+  libelle: string;
+}
+
 /**
- * Tableau de bord : nombre de données enregistrées par rubrique (demandes, agents, comptes,
- * journal), selon les permissions du compte et dans son périmètre.
+ * Tableau de bord du noyau, sur le modèle de la cartographie de l'ancienne application : filtres,
+ * indicateurs, taux, répartitions, évolutions, agents par division et dernières opérations. Les
+ * rubriques suivent les permissions du compte et son périmètre ; le filtre restreint à une division
+ * ou à un bureau.
  */
 @Component({
   selector: 'pg-tableau-de-bord',
-  imports: [RouterLink, Graphique, Icone],
+  imports: [FormsModule, RouterLink, Graphique, Icone],
   templateUrl: './tableau-de-bord.html',
   styleUrl: './tableau-de-bord.scss',
 })
 export class TableauDeBord {
   private readonly service = inject(StatistiquesService);
   private readonly session = inject(SessionService);
+  private readonly structures = inject(StructuresService);
+  private readonly demandesService = inject(DemandesService);
+  private readonly audit = inject(AuditService);
 
-  protected readonly stats = rxResource({ stream: () => this.service.lire() });
+  protected readonly structure = signal('');
+  protected readonly periode = signal<Periode>(7);
+  /** Incrémenté par « Actualiser » pour relire aussi les tableaux. */
+  private readonly rafraichissement = signal(0);
+
+  protected readonly stats = rxResource({
+    params: () => ({ structure: this.structure(), n: this.rafraichissement() }),
+    stream: ({ params }) => this.service.lire(params.structure || null),
+  });
+  private readonly arbre = rxResource({ stream: () => this.structures.arbre(false) });
+  protected readonly dernieresDemandes = rxResource({
+    params: () => ({ n: this.rafraichissement() }),
+    stream: () =>
+      this.session.possede('noyau.demande.consulter')
+        ? this.demandesService.lister({ q: '', statut: '', tri: '-soumise_le', page: 1 }, 6)
+        : of(null),
+  });
+  protected readonly dernieresActions = rxResource({
+    params: () => ({ n: this.rafraichissement() }),
+    stream: () =>
+      this.session.possede('noyau.audit.consulter')
+        ? this.audit.evenements({ action: '', du: '', au: '', page: 1 }, 6)
+        : of(null),
+  });
+
   protected readonly nom = computed(() => this.session.compte()?.agent?.nom_complet ?? '');
   protected readonly date = DATE_KINSHASA.format(new Date());
   protected readonly miseAJour = computed(() => {
@@ -83,165 +153,94 @@ export class TableauDeBord {
     return genere ? HEURE_KINSHASA.format(new Date(genere)) : null;
   });
 
-  protected readonly cartes = computed<Carte[]>(() => cartes(this.stats.value()));
-  protected readonly repartitions = computed<Repartition[]>(() => repartitions(this.stats.value()));
-  protected readonly attention = computed<Attention[]>(() => attention(this.stats.value()));
-
-  /** Histogramme des 7 derniers jours, aujourd'hui accentué. */
-  protected readonly journal = computed(() => {
-    const j = this.stats.value()?.journal;
-    if (!j) {
-      return null;
+  /** Divisions et bureaux proposés dans le filtre. */
+  protected readonly optionsStructures = computed<OptionStructure[]>(() => {
+    const options: OptionStructure[] = [];
+    for (const division of this.arbre.value()?.enfants ?? []) {
+      if (division.uuid) {
+        options.push({ uuid: division.uuid, libelle: `${division.code} · ${division.libelle}` });
+      }
+      for (const bureau of division.enfants ?? []) {
+        if (bureau.uuid) {
+          options.push({
+            uuid: bureau.uuid,
+            libelle: `    ${bureau.code} · ${bureau.libelle}`,
+          });
+        }
+      }
     }
-    const jours = j.par_jour.map((p, i) => {
-      const date = new Date(p.date + 'T12:00:00Z');
-      const aujourdhui = i === j.par_jour.length - 1;
-      return {
-        date: p.date,
-        court: aujourdhui
-          ? "Aujourd'hui"
-          : `${JOUR_COURT.format(date).replace('.', '')} ${NUMERO_JOUR.format(date)}`,
-        long: JOUR_LONG.format(date),
-        nombre: p.nombre,
-        aujourdhui,
-      };
-    });
-    const total = jours.reduce((n, p) => n + p.nombre, 0);
-    const moyenne = Math.round(total / Math.max(1, jours.length));
-    const options = (c: Couleurs): OptionsGraphique => ({
-      animationDuration: 600,
-      textStyle: { fontFamily: c.police },
-      grid: { left: 8, right: 8, top: 28, bottom: 4, containLabel: true },
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'shadow', shadowStyle: { color: c.surfaceDouce, opacity: 0.6 } },
-        backgroundColor: c.surface,
-        borderColor: c.bordure,
-        textStyle: { color: c.texte, fontFamily: c.police, fontSize: 12 },
-        formatter: (p: unknown) => {
-          const point = (p as { dataIndex: number }[])[0];
-          const jour = jours[point?.dataIndex ?? 0];
-          return jour ? `${jour.long}<br/><b>${NOMBRE.format(jour.nombre)}</b> action(s)` : '';
-        },
-      },
-      xAxis: {
-        type: 'category',
-        data: jours.map((p) => p.court),
-        axisTick: { show: false },
-        axisLine: { lineStyle: { color: c.bordure } },
-        axisLabel: { color: c.texteDoux, fontSize: 11.5, fontFamily: c.police },
-      },
-      yAxis: {
-        type: 'value',
-        splitNumber: 4,
-        axisLabel: { color: c.textePale, fontSize: 11, fontFamily: c.police },
-        splitLine: { lineStyle: { color: c.ligne } },
-      },
-      series: [
-        {
-          type: 'bar',
-          barMaxWidth: 34,
-          data: jours.map((p) => ({
-            value: p.nombre,
-            itemStyle: {
-              color: c.series[0],
-              opacity: p.aujourdhui ? 1 : 0.55,
-              borderRadius: [4, 4, 0, 0],
-            },
-          })),
-          label: {
-            show: true,
-            position: 'top',
-            color: c.texteDoux,
-            fontSize: 11,
-            fontFamily: c.police,
-          },
-          emphasis: { itemStyle: { opacity: 1 } },
-          markLine: {
-            silent: true,
-            symbol: 'none',
-            lineStyle: { color: c.textePale, type: 'dashed', width: 1 },
-            label: {
-              formatter: `moyenne ${NOMBRE.format(moyenne)}`,
-              color: c.textePale,
-              fontSize: 11,
-              position: 'insideEndTop',
-            },
-            data: [{ yAxis: moyenne }],
-          },
-        },
-      ],
-    });
-    return { total, moyenne, jours, options };
+    return options;
   });
 
-  /** Jauge : part des agents actifs qui disposent d'un compte utilisateur. */
-  protected readonly couverture = computed(() => {
-    const a = this.stats.value()?.agents;
-    if (!a) {
-      return null;
-    }
-    const actifs = a.par_statut['ACTIF'] ?? 0;
-    const avecCompte = Math.max(0, actifs - a.sans_compte);
-    const taux = actifs ? Math.round((avecCompte / actifs) * 100) : 0;
-    const options = (c: Couleurs): OptionsGraphique => ({
-      animationDuration: 800,
-      series: [
-        {
-          type: 'gauge',
-          startAngle: 210,
-          endAngle: -30,
-          min: 0,
-          max: 100,
-          radius: '95%',
-          center: ['50%', '58%'],
-          progress: { show: true, roundCap: true, width: 14, itemStyle: { color: c.series[0] } },
-          axisLine: { roundCap: true, lineStyle: { width: 14, color: [[1, c.bordure]] } },
-          pointer: { show: false },
-          axisTick: { show: false },
-          splitLine: { show: false },
-          axisLabel: { show: false },
-          anchor: { show: false },
-          title: { show: false },
-          detail: {
-            offsetCenter: [0, '0%'],
-            valueAnimation: true,
-            formatter: '{value} %',
-            color: c.texte,
-            fontSize: 28,
-            fontWeight: 650,
-            fontFamily: c.police,
-          },
-          data: [{ value: taux }],
-        },
-      ],
-    });
-    return { actifs, avecCompte, taux, options };
+  protected readonly indicateurs = computed(() => indicateurs(this.stats.value()));
+  protected readonly taux = computed(() => taux(this.stats.value()));
+  protected readonly repartitions = computed(() => repartitions(this.stats.value()));
+  protected readonly attention = computed(() => attention(this.stats.value()));
+
+  /** Actions du journal par jour (courbe). */
+  protected readonly evolutionJournal = computed(() => {
+    const serie = this.stats.value()?.journal?.par_jour;
+    return serie ? evolution(serie, this.periode(), 'ligne', 'action(s)') : null;
+  });
+  /** Demandes reçues par jour (barres). */
+  protected readonly evolutionDemandes = computed(() => {
+    const serie = this.stats.value()?.demandes?.par_jour;
+    return serie ? evolution(serie, this.periode(), 'barres', 'demande(s)') : null;
   });
 
-  protected readonly vide = computed(
-    () => this.stats.hasValue() && !this.cartes().length && !this.journal(),
-  );
+  /** Agents actifs par division : avec et sans compte, en barres empilées. */
+  protected readonly divisions = computed(() => {
+    const lignes = this.stats.value()?.agents?.par_division;
+    return lignes?.length ? { lignes, options: barresDivisions(lignes) } : null;
+  });
+
+  protected readonly vide = computed(() => this.stats.hasValue() && !this.indicateurs().length);
+
+  protected readonly libellesDemande: Record<string, string> = LIBELLES_STATUT_DEMANDE_INTERNE;
+
+  protected actualiser(): void {
+    this.rafraichissement.update((n) => n + 1);
+  }
 
   protected nombre(n: number): string {
     return NOMBRE.format(n);
   }
+
+  protected horodatage(iso: string | undefined): string {
+    return iso ? HORODATAGE.format(new Date(iso)) : '';
+  }
+
+  protected libelleAction(e: EvenementAudit): string {
+    return (e.action && LIBELLES_ACTION_AUDIT[e.action]) || e.action || '';
+  }
 }
 
-function cartes(s: Statistiques | undefined): Carte[] {
-  const resultat: Carte[] = [];
+function pourcentage(n: number, total: number): number {
+  return total > 0 ? Math.round((n / total) * 1000) / 10 : 0;
+}
+
+function infobulle(c: Couleurs) {
+  return {
+    backgroundColor: c.surface,
+    borderColor: c.bordure,
+    textStyle: { color: c.texte, fontFamily: c.police, fontSize: 12 },
+  };
+}
+
+function indicateurs(s: Statistiques | undefined): Indicateur[] {
+  const resultat: Indicateur[] = [];
   if (s?.demandes) {
     const d = s.demandes;
-    const aTraiter = (d.par_statut['EN_ATTENTE'] ?? 0) + (d.par_statut['EN_VERIFICATION'] ?? 0);
+    const traitees = (d.par_statut['ACCEPTEE'] ?? 0) + (d.par_statut['REJETEE'] ?? 0);
     resultat.push({
       cle: 'demandes',
       titre: "Demandes d'enregistrement",
       icone: 'demandes',
       valeur: d.total,
-      variation: `+${d.recues.aujourdhui} aujourd'hui`,
-      precision: `${aTraiter} à traiter`,
+      libelle: `+${d.recues.aujourdhui} aujourd'hui · ${d.recues.sept_jours} sur 7 jours`,
+      part: pourcentage(traitees, d.total),
+      description: 'Part des demandes traitées',
       lien: '/demandes',
-      libelleLien: 'Voir les demandes',
     });
   }
   if (s?.agents) {
@@ -251,74 +250,132 @@ function cartes(s: Statistiques | undefined): Carte[] {
       titre: 'Agents',
       icone: 'agents',
       valeur: a.total,
-      variation: `+${a.acceptes.aujourdhui} accepté${a.acceptes.aujourdhui > 1 ? 's' : ''} aujourd'hui`,
-      precision: `${a.par_statut['ACTIF'] ?? 0} actifs`,
+      libelle: `+${a.acceptes.aujourdhui} accepté(s) aujourd'hui · ${a.acceptes.total} par formulaire`,
+      part: pourcentage(a.par_statut['ACTIF'] ?? 0, a.total),
+      description: 'Part des agents actifs',
       lien: '/agents',
-      libelleLien: 'Voir les agents',
     });
   }
   if (s?.comptes) {
     const c = s.comptes;
     resultat.push({
       cle: 'comptes',
-      titre: 'Utilisateurs',
+      titre: 'Comptes utilisateurs',
       icone: 'comptes',
       valeur: c.total,
-      variation: `${c.connectes_aujourdhui} connecté${c.connectes_aujourdhui > 1 ? 's' : ''} aujourd'hui`,
-      precision: `${c.par_statut['ACTIF'] ?? 0} actifs`,
+      libelle: `${c.par_statut['EN_ATTENTE_ACTIVATION'] ?? 0} en attente d'activation`,
+      part: pourcentage(c.par_statut['ACTIF'] ?? 0, c.total),
+      description: 'Part des comptes actifs',
       lien: '/comptes',
-      libelleLien: 'Voir les comptes',
     });
   }
   if (s?.journal) {
     const j = s.journal;
+    const record = Math.max(0, ...j.par_jour.map((p) => p.nombre));
     resultat.push({
       cle: 'journal',
       titre: "Actions aujourd'hui",
       icone: 'audit',
       valeur: j.aujourdhui,
-      variation: `${j.hier} hier`,
-      precision: `${j.sept_jours} sur 7 jours`,
+      libelle: `${j.hier} hier · ${j.sept_jours} sur 7 jours`,
+      part: pourcentage(j.aujourdhui, record),
+      description: 'Par rapport au jour le plus actif (30 j)',
       lien: '/audit',
-      libelleLien: 'Ouvrir le journal',
     });
   }
   return resultat;
 }
 
-function repartition(
+/** Cercle de progression : la part en couleur, le reste en gris. */
+function cercle(part: number, alerte = false): (c: Couleurs) => OptionsGraphique {
+  return (c) => ({
+    animationDuration: 700,
+    series: [
+      {
+        type: 'pie',
+        radius: ['74%', '100%'],
+        silent: true,
+        startAngle: 90,
+        label: { show: false },
+        labelLine: { show: false },
+        data: [
+          { value: part, itemStyle: { color: alerte ? c.alerte : c.series[0], borderRadius: 4 } },
+          { value: Math.max(0, 100 - part), itemStyle: { color: c.surfaceDouce } },
+        ],
+      },
+    ],
+  });
+}
+
+function taux(s: Statistiques | undefined): Taux[] {
+  const resultat: Taux[] = [];
+  if (s?.demandes) {
+    const d = s.demandes;
+    const aTraiter = (d.par_statut['EN_ATTENTE'] ?? 0) + (d.par_statut['EN_VERIFICATION'] ?? 0);
+    const part = pourcentage(d.en_retard, aTraiter);
+    resultat.push({
+      cle: 'retard',
+      titre: 'Demandes en retard',
+      icone: 'horloge',
+      valeur: d.en_retard,
+      part,
+      detail: `plus de ${JOURS_ALERTE} jours · sur ${aTraiter} à traiter`,
+      alerte: d.en_retard > 0,
+      options: cercle(part, d.en_retard > 0),
+    });
+  }
+  if (s?.agents) {
+    const a = s.agents;
+    const actifs = a.par_statut['ACTIF'] ?? 0;
+    const avecCompte = Math.max(0, actifs - a.sans_compte);
+    const part = pourcentage(avecCompte, actifs);
+    resultat.push({
+      cle: 'couverture',
+      titre: 'Agents actifs avec un compte',
+      icone: 'cle',
+      valeur: avecCompte,
+      part,
+      detail: `sur ${NOMBRE.format(actifs)} agents actifs`,
+      options: cercle(part),
+    });
+  }
+  if (s?.comptes) {
+    const c = s.comptes;
+    const actifs = c.par_statut['ACTIF'] ?? 0;
+    const part = pourcentage(c.connectes_aujourdhui, actifs);
+    resultat.push({
+      cle: 'connexions',
+      titre: "Connectés aujourd'hui",
+      icone: 'utilisateur',
+      valeur: c.connectes_aujourdhui,
+      part,
+      detail: `sur ${actifs} comptes actifs · ${c.echecs_aujourdhui} échec(s)`,
+      options: cercle(part),
+    });
+  }
+  return resultat;
+}
+
+function lignes(
   libelles: Record<string, string>,
   parStatut: Record<string, number>,
-): Repartition['lignes'] {
-  const lignes = Object.entries(libelles).map(([code, libelle], serie) => ({
+): LigneStatut[] {
+  const brutes = Object.entries(libelles).map(([code, libelle], serie) => ({
     libelle,
     nombre: parStatut[code] ?? 0,
     serie,
   }));
-  const total = lignes.reduce((n, l) => n + l.nombre, 0);
-  return lignes.map((l) => ({
-    ...l,
-    part: total ? Math.round((l.nombre / total) * 1000) / 10 : 0,
-  }));
+  const total = brutes.reduce((n, l) => n + l.nombre, 0);
+  return brutes.map((l) => ({ ...l, part: pourcentage(l.nombre, total) }));
 }
 
-function statuts(
-  libelles: Record<string, string>,
-  parStatut: Record<string, number>,
-): Pick<Repartition, 'lignes' | 'options'> {
-  const lignes = repartition(libelles, parStatut);
-  return { lignes, options: anneau(lignes) };
-}
-
-/** Anneau d'une répartition : un segment par statut, 2 px de surface entre les segments. */
-function anneau(lignes: Repartition['lignes']): (c: Couleurs) => OptionsGraphique {
+/** Anneau : un segment par statut, 2 px de surface entre les segments. */
+function anneau(l: LigneStatut[]): (c: Couleurs) => OptionsGraphique {
   return (c) => ({
     animationDuration: 700,
     tooltip: {
+      ...infobulle(c),
       trigger: 'item',
-      backgroundColor: c.surface,
-      borderColor: c.bordure,
-      textStyle: { color: c.texte, fontFamily: c.police, fontSize: 12 },
       formatter: (p: unknown) => {
         const point = p as { name: string; value: number; percent: number };
         return `${point.name}<br/><b>${NOMBRE.format(point.value)}</b> · ${point.percent} %`;
@@ -327,20 +384,63 @@ function anneau(lignes: Repartition['lignes']): (c: Couleurs) => OptionsGraphiqu
     series: [
       {
         type: 'pie',
-        radius: ['62%', '88%'],
-        avoidLabelOverlap: false,
+        radius: ['60%', '86%'],
         padAngle: 1.5,
         itemStyle: { borderRadius: 4, borderColor: c.surface, borderWidth: 2 },
         label: { show: false },
         labelLine: { show: false },
         emphasis: { scale: true, scaleSize: 4 },
-        data: lignes
-          .filter((l) => l.nombre > 0)
-          .map((l) => ({
-            name: l.libelle,
-            value: l.nombre,
-            itemStyle: { color: c.series[l.serie % c.series.length] },
+        data: l
+          .filter((x) => x.nombre > 0)
+          .map((x) => ({
+            name: x.libelle,
+            value: x.nombre,
+            itemStyle: { color: c.series[x.serie % c.series.length] },
           })),
+      },
+    ],
+  });
+}
+
+/** Barres horizontales d'une seule couleur, valeur au bout de chaque barre. */
+function barresHorizontales(l: LigneStatut[]): (c: Couleurs) => OptionsGraphique {
+  return (c) => ({
+    animationDuration: 600,
+    textStyle: { fontFamily: c.police },
+    grid: { left: 8, right: 40, top: 4, bottom: 4, containLabel: true },
+    tooltip: {
+      ...infobulle(c),
+      trigger: 'item',
+      formatter: (p: unknown) => {
+        const point = p as { name: string; value: number };
+        return `${point.name}<br/><b>${NOMBRE.format(point.value)}</b>`;
+      },
+    },
+    xAxis: { type: 'value', show: false },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: l.map((x) => x.libelle),
+      axisTick: { show: false },
+      axisLine: { show: false },
+      axisLabel: { color: c.texte, fontSize: 12.5, fontFamily: c.police },
+    },
+    series: [
+      {
+        type: 'bar',
+        barWidth: 14,
+        showBackground: true,
+        backgroundStyle: { color: c.surfaceDouce, borderRadius: 4 },
+        itemStyle: { color: c.series[0], borderRadius: [0, 4, 4, 0] },
+        label: {
+          show: true,
+          position: 'right',
+          color: c.texteFort,
+          fontWeight: 600,
+          fontFamily: c.police,
+          formatter: (p: unknown) => NOMBRE.format((p as { value: number }).value),
+        },
+        data: l.map((x) => x.nombre),
       },
     ],
   });
@@ -349,53 +449,232 @@ function anneau(lignes: Repartition['lignes']): (c: Couleurs) => OptionsGraphiqu
 function repartitions(s: Statistiques | undefined): Repartition[] {
   const resultat: Repartition[] = [];
   if (s?.demandes) {
+    const l = lignes(LIBELLES_STATUT_DEMANDE_INTERNE, s.demandes.par_statut);
     resultat.push({
       cle: 'demandes',
       titre: 'Demandes par statut',
       icone: 'demandes',
+      forme: 'anneau',
       total: s.demandes.total,
-      ...statuts(LIBELLES_STATUT_DEMANDE_INTERNE, s.demandes.par_statut),
+      lignes: l,
       lien: '/demandes',
-      notes: [
-        { libelle: "Reçues aujourd'hui", nombre: s.demandes.recues.aujourdhui },
-        { libelle: 'Hier', nombre: s.demandes.recues.hier },
-        { libelle: '7 jours', nombre: s.demandes.recues.sept_jours },
-      ],
-    });
-  }
-  if (s?.agents) {
-    resultat.push({
-      cle: 'agents',
-      titre: 'Agents par statut',
-      icone: 'agents',
-      total: s.agents.total,
-      ...statuts(LIBELLES_STATUT_AGENT, s.agents.par_statut),
-      lien: '/agents',
-      notes: [
-        { libelle: 'Acceptés par formulaire', nombre: s.agents.acceptes.total },
-        { libelle: 'Actifs sans compte', nombre: s.agents.sans_compte },
-      ],
+      options: anneau(l),
     });
   }
   if (s?.comptes) {
+    const l = lignes(LIBELLES_STATUT_COMPTE, s.comptes.par_statut);
     resultat.push({
       cle: 'comptes',
       titre: 'Comptes par statut',
       icone: 'comptes',
+      forme: 'anneau',
       total: s.comptes.total,
-      ...statuts(LIBELLES_STATUT_COMPTE, s.comptes.par_statut),
+      lignes: l,
       lien: '/comptes',
-      notes: [
-        { libelle: "Connectés aujourd'hui", nombre: s.comptes.connectes_aujourdhui },
-        {
-          libelle: 'Échecs de connexion',
-          nombre: s.comptes.echecs_aujourdhui,
-          alerte: s.comptes.echecs_aujourdhui > 0,
-        },
-      ],
+      options: anneau(l),
+    });
+  }
+  if (s?.agents) {
+    const l = lignes(LIBELLES_STATUT_AGENT, s.agents.par_statut);
+    resultat.push({
+      cle: 'agents',
+      titre: 'Agents par statut',
+      icone: 'agents',
+      forme: 'barres',
+      total: s.agents.total,
+      lignes: l,
+      lien: '/agents',
+      options: barresHorizontales(l),
     });
   }
   return resultat;
+}
+
+type Division = NonNullable<NonNullable<Statistiques['agents']>['par_division']>[number];
+
+/** Agents actifs par division : « avec compte » en couleur, « sans compte » en gris, empilés. */
+function barresDivisions(lignes: Division[]): (c: Couleurs) => OptionsGraphique {
+  return (c) => ({
+    animationDuration: 600,
+    textStyle: { fontFamily: c.police },
+    grid: { left: 8, right: 12, top: 20, bottom: 4, containLabel: true },
+    tooltip: {
+      ...infobulle(c),
+      trigger: 'axis',
+      axisPointer: { type: 'shadow', shadowStyle: { color: c.surfaceDouce, opacity: 0.6 } },
+      formatter: (p: unknown) => {
+        const l = lignes[(p as { dataIndex: number }[])[0]?.dataIndex ?? 0];
+        return l
+          ? `<b>${l.code}</b> · ${l.libelle}<br/>${NOMBRE.format(l.actifs)} actifs, dont ${NOMBRE.format(l.avec_compte)} avec compte`
+          : '';
+      },
+    },
+    xAxis: {
+      type: 'category',
+      data: lignes.map((l) => l.code.replace(/^DIV-/, '')),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: c.bordure } },
+      axisLabel: { color: c.texteDoux, fontSize: 11.5, fontFamily: c.police },
+    },
+    yAxis: {
+      type: 'value',
+      minInterval: 1,
+      splitNumber: 4,
+      axisLabel: { color: c.textePale, fontSize: 11, fontFamily: c.police },
+      splitLine: { lineStyle: { color: c.ligne } },
+    },
+    series: [
+      {
+        name: 'Avec compte',
+        type: 'bar',
+        stack: 'agents',
+        barMaxWidth: 38,
+        data: lignes.map((l) => l.avec_compte),
+        itemStyle: { color: c.series[0], borderColor: c.surface, borderWidth: 1 },
+      },
+      {
+        name: 'Sans compte',
+        type: 'bar',
+        stack: 'agents',
+        barMaxWidth: 38,
+        data: lignes.map((l) => l.actifs - l.avec_compte),
+        itemStyle: {
+          color: c.bordureForte,
+          borderRadius: [4, 4, 0, 0],
+          borderColor: c.surface,
+          borderWidth: 1,
+        },
+        label: {
+          show: true,
+          position: 'top',
+          color: c.texteDoux,
+          fontSize: 11,
+          fontFamily: c.police,
+          formatter: (p: unknown) =>
+            NOMBRE.format(lignes[(p as { dataIndex: number }).dataIndex]?.actifs ?? 0),
+        },
+      },
+    ],
+  });
+}
+
+/** Série quotidienne : courbe (aire) ou barres ; aujourd'hui accentué. */
+function evolution(
+  serieComplete: { date: string; nombre: number }[],
+  periode: Periode,
+  forme: 'ligne' | 'barres',
+  unite: string,
+) {
+  const serie = serieComplete.slice(-periode);
+  const jours = serie.map((p) => {
+    const date = new Date(p.date + 'T12:00:00Z');
+    return {
+      date: p.date,
+      court: periode === 7 ? JOUR_SEMAINE.format(date) : JOUR_COURT.format(date),
+      long: JOUR_LONG.format(date),
+      nombre: p.nombre,
+    };
+  });
+  const total = jours.reduce((n, p) => n + p.nombre, 0);
+  const moyenne = Math.round((total / Math.max(1, jours.length)) * 10) / 10;
+  const options = (c: Couleurs): OptionsGraphique => ({
+    animationDuration: 600,
+    textStyle: { fontFamily: c.police },
+    grid: { left: 8, right: 12, top: 24, bottom: 4, containLabel: true },
+    tooltip: {
+      ...infobulle(c),
+      trigger: 'axis',
+      axisPointer:
+        forme === 'barres'
+          ? { type: 'shadow', shadowStyle: { color: c.surfaceDouce, opacity: 0.6 } }
+          : { type: 'line', lineStyle: { color: c.bordureForte } },
+      formatter: (p: unknown) => {
+        const jour = jours[(p as { dataIndex: number }[])[0]?.dataIndex ?? 0];
+        return jour ? `${jour.long}<br/><b>${NOMBRE.format(jour.nombre)}</b> ${unite}` : '';
+      },
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: forme === 'barres',
+      data: jours.map((p) => p.court),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: c.bordure } },
+      axisLabel: { color: c.texteDoux, fontSize: 11, fontFamily: c.police, hideOverlap: true },
+    },
+    yAxis: {
+      type: 'value',
+      minInterval: 1,
+      splitNumber: 4,
+      axisLabel: { color: c.textePale, fontSize: 11, fontFamily: c.police },
+      splitLine: { lineStyle: { color: c.ligne } },
+    },
+    series: [
+      forme === 'barres'
+        ? {
+            type: 'bar',
+            barMaxWidth: 26,
+            data: jours.map((p, i) => ({
+              value: p.nombre,
+              itemStyle: {
+                color: c.series[0],
+                opacity: i === jours.length - 1 ? 1 : 0.6,
+                borderRadius: [4, 4, 0, 0],
+              },
+            })),
+            label: {
+              show: periode === 7,
+              position: 'top',
+              color: c.texteDoux,
+              fontSize: 11,
+              fontFamily: c.police,
+            },
+          }
+        : {
+            type: 'line',
+            smooth: 0.3,
+            symbol: 'circle',
+            symbolSize: periode === 7 ? 8 : 5,
+            data: jours.map((p) => p.nombre),
+            lineStyle: { color: c.series[0], width: 2 },
+            itemStyle: { color: c.series[0], borderColor: c.surface, borderWidth: 2 },
+            areaStyle: {
+              color: {
+                type: 'linear',
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  { offset: 0, color: transparence(c.series[0], 0.28) },
+                  { offset: 1, color: transparence(c.series[0], 0.02) },
+                ],
+              },
+            },
+            markLine: {
+              silent: true,
+              symbol: 'none',
+              lineStyle: { color: c.textePale, type: 'dashed', width: 1 },
+              label: {
+                formatter: `moyenne ${NOMBRE.format(moyenne)}`,
+                color: c.textePale,
+                fontSize: 11,
+                position: 'insideEndTop',
+              },
+              data: [{ yAxis: moyenne }],
+            },
+          },
+    ],
+  });
+  return { jours, total, moyenne, options };
+}
+
+/** Couleur #rrggbb avec une opacité (dégradé de l'aire). */
+function transparence(hex: string, alpha: number): string {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+  if (!m) {
+    return hex;
+  }
+  return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`;
 }
 
 function attention(s: Statistiques | undefined): Attention[] {
@@ -414,14 +693,6 @@ function attention(s: Statistiques | undefined): Attention[] {
       texte: `${echecs} échec${echecs > 1 ? 's' : ''} de connexion aujourd'hui`,
       lien: '/audit',
       libelleLien: 'Examiner',
-    });
-  }
-  const attente = s?.comptes?.par_statut['EN_ATTENTE_ACTIVATION'] ?? 0;
-  if (attente > 0) {
-    resultat.push({
-      texte: `${attente} compte${attente > 1 ? 's' : ''} en attente d'activation`,
-      lien: '/comptes',
-      libelleLien: 'Voir',
     });
   }
   return resultat;

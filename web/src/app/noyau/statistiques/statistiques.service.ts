@@ -8,7 +8,9 @@ import type { Statistiques } from '../../api/types';
 export class StatistiquesService {
   private readonly http = inject(HttpClient);
 
-  lire(): Observable<Statistiques> {
-    return this.http.get<Statistiques>('/api/v1/noyau/statistiques');
+  /** @param structure division ou bureau (uuid) pour restreindre les rubriques ; le journal reste global */
+  lire(structure?: string | null): Observable<Statistiques> {
+    const params: Record<string, string> = structure ? { structure } : {};
+    return this.http.get<Statistiques>('/api/v1/noyau/statistiques', { params });
   }
 }

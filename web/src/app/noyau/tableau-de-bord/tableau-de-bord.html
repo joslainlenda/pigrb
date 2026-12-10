@@ -1,19 +1,66 @@
+<div class="entete">
+  <div>
+    <h1>Tableau de bord</h1>
+    <p>
+      {{ date }}{{ nom() ? ' · ' + nom() : '' }}. Vue consolidée des données enregistrées dans votre
+      périmètre, en heure de Kinshasa.
+    </p>
+  </div>
+  <div class="entete__actions">
+    @if (miseAJour(); as heure) {
+      <span class="doux">Mis à jour à {{ heure }}</span>
+    }
+    <button type="button" class="bouton bouton--secondaire" (click)="actualiser()">
+      <pg-icone nom="actualiser" [taille]="15" />Actualiser
+    </button>
+  </div>
+</div>
+
 <div class="tableau">
-  <header class="accueil">
-    <div>
-      <p class="accueil__date">{{ date }} · heure de Kinshasa</p>
-      <h1>Bonjour{{ nom() ? ', ' + nom() : '' }}</h1>
-      <p class="accueil__texte">Voici l'activité enregistrée dans votre périmètre.</p>
-    </div>
-    <div class="accueil__actions">
-      @if (miseAJour(); as heure) {
-        <span class="accueil__maj">Mis à jour à {{ heure }}</span>
+  <!-- Filtres -->
+  <section class="panneau filtres-tableau" aria-labelledby="titre-filtres">
+    <h2 id="titre-filtres" class="panneau__titre">
+      <pg-icone nom="filtre" [taille]="16" />Filtres du tableau de bord
+    </h2>
+    <div class="filtres-tableau__champs">
+      <label class="champ-filtre">
+        <span>Division ou bureau</span>
+        <select [ngModel]="structure()" (ngModelChange)="structure.set($event)">
+          <option value="">Tout mon périmètre</option>
+          @for (s of optionsStructures(); track s.uuid) {
+            <option [value]="s.uuid">{{ s.libelle }}</option>
+          }
+        </select>
+      </label>
+      <div class="champ-filtre">
+        <span id="libelle-periode">Période des évolutions</span>
+        <div class="segments" role="group" aria-labelledby="libelle-periode">
+          <button
+            type="button"
+            [class.segments__actif]="periode() === 7"
+            [attr.aria-pressed]="periode() === 7"
+            (click)="periode.set(7)"
+          >
+            7 jours
+          </button>
+          <button
+            type="button"
+            [class.segments__actif]="periode() === 30"
+            [attr.aria-pressed]="periode() === 30"
+            (click)="periode.set(30)"
+          >
+            30 jours
+          </button>
+        </div>
+      </div>
+      @if (structure()) {
+        <p class="filtres-tableau__note">
+          <pg-icone nom="aide" [taille]="14" />Le journal des actions reste global : il ne dépend
+          pas de la structure choisie.
+        </p>
       }
-      <button type="button" class="bouton bouton--secondaire" (click)="stats.reload()">
-        <pg-icone nom="actualiser" [taille]="15" />Actualiser
-      </button>
     </div>
-  </header>
+  </section>
 
   @if (stats.error()) {
     <p class="message message--erreur" role="alert">
@@ -44,116 +91,282 @@
     </section>
   }
 
-  @if (cartes().length) {
-    <section class="cartes" aria-label="Chiffres clés">
-      @for (c of cartes(); track c.cle) {
-        <a class="carte" [routerLink]="c.lien" [attr.data-rubrique]="c.cle">
-          <span class="carte__tete">
-            <span class="carte__pastille"><pg-icone [nom]="c.icone" [taille]="18" /></span>
-            <h2 class="carte__titre">{{ c.titre }}</h2>
+  <!-- Indicateurs -->
+  @if (indicateurs().length) {
+    <section class="grille grille--4" aria-label="Indicateurs">
+      @for (i of indicateurs(); track i.cle) {
+        <a class="panneau indicateur" [routerLink]="i.lien" [attr.data-rubrique]="i.cle">
+          <span class="panneau__titre indicateur__titre">{{ i.titre }}</span>
+          <span class="indicateur__corps">
+            <span>
+              <span class="indicateur__valeur">{{ nombre(i.valeur) }}</span>
+              <span class="indicateur__libelle">{{ i.libelle }}</span>
+            </span>
+            <span class="indicateur__pastille"><pg-icone [nom]="i.icone" [taille]="20" /></span>
           </span>
-          <span class="carte__valeur">{{ nombre(c.valeur) }}</span>
-          <span class="carte__pied">
-            <span class="carte__variation">{{ c.variation }}</span>
-            <span class="carte__precision">{{ c.precision }}</span>
+          <span
+            class="progression"
+            role="progressbar"
+            [attr.aria-valuenow]="i.part"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-label]="i.description"
+            ><span class="progression__barre" [style.width.%]="i.part"></span
+          ></span>
+          <span class="indicateur__pied">
+            <span>{{ i.description }}</span>
+            <strong>{{ nombre(i.part) }} %</strong>
           </span>
-          <span class="carte__lien"
-            >{{ c.libelleLien }}<pg-icone nom="chevronDroite" [taille]="14"
-          /></span>
         </a>
       }
     </section>
   }
 
-  <div class="panneaux">
-    @if (journal(); as j) {
-      <figure class="panneau panneau--large">
-        <figcaption class="panneau__tete">
-          <span class="panneau__titre"
-            ><pg-icone nom="audit" [taille]="16" />Actions enregistrées par jour</span
-          >
-          <span class="panneau__resume"
-            >{{ nombre(j.total) }} sur 7 jours · moyenne {{ nombre(j.moyenne) }} par jour</span
-          >
-        </figcaption>
-        <pg-graphique class="histogramme" [options]="j.options" [hauteur]="240" />
-        <table class="visuellement-masque">
-          <caption>
-            Actions enregistrées par jour
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Jour</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of j.jours; track p.date) {
-              <tr>
-                <td>{{ p.long }}</td>
-                <td>{{ p.nombre }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </figure>
-    }
-
-    @for (r of repartitions(); track r.cle) {
-      <section class="panneau repartition" [attr.aria-labelledby]="'titre-' + r.cle">
-        <div class="panneau__tete">
-          <h2 class="panneau__titre" [id]="'titre-' + r.cle">
-            <pg-icone [nom]="r.icone" [taille]="16" />{{ r.titre }}
-          </h2>
-          <a class="panneau__lien" [routerLink]="r.lien">Voir tout</a>
-        </div>
-        <div class="repartition__corps">
-          <div class="anneau">
-            <pg-graphique [options]="r.options" [hauteur]="140" />
-            <div class="anneau__centre">
-              <strong>{{ nombre(r.total) }}</strong>
-              <span>au total</span>
-            </div>
+  <!-- Taux -->
+  @if (taux().length) {
+    <section class="grille grille--3" aria-label="Taux">
+      @for (t of taux(); track t.cle) {
+        <div class="panneau taux" [class.taux--alerte]="t.alerte" [attr.data-taux]="t.cle">
+          <span class="taux__icone"><pg-icone [nom]="t.icone" [taille]="20" /></span>
+          <div class="taux__texte">
+            <span class="taux__titre">{{ t.titre }}</span>
+            <span class="taux__valeur">{{ nombre(t.valeur) }}</span>
+            <span class="taux__detail">{{ t.detail }}</span>
           </div>
-          <ul class="legende">
-            @for (l of r.lignes; track l.libelle) {
-              <li>
-                <span class="legende__puce" [attr.data-serie]="l.serie + 1"></span>
-                <span class="legende__libelle"
-                  >{{ l.libelle }}<span class="visuellement-masque"> : </span></span
-                >
-                <span class="legende__valeur"
-                  ><strong>{{ nombre(l.nombre) }}</strong
-                  ><span class="visuellement-masque">, </span><small>{{ l.part }} %</small></span
-                >
-              </li>
-            }
-          </ul>
+          <div class="taux__cercle">
+            <pg-graphique [options]="t.options" [hauteur]="68" />
+            <span class="taux__part">{{ nombre(t.part) }} %</span>
+          </div>
         </div>
-        <dl class="repartition__notes">
-          @for (n of r.notes; track n.libelle) {
-            <div [class.repartition__note--alerte]="n.alerte">
-              <dt>{{ n.libelle }}</dt>
-              <dd>{{ nombre(n.nombre) }}</dd>
-            </div>
-          }
-        </dl>
-      </section>
-    }
+      }
+    </section>
+  }
 
-    @if (couverture(); as c) {
-      <section class="panneau couverture" aria-labelledby="titre-couverture">
-        <div class="panneau__tete">
-          <h2 class="panneau__titre" id="titre-couverture">
-            <pg-icone nom="cle" [taille]="16" />Agents actifs disposant d'un compte
-          </h2>
+  <!-- Répartitions -->
+  @if (repartitions().length) {
+    <section class="grille grille--3" aria-label="Répartitions par statut">
+      @for (r of repartitions(); track r.cle) {
+        <div class="panneau repartition" [attr.aria-labelledby]="'titre-' + r.cle">
+          <div class="panneau__tete">
+            <h2 class="panneau__titre" [id]="'titre-' + r.cle">
+              <pg-icone [nom]="r.icone" [taille]="16" />{{ r.titre }}
+            </h2>
+            <a class="panneau__lien" [routerLink]="r.lien">Afficher tout</a>
+          </div>
+          @if (r.forme === 'anneau') {
+            <div class="anneau">
+              <pg-graphique [options]="r.options" [hauteur]="180" />
+              <div class="anneau__centre">
+                <strong>{{ nombre(r.total) }}</strong>
+                <span>au total</span>
+              </div>
+            </div>
+            <ul class="legende">
+              @for (l of r.lignes; track l.libelle) {
+                <li>
+                  <span class="legende__puce" [attr.data-serie]="l.serie + 1"></span>
+                  <span class="legende__libelle"
+                    >{{ l.libelle }}<span class="visuellement-masque"> : </span></span
+                  >
+                  <strong>{{ nombre(l.nombre) }}</strong><span class="visuellement-masque">, </span>
+                  <span class="legende__part">{{ nombre(l.part) }} %</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <pg-graphique [options]="r.options" [hauteur]="200" />
+            <ul class="visuellement-masque">
+              @for (l of r.lignes; track l.libelle) {
+                <li>{{ l.libelle }} : {{ l.nombre }}</li>
+              }
+            </ul>
+            <p class="panneau__note">
+              <pg-icone nom="aide" [taille]="14" />{{ nombre(r.total) }} agents dans le périmètre,
+              tous statuts confondus.
+            </p>
+          }
         </div>
-        <pg-graphique [options]="c.options" [hauteur]="180" />
-        <p class="couverture__texte">
-          <strong>{{ nombre(c.avecCompte) }}</strong> agents actifs sur
-          <strong>{{ nombre(c.actifs) }}</strong> ont un compte ({{ c.taux }} %).
-        </p>
-      </section>
-    }
-  </div>
+      }
+    </section>
+  }
+
+  <!-- Évolutions -->
+  @if (evolutionJournal() || evolutionDemandes()) {
+    <section class="grille grille--2" aria-label="Évolutions">
+      @if (evolutionDemandes(); as e) {
+        <figure class="panneau">
+          <figcaption class="panneau__tete">
+            <span class="panneau__titre"
+              ><pg-icone nom="demandes" [taille]="16" />Demandes reçues par jour</span
+            >
+            <span class="panneau__resume"
+              >{{ nombre(e.total) }} sur {{ periode() }} jours · moyenne
+              {{ nombre(e.moyenne) }}</span
+            >
+          </figcaption>
+          <pg-graphique [options]="e.options" [hauteur]="250" />
+          <table class="visuellement-masque">
+            <caption>
+              Demandes reçues par jour
+            </caption>
+            <tbody>
+              @for (p of e.jours; track p.date) {
+                <tr>
+                  <td>{{ p.long }}</td>
+                  <td>{{ p.nombre }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </figure>
+      }
+      @if (evolutionJournal(); as e) {
+        <figure class="panneau">
+          <figcaption class="panneau__tete">
+            <span class="panneau__titre"
+              ><pg-icone nom="audit" [taille]="16" />Évolution des actions enregistrées</span
+            >
+            <span class="panneau__resume"
+              >{{ nombre(e.total) }} sur {{ periode() }} jours · moyenne
+              {{ nombre(e.moyenne) }}</span
+            >
+          </figcaption>
+          <pg-graphique [options]="e.options" [hauteur]="250" />
+          <table class="visuellement-masque">
+            <caption>
+              Actions enregistrées par jour
+            </caption>
+            <tbody>
+              @for (p of e.jours; track p.date) {
+                <tr>
+                  <td>{{ p.long }}</td>
+                  <td>{{ p.nombre }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </figure>
+      }
+    </section>
+  }
+
+  <!-- Agents par division -->
+  @if (divisions(); as d) {
+    <figure class="panneau">
+      <figcaption class="panneau__tete">
+        <span class="panneau__titre"
+          ><pg-icone nom="structures" [taille]="16" />Agents actifs par division</span
+        >
+        <span class="legende-ligne">
+          <span><span class="legende__puce" data-serie="1"></span>Avec compte</span>
+          <span><span class="legende__puce legende__puce--neutre"></span>Sans compte</span>
+          <a class="panneau__lien" routerLink="/structures">Afficher tout</a>
+        </span>
+      </figcaption>
+      <pg-graphique [options]="d.options" [hauteur]="280" />
+      <table class="visuellement-masque">
+        <caption>
+          Agents actifs par division
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Division</th>
+            <th scope="col">Actifs</th>
+            <th scope="col">Avec compte</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of d.lignes; track l.code) {
+            <tr>
+              <td>{{ l.code }} · {{ l.libelle }}</td>
+              <td>{{ l.actifs }}</td>
+              <td>{{ l.avec_compte }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </figure>
+  }
+
+  <!-- Dernières opérations -->
+  @if (dernieresDemandes.value() || dernieresActions.value()) {
+    <section class="grille grille--2" aria-label="Dernières opérations">
+      @if (dernieresDemandes.value(); as page) {
+        <div class="panneau panneau--tableau">
+          <div class="panneau__tete">
+            <h2 class="panneau__titre">
+              <pg-icone nom="demandes" [taille]="16" />Dernières demandes reçues
+            </h2>
+            <a class="panneau__lien" routerLink="/demandes">Afficher tout</a>
+          </div>
+          <table class="tableau-mini">
+            <thead>
+              <tr>
+                <th scope="col">N° de suivi</th>
+                <th scope="col">Demandeur</th>
+                <th scope="col">Bureau</th>
+                <th scope="col">Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (d of page.donnees; track d.uuid) {
+                <tr>
+                  <td>
+                    <a [routerLink]="['/demandes', d.uuid]">{{ d.numero_suivi }}</a>
+                    <small>{{ horodatage(d.soumise_le) }}</small>
+                  </td>
+                  <td>{{ d.nom_complet }}</td>
+                  <td>
+                    <span class="puce">{{ d.bureau?.code }}</span>
+                  </td>
+                  <td>
+                    <span class="statut" [attr.data-statut]="d.statut"
+                      ><span class="statut__point" aria-hidden="true"></span
+                      >{{ d.statut ? libellesDemande[d.statut] : '' }}</span
+                    >
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="doux">Aucune demande reçue.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (dernieresActions.value(); as page) {
+        <div class="panneau panneau--tableau">
+          <div class="panneau__tete">
+            <h2 class="panneau__titre">
+              <pg-icone nom="audit" [taille]="16" />Actions récentes du journal
+            </h2>
+            <a class="panneau__lien" routerLink="/audit">Afficher tout</a>
+          </div>
+          <table class="tableau-mini">
+            <thead>
+              <tr>
+                <th scope="col">Date et heure</th>
+                <th scope="col">Action</th>
+                <th scope="col">Par</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of page.donnees; track e.id) {
+                <tr>
+                  <td class="sans-retour">{{ horodatage(e.horodatage) }}</td>
+                  <td>{{ libelleAction(e) }}</td>
+                  <td>{{ e.compte ?? 'Système' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3" class="doux">Aucune action enregistrée.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
 </div>

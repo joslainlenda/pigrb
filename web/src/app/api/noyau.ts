@@ -2287,7 +2287,10 @@ export interface paths {
         /** Compteurs des demandes, agents, comptes et du journal, selon les permissions du compte */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Division ou bureau (uuid) ; restreint chaque rubrique à cette structure et à ses sous-structures, dans le périmètre du compte. Le journal reste global. */
+                    structure?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2877,6 +2880,8 @@ export interface components {
                 /** @description En attente ou en vérification depuis plus de 10 jours */
                 en_retard: number;
                 recues: components["schemas"]["Periodes"];
+                /** @description Demandes reçues par jour, 30 derniers jours (aujourd'hui compris) */
+                par_jour: components["schemas"]["NombreParJour"][];
             };
             /** @description Permission noyau.agent.consulter */
             agents?: {
@@ -2890,6 +2895,14 @@ export interface components {
                 acceptes: components["schemas"]["Periodes"] & {
                     total: number;
                 };
+                /** @description Agents actifs par division (un bureau compte pour sa division ; la Direction à part), triés par code */
+                par_division: {
+                    code: string;
+                    libelle: string;
+                    actifs: number;
+                    /** @description Dont titulaires d'un compte non révoqué */
+                    avec_compte: number;
+                }[];
             };
             /** @description Permission noyau.compte.consulter */
             comptes?: {
@@ -2907,12 +2920,17 @@ export interface components {
                 hier: number;
                 sept_jours: number;
                 trente_jours: number;
-                par_jour: {
-                    /** Format: date */
-                    date: string;
-                    nombre: number;
-                }[];
+                /** @description Actions par jour, 30 derniers jours (aujourd'hui compris) */
+                par_jour: components["schemas"]["NombreParJour"][];
             };
+        };
+        NombreParJour: {
+            /**
+             * Format: date
+             * @description Jour en heure de Kinshasa
+             */
+            date: string;
+            nombre: number;
         };
         StructureSaisie: {
             /** @enum {string} */
