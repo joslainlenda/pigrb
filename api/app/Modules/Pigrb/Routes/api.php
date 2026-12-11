@@ -2,6 +2,7 @@
 
 use App\Modules\Pigrb\Http\Controllers\AlerteController;
 use App\Modules\Pigrb\Http\Controllers\CartographieController;
+use App\Modules\Pigrb\Http\Controllers\DonneeController;
 use App\Modules\Pigrb\Http\Controllers\EvaluationController;
 use App\Modules\Pigrb\Http\Controllers\FicheRisqueController;
 use App\Modules\Pigrb\Http\Controllers\MesureController;
@@ -70,4 +71,21 @@ Route::middleware(['auth:sanctum', 'compte.actif', 'permission:pigrb.risque.cons
     Route::get('regles-alerte', [AlerteController::class, 'regles'])->name('regles-alerte.index');
     Route::patch('regles-alerte/{uuid}', [AlerteController::class, 'modifierRegle'])->whereUuid('uuid')
         ->middleware('permission:pigrb.alerte.parametrer')->name('regles-alerte.update');
+    // Étape 5e : données économiques.
+    Route::get('donnees/catalogue', [DonneeController::class, 'catalogue'])->name('donnees.catalogue');
+    Route::get('donnees', [DonneeController::class, 'tableau'])->name('donnees.tableau');
+    Route::get('donnees/{variable}/{periode}', [DonneeController::class, 'cellule'])->name('donnees.cellule');
+    Route::put('donnees/{variable}/{periode}/arbitrage', [DonneeController::class, 'arbitrer'])
+        ->middleware('permission:pigrb.donnee.valider')->name('donnees.arbitrer');
+    Route::get('indicateurs', [DonneeController::class, 'indicateurs'])->name('indicateurs');
+    Route::get('jeux-donnees', [DonneeController::class, 'index'])->name('jeux-donnees.index');
+    Route::post('jeux-donnees', [DonneeController::class, 'store'])->middleware('permission:pigrb.donnee.saisir')->name('jeux-donnees.store');
+    Route::prefix('jeux-donnees/{uuid}')->whereUuid('uuid')->name('jeux-donnees.')->group(function () {
+        Route::get('', [DonneeController::class, 'show'])->name('show');
+        Route::patch('', [DonneeController::class, 'update'])->middleware('permission:pigrb.donnee.saisir')->name('update');
+        Route::delete('', [DonneeController::class, 'destroy'])->middleware('permission:pigrb.donnee.saisir')->name('destroy');
+        Route::post('import', [DonneeController::class, 'importer'])->middleware('permission:pigrb.donnee.saisir')->name('import');
+        Route::post('transitions', [DonneeController::class, 'transition'])
+            ->middleware('permission:pigrb.donnee.saisir|pigrb.donnee.valider')->name('transitions');
+    });
 });

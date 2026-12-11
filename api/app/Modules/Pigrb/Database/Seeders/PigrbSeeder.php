@@ -7,12 +7,15 @@ use App\Modules\Noyau\Models\Permission;
 use App\Modules\Noyau\Models\Role;
 use App\Modules\Pigrb\Acces\CataloguePigrb;
 use App\Modules\Pigrb\Alertes\TypesAlerte;
+use App\Modules\Pigrb\Donnees\CatalogueDonnees;
 use App\Modules\Pigrb\Evaluation\Methode;
 use App\Modules\Pigrb\Models\CategorieRisque;
 use App\Modules\Pigrb\Models\FamilleRisque;
 use App\Modules\Pigrb\Models\MethodeEvaluation;
 use App\Modules\Pigrb\Models\NatureRisque;
 use App\Modules\Pigrb\Models\RegleAlerte;
+use App\Modules\Pigrb\Models\SourceDonnees;
+use App\Modules\Pigrb\Models\VariableEconomique;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -160,6 +163,20 @@ class PigrbSeeder extends Seeder
                 'seuil' => $seuil,
                 'delai_jours' => $delai,
                 'ordre' => ++$ordre,
+            ]);
+        }
+
+        // Étape 5e : catalogue provisoire des variables et sources ; rien n'est réécrit.
+        $ordre = 0;
+        foreach (CatalogueDonnees::VARIABLES_INITIALES as $code => [$libelle, $unite, $domaine, $description]) {
+            VariableEconomique::query()->firstOrCreate(['code' => $code], [
+                'libelle' => $libelle, 'unite' => $unite, 'domaine' => $domaine, 'description' => $description, 'ordre' => ++$ordre,
+            ]);
+        }
+        $ordre = 0;
+        foreach (CatalogueDonnees::SOURCES_INITIALES as $code => [$libelle, $type, $url]) {
+            SourceDonnees::query()->firstOrCreate(['code' => $code], [
+                'libelle' => $libelle, 'type' => $type, 'url' => $url, 'ordre' => ++$ordre,
             ]);
         }
     }

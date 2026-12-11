@@ -11,8 +11,12 @@ use App\Modules\Noyau\Models\Role;
 use App\Modules\Noyau\Models\Structure;
 use App\Modules\Noyau\Models\ValeurReferentiel;
 use App\Modules\Pigrb\Alertes\ControleAlertes;
+use App\Modules\Pigrb\Donnees\CycleJeu;
+use App\Modules\Pigrb\Donnees\DonneesRetenues;
 use App\Modules\Pigrb\Evaluation\CycleEvaluation;
 use App\Modules\Pigrb\Mesures\GestionMesures;
+use App\Modules\Pigrb\Models\JeuDonnees;
+use App\Modules\Pigrb\Models\VariableEconomique;
 use App\Modules\Pigrb\Registre\CycleFiche;
 use App\Modules\Pigrb\Registre\SourcesFiche;
 use Illuminate\Support\Facades\Auth;
@@ -36,6 +40,8 @@ final class ChargementDemonstration
         private readonly CycleEvaluation $evaluations,
         private readonly GestionMesures $mesures,
         private readonly ControleAlertes $alertes,
+        private readonly CycleJeu $jeux,
+        private readonly DonneesRetenues $retenues,
     ) {}
 
     public function dejaCharge(): bool
@@ -43,10 +49,30 @@ final class ChargementDemonstration
         return Agent::query()->where('email', 'like', '%@'.self::DOMAINE)->exists();
     }
 
-    /** @return array{fiches: int, evaluations: int, mesures: int, alertes: int} */
+    /** Données économiques de démonstration absentes (jeu de risques chargé avant l'étape 5e). */
+    public function donneesManquantes(): bool
+    {
+        return $this->dejaCharge() && ! JeuDonnees::query()->where('description', 'like', 'Valeurs inventées pour la démonstration%')->exists();
+    }
+
+    /** Charge les seules données économiques, au nom des comptes de démonstration existants. */
+    public function chargerDonnees(): int
+    {
+        $comptes = [];
+        foreach (['saisie', 'analyste', 'superviseur'] as $prenom) {
+            $comptes[] = CompteUtilisateur::query()->whereHas('agent', fn ($q) => $q->where('email', $prenom.'@'.self::DOMAINE))->firstOrFail();
+        }
+        $precedent = Auth::user();
+        $jeux = DB::transaction(fn (): int => $this->donnees(...$comptes));
+        $precedent === null ? Auth::forgetUser() : Auth::setUser($precedent);
+
+        return $jeux;
+    }
+
+    /** @return array{fiches: int, evaluations: int, mesures: int, alertes: int, jeux: int} */
     public function charger(): array
     {
-        $bilan = ['fiches' => 0, 'evaluations' => 0, 'mesures' => 0, 'alertes' => 0];
+        $bilan = ['fiches' => 0, 'evaluations' => 0, 'mesures' => 0, 'alertes' => 0, 'jeux' => 0];
         $precedent = Auth::user();
 
         DB::transaction(function () use (&$bilan): void {
@@ -151,12 +177,59 @@ final class ChargementDemonstration
                     $this->fiches->transition($superviseur, $fiche->refresh(), 'cloturer', 'Événement passé : risque éteint (démonstration).');
                 }
             }
+
+            $bilan['jeux'] = $this->donnees($saisie, $analyste, $superviseur);
         });
 
         $bilan['alertes'] = $this->alertes->executer()['nouvelles'];
         $precedent === null ? Auth::forgetUser() : Auth::setUser($precedent);
 
         return $bilan;
+    }
+
+    /** Données économiques : deux jeux validés (dont un divergent, arbitré en partie) et un soumis. */
+    private function donnees(CompteUtilisateur $saisie, CompteUtilisateur $analyste, CompteUtilisateur $superviseur): int
+    {
+        $jeux = [
+            ['MIN_BUDGET', 'Cadrage macroéconomique et TOFE (démonstration)', JeuDemonstration::SERIES, true],
+            ['FMI', 'Perspectives économiques, édition d\'octobre (démonstration)', JeuDemonstration::SECONDE_SOURCE, true],
+            ['BCC', 'Cours des matières premières (démonstration)', JeuDemonstration::EN_ATTENTE, false],
+        ];
+        foreach ($jeux as [$source, $libelle, $series, $valider]) {
+            $observations = [];
+            foreach ($series as $variable => $valeurs) {
+                foreach ($valeurs as $annee => $valeur) {
+                    $observations[] = [
+                        'variable' => $variable, 'periode' => (string) $annee, 'valeur' => $valeur,
+                        'nature' => $annee >= 2026 ? 'PREVISION' : ($annee === 2025 ? 'ESTIMATION' : 'REALISATION'),
+                    ];
+                }
+            }
+            Auth::setUser($saisie);
+            $jeu = $this->jeux->creer($saisie, [
+                'source_code' => $source, 'libelle' => $libelle, 'date_publication' => '2026-10-15',
+                'description' => 'Valeurs inventées pour la démonstration ; elles ne proviennent pas de la source citée.',
+                'observations' => $observations,
+            ]);
+            $this->jeux->transition($saisie, $jeu, 'soumettre', null);
+            if ($valider) {
+                Auth::setUser($analyste);
+                $this->jeux->transition($analyste, $jeu->refresh(), 'valider', null);
+            }
+        }
+
+        // La dette 2025 est arbitrée ; le PIB nominal 2025 reste à arbitrer.
+        Auth::setUser($superviseur);
+        $dette = VariableEconomique::query()->where('code', 'DETTE_PUBLIQUE')->firstOrFail();
+        $retenue = collect($this->retenues->pour($dette->id, '2025')['candidates'])->first(fn ($o) => $o->jeu->source->code === 'MIN_BUDGET');
+        if ($retenue !== null) {
+            $this->retenues->arbitrer($superviseur, $dette, '2025', [
+                'observation_uuid' => $retenue->uuid,
+                'justification' => 'Encours arrêté par la DGDP, plus récent que l\'estimation de la seconde source (démonstration).',
+            ]);
+        }
+
+        return count($jeux);
     }
 
     /** Compte de démonstration titulaire de $role sur toute la DEAMB. */

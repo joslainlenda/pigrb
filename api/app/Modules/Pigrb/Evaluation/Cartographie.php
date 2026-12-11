@@ -122,7 +122,8 @@ final class Cartographie
         $familles = FamilleRisque::query()->where('actif', true)->orderBy('ordre')->get();
         $parFamille = $familles->map(function (FamilleRisque $f) use ($fiches, $dernieres, $classes) {
             $ids = $fiches->where('famille_id', $f->id)->keys();
-            $evaluees = $dernieres->only($ids->all());
+            // toBase() : only() d'une collection Eloquent filtrerait sur l'id de l'évaluation, pas sur la clé (id de fiche).
+            $evaluees = $dernieres->toBase()->only($ids->all());
 
             return [
                 'code' => $f->code,

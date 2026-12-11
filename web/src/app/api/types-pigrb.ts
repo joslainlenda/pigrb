@@ -73,3 +73,23 @@ export type BilanControle = Schemas['BilanControle'];
 /** Réponse de GET /alertes : page, compteurs par statut et droit de lancer un contrôle. */
 export type ListeAlertes =
   paths['/alertes']['get']['responses']['200']['content']['application/json'];
+export type VariableEconomique = Schemas['VariableEconomique'];
+export type SourceDonnees = Schemas['SourceDonnees'];
+export type CatalogueDonnees = Schemas['CatalogueDonnees'];
+export type NatureObservation = Schemas['NatureObservation'];
+export type StatutJeu = Schemas['StatutJeu'];
+export type ActionJeu = Schemas['ActionJeu'];
+export type StatutDonneeRetenue = Schemas['StatutDonneeRetenue'];
+export type ObservationSaisie = Schemas['ObservationSaisie'];
+export type Observation = Schemas['Observation'];
+export type ObservationCandidate = Schemas['ObservationCandidate'];
+export type JeuDonneesSaisie = Schemas['JeuDonneesSaisie'];
+export type JeuDonneesModification = Schemas['JeuDonneesModification'];
+export type JeuDonneesResume = Schemas['JeuDonneesResume'];
+export type JeuDonnees = Schemas['JeuDonnees'];
+export type TableauDonnees = Schemas['TableauDonnees'];
+export type CelluleDonnees = Schemas['CelluleDonnees'];
+export type IndicateursDonnees = Schemas['IndicateursDonnees'];
+/** Réponse de GET /jeux-donnees : page et droit de saisir. */
+export type ListeJeux =
+  paths['/jeux-donnees']['get']['responses']['200']['content']['application/json'];

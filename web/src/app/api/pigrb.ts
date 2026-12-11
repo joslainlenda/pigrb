@@ -1825,6 +1825,553 @@ export interface paths {
         };
         trace?: never;
     };
+    "/donnees/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalogue des variables et des sources de données (liste provisoire, à valider par la DEAMB) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogueDonnees"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/donnees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tableau annuel des données retenues (8 dernières années par défaut, 31 au plus) */
+        get: {
+            parameters: {
+                query?: {
+                    debut?: number;
+                    fin?: number;
+                    domaine?: components["schemas"]["DomaineDonnees"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tableau */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TableauDonnees"];
+                    };
+                };
+                422: components["responses"]["Validation"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/donnees/{variable}/{periode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variable: string;
+                periode: components["schemas"]["Periode"];
+            };
+            cookie?: never;
+        };
+        /** Valeurs validées d'une variable pour une période, et donnée retenue */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    variable: string;
+                    periode: components["schemas"]["Periode"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cellule */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CelluleDonnees"];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/donnees/{variable}/{periode}/arbitrage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variable: string;
+                periode: components["schemas"]["Periode"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Retenir une des valeurs validées, avec sa justification (remplace l'arbitrage précédent) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    variable: string;
+                    periode: components["schemas"]["Periode"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        observation_uuid: string;
+                        justification: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cellule à jour */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CelluleDonnees"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/indicateurs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Indicateurs dérivés des données retenues, par année (valeur ou non calculable avec la raison) */
+        get: {
+            parameters: {
+                query?: {
+                    debut?: number;
+                    fin?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Indicateurs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IndicateursDonnees"];
+                    };
+                };
+                422: components["responses"]["Validation"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jeux-donnees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Jeux de données (un brouillon n'est visible que de son auteur) */
+        get: {
+            parameters: {
+                query?: {
+                    statut?: components["schemas"]["StatutJeu"];
+                    source?: string;
+                    page?: components["parameters"]["Page"];
+                    par_page?: components["parameters"]["ParPage"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page de jeux */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            donnees: components["schemas"]["JeuDonneesResume"][];
+                            meta: components["schemas"]["MetaPagination"];
+                            peut_saisir: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Créer un jeu de données en brouillon, avec ou sans observations */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JeuDonneesSaisie"];
+                };
+            };
+            responses: {
+                /** @description Jeu créé */
+                201: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JeuDonnees"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jeux-donnees/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** Détail d'un jeu, avec ses observations, son dernier import et son historique */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Jeu */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JeuDonnees"];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Supprimer un jeu en brouillon (auteur) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Jeu supprimé */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Jeu qui n'est plus en brouillon */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Modifier un jeu en brouillon (auteur) ; « observations » remplace toute la liste */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JeuDonneesModification"];
+                };
+            };
+            responses: {
+                /** @description Jeu modifié */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JeuDonnees"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Jeu qui n'est plus en brouillon */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/jeux-donnees/{uuid}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importer un fichier CSV ou Excel (.xlsx) dans un jeu en brouillon
+         * @description Première ligne : en-têtes variable, periode, valeur (nature et commentaire facultatifs). Lignes valides
+         *     ajoutées (ou remplaçant l'observation de même variable et période), les autres dans le rapport
+         *     d'erreurs ; `remplacer` vide d'abord le jeu. 5 000 lignes et 5 Mo au plus ; le fichier n'est pas conservé.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        fichier: string;
+                        remplacer?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Jeu à jour, avec le rapport d'import */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JeuDonnees"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                /** @description Jeu qui n'est plus en brouillon */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jeux-donnees/{uuid}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Soumettre, valider, rejeter (motif obligatoire) ou reprendre un jeu
+         * @description L'auteur soumet et reprend ; une autre personne valide ou rejette.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        action: components["schemas"]["ActionJeu"];
+                        motif?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Jeu à jour */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JeuDonnees"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Action impossible au statut actuel */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2744,6 +3291,192 @@ export interface components {
             /** @description Nouvelles alertes de niveau CRITIQUE */
             critiques: number;
             levees: number;
+        };
+        /** @enum {string} */
+        DomaineDonnees: "SECTEUR_REEL" | "PRIX" | "FINANCES_PUBLIQUES" | "EXTERIEUR" | "MONETAIRE";
+        /** @enum {string} */
+        NatureObservation: "REALISATION" | "ESTIMATION" | "PREVISION";
+        /** @enum {string} */
+        StatutJeu: "BROUILLON" | "SOUMIS" | "VALIDE" | "REJETE";
+        /** @enum {string} */
+        ActionJeu: "soumettre" | "valider" | "rejeter" | "reprendre";
+        /**
+         * @description ARBITREE et UNIQUE donnent une valeur ; A_ARBITRER = sources validées divergentes ; AUCUNE = rien de validé
+         * @enum {string}
+         */
+        StatutDonneeRetenue: "ARBITREE" | "UNIQUE" | "A_ARBITRER" | "AUCUNE";
+        VariableEconomique: {
+            code: string;
+            libelle: string;
+            unite: string;
+            unite_libelle: string;
+            domaine: components["schemas"]["DomaineDonnees"];
+            domaine_libelle: string;
+            description: string | null;
+        };
+        SourceDonnees: {
+            code: string;
+            libelle: string;
+            /** @enum {string} */
+            type: "NATIONALE" | "INTERNATIONALE" | "INTERNE";
+            url: string | null;
+        };
+        CatalogueDonnees: {
+            variables: components["schemas"]["VariableEconomique"][];
+            sources: components["schemas"]["SourceDonnees"][];
+            /** @description code => libellé */
+            natures: {
+                [key: string]: string;
+            };
+            peut_saisir: boolean;
+            peut_valider: boolean;
+        };
+        ObservationSaisie: {
+            /** @description Code de la variable */
+            variable: string;
+            periode: components["schemas"]["Periode"];
+            /** @description Nombre ; virgule décimale et espaces de milliers admis */
+            valeur: number | string;
+            nature?: components["schemas"]["NatureObservation"];
+            commentaire?: string | null;
+        };
+        Observation: {
+            /** Format: uuid */
+            uuid: string;
+            variable_code: string;
+            periode: string;
+            valeur: number;
+            unite: string;
+            nature: components["schemas"]["NatureObservation"];
+            commentaire: string | null;
+        };
+        ObservationCandidate: components["schemas"]["Observation"] & {
+            jeu: {
+                /** Format: uuid */
+                uuid: string;
+                reference: string;
+                libelle: string;
+            };
+            source: {
+                code: string;
+                libelle: string;
+            };
+        };
+        JeuDonneesSaisie: {
+            source_code: string;
+            libelle: string;
+            description?: string | null;
+            /** Format: date */
+            date_publication?: string | null;
+            observations?: components["schemas"]["ObservationSaisie"][];
+        };
+        JeuDonneesModification: {
+            source_code?: string;
+            libelle?: string;
+            description?: string | null;
+            /** Format: date */
+            date_publication?: string | null;
+            observations?: components["schemas"]["ObservationSaisie"][];
+        };
+        JeuDonneesResume: {
+            /** Format: uuid */
+            uuid: string;
+            reference: string;
+            libelle: string;
+            source: {
+                code: string;
+                libelle: string;
+            };
+            /** Format: date */
+            date_publication: string | null;
+            /** @enum {string} */
+            mode: "SAISIE" | "IMPORT";
+            statut: components["schemas"]["StatutJeu"];
+            nombre_observations: number;
+            auteur: string | null;
+            /** Format: date-time */
+            cree_le: string;
+        };
+        JeuDonnees: components["schemas"]["JeuDonneesResume"] & {
+            description: string | null;
+            /** @description Bilan du dernier import */
+            import: {
+                nom_fichier: string | null;
+                lignes_lues: number;
+                lignes_acceptees: number;
+                lignes_rejetees: number;
+                /** @description 200 premières erreurs */
+                erreurs: {
+                    ligne: number;
+                    message: string;
+                }[];
+            } | null;
+            /** Format: date-time */
+            soumis_le: string | null;
+            decide_par: string | null;
+            /** Format: date-time */
+            decide_le: string | null;
+            /** @description Motif du dernier rejet */
+            motif: string | null;
+            observations: components["schemas"]["Observation"][];
+            historique: {
+                action: string;
+                statut_avant: string | null;
+                statut_apres: string;
+                commentaire: string | null;
+                acteur: string | null;
+                /** Format: date-time */
+                horodatage: string;
+            }[];
+            actions: ("modifier" | "importer" | "supprimer" | "soumettre" | "valider" | "rejeter" | "reprendre")[];
+            version: number;
+        };
+        TableauDonnees: {
+            periodes: string[];
+            lignes: {
+                variable: components["schemas"]["VariableEconomique"];
+                cellules: {
+                    periode: string;
+                    statut: components["schemas"]["StatutDonneeRetenue"];
+                    valeur: number | null;
+                    nature: components["schemas"]["NatureObservation"] | null;
+                    /** @description Code de la source retenue */
+                    source: string | null;
+                    /** @description Observations validées pour cette cellule */
+                    nombre_sources: number;
+                }[];
+            }[];
+            a_arbitrer: number;
+            peut_arbitrer: boolean;
+        };
+        CelluleDonnees: {
+            variable: components["schemas"]["VariableEconomique"];
+            periode: string;
+            statut: components["schemas"]["StatutDonneeRetenue"];
+            retenue: components["schemas"]["ObservationCandidate"] | null;
+            candidates: components["schemas"]["ObservationCandidate"][];
+            arbitrage: {
+                justification: string;
+                par: string | null;
+                /** Format: date-time */
+                le: string;
+            } | null;
+            peut_arbitrer: boolean;
+        };
+        IndicateursDonnees: {
+            indicateurs: {
+                /** @enum {string} */
+                code: "croissance_reelle" | "inflation_moyenne" | "variation_change" | "recettes_pib" | "depenses_pib" | "solde_pib" | "dette_pib";
+                libelle: string;
+                unite: string;
+                formule: string;
+            }[];
+            annees: {
+                periode: string;
+                valeurs: {
+                    [key: string]: components["schemas"]["ResultatCalcul"];
+                };
+            }[];
         };
     };
     responses: {

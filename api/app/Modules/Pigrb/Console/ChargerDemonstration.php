@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 /**
  * Charge le jeu de démonstration FICTIF du module PIGRB (20 risques, évaluations, mesures,
- * alertes). Refusé en production ; ne charge qu'une fois.
+ * alertes, données économiques). Refusé en production ; ne charge qu'une fois.
  */
 class ChargerDemonstration extends Command
 {
@@ -22,14 +22,19 @@ class ChargerDemonstration extends Command
 
             return self::FAILURE;
         }
+        if ($chargement->donneesManquantes()) {
+            $this->info(sprintf('Données économiques de démonstration ajoutées : %d jeux.', $chargement->chargerDonnees()));
+
+            return self::SUCCESS;
+        }
         if ($chargement->dejaCharge()) {
             $this->info('Le jeu de démonstration est déjà chargé.');
 
             return self::SUCCESS;
         }
         $bilan = $chargement->charger();
-        $this->info(sprintf('Jeu de démonstration chargé : %d fiches, %d évaluations, %d mesures, %d alertes.',
-            $bilan['fiches'], $bilan['evaluations'], $bilan['mesures'], $bilan['alertes']));
+        $this->info(sprintf('Jeu de démonstration chargé : %d fiches, %d évaluations, %d mesures, %d alertes, %d jeux de données économiques.',
+            $bilan['fiches'], $bilan['evaluations'], $bilan['mesures'], $bilan['alertes'], $bilan['jeux']));
 
         return self::SUCCESS;
     }

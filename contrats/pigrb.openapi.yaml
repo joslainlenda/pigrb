@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.8.0
+  version: 0.9.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a : registre des risques budgétaires (RRB) —
     nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
@@ -11,6 +11,8 @@ info:
     avancement, coût exécuté), justificatifs, taux d'exécution et réduction de la perte attendue.
     Étape 5d : alertes sur les risques — règles paramétrables (valeurs provisoires), contrôle quotidien,
     traitement (prise en charge, résolution, rejet motivé, réouverture), levée automatique.
+    Étape 5e : données économiques — catalogue des variables et des sources, jeux de données saisis ou
+    importés (CSV, Excel) avec rapport d'erreurs, validation, arbitrage de la donnée retenue, indicateurs dérivés.
     Référence fonctionnelle : document de la DEAMB ; conception : docs/pigrb-proposition.md.
 
     Mêmes conventions que contrats/noyau.openapi.yaml : snake_case, dates ISO 8601, objets désignés
@@ -35,6 +37,8 @@ tags:
     description: Mesures d'atténuation d'un risque et suivi de leur exécution
   - name: Alertes
     description: Règles d'alerte, alertes relevées par le contrôle et leur traitement
+  - name: Donnees
+    description: Données économiques, jeux de données, arbitrage et indicateurs dérivés
   - name: Methode
     description: Versions des paramètres méthodologiques (bornes, classes, règles)
   - name: Cartographie
@@ -875,6 +879,249 @@ paths:
               schema: { $ref: '#/components/schemas/RegleAlerte' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /donnees/catalogue:
+    get:
+      tags: [Donnees]
+      summary: Catalogue des variables et des sources de données (liste provisoire, à valider par la DEAMB)
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Catalogue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogueDonnees' }
+
+  /donnees:
+    get:
+      tags: [Donnees]
+      summary: Tableau annuel des données retenues (8 dernières années par défaut, 31 au plus)
+      x-permission: pigrb.risque.consulter
+      parameters:
+        - { name: debut, in: query, schema: { type: integer, minimum: 1990, maximum: 2100 } }
+        - { name: fin, in: query, schema: { type: integer, minimum: 1990, maximum: 2100 } }
+        - { name: domaine, in: query, schema: { $ref: '#/components/schemas/DomaineDonnees' } }
+      responses:
+        '200':
+          description: Tableau
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TableauDonnees' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /donnees/{variable}/{periode}:
+    parameters:
+      - { name: variable, in: path, required: true, schema: { type: string } }
+      - { name: periode, in: path, required: true, schema: { $ref: '#/components/schemas/Periode' } }
+    get:
+      tags: [Donnees]
+      summary: Valeurs validées d'une variable pour une période, et donnée retenue
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Cellule
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CelluleDonnees' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /donnees/{variable}/{periode}/arbitrage:
+    parameters:
+      - { name: variable, in: path, required: true, schema: { type: string } }
+      - { name: periode, in: path, required: true, schema: { $ref: '#/components/schemas/Periode' } }
+    put:
+      tags: [Donnees]
+      summary: Retenir une des valeurs validées, avec sa justification (remplace l'arbitrage précédent)
+      x-permission: pigrb.donnee.valider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [observation_uuid, justification]
+              properties:
+                observation_uuid: { type: string, format: uuid }
+                justification: { type: string, minLength: 5, maxLength: 2000 }
+      responses:
+        '200':
+          description: Cellule à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CelluleDonnees' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /indicateurs:
+    get:
+      tags: [Donnees]
+      summary: Indicateurs dérivés des données retenues, par année (valeur ou non calculable avec la raison)
+      x-permission: pigrb.risque.consulter
+      parameters:
+        - { name: debut, in: query, schema: { type: integer, minimum: 1990, maximum: 2100 } }
+        - { name: fin, in: query, schema: { type: integer, minimum: 1990, maximum: 2100 } }
+      responses:
+        '200':
+          description: Indicateurs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndicateursDonnees' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /jeux-donnees:
+    get:
+      tags: [Donnees]
+      summary: Jeux de données (un brouillon n'est visible que de son auteur)
+      x-permission: pigrb.risque.consulter
+      parameters:
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutJeu' } }
+        - { name: source, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/ParPage' }
+      responses:
+        '200':
+          description: Page de jeux
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [donnees, meta, peut_saisir]
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/JeuDonneesResume' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+                  peut_saisir: { type: boolean }
+    post:
+      tags: [Donnees]
+      summary: Créer un jeu de données en brouillon, avec ou sans observations
+      x-permission: pigrb.donnee.saisir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JeuDonneesSaisie' }
+      responses:
+        '201':
+          description: Jeu créé
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JeuDonnees' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /jeux-donnees/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Donnees]
+      summary: Détail d'un jeu, avec ses observations, son dernier import et son historique
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Jeu
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JeuDonnees' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Donnees]
+      summary: Modifier un jeu en brouillon (auteur) ; « observations » remplace toute la liste
+      x-permission: pigrb.donnee.saisir
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JeuDonneesModification' }
+      responses:
+        '200':
+          description: Jeu modifié
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JeuDonnees' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Jeu qui n'est plus en brouillon }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+    delete:
+      tags: [Donnees]
+      summary: Supprimer un jeu en brouillon (auteur)
+      x-permission: pigrb.donnee.saisir
+      responses:
+        '204': { description: Jeu supprimé }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Jeu qui n'est plus en brouillon }
+
+  /jeux-donnees/{uuid}/import:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Donnees]
+      summary: Importer un fichier CSV ou Excel (.xlsx) dans un jeu en brouillon
+      description: |
+        Première ligne : en-têtes variable, periode, valeur (nature et commentaire facultatifs). Lignes valides
+        ajoutées (ou remplaçant l'observation de même variable et période), les autres dans le rapport
+        d'erreurs ; `remplacer` vide d'abord le jeu. 5 000 lignes et 5 Mo au plus ; le fichier n'est pas conservé.
+      x-permission: pigrb.donnee.saisir
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fichier]
+              properties:
+                fichier: { type: string, format: binary }
+                remplacer: { type: boolean }
+      responses:
+        '200':
+          description: Jeu à jour, avec le rapport d'import
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JeuDonnees' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { description: Jeu qui n'est plus en brouillon }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /jeux-donnees/{uuid}/transitions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Donnees]
+      summary: Soumettre, valider, rejeter (motif obligatoire) ou reprendre un jeu
+      description: L'auteur soumet et reprend ; une autre personne valide ou rejette.
+      x-permission: pigrb.donnee.saisir | pigrb.donnee.valider
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { $ref: '#/components/schemas/ActionJeu' }
+                motif: { type: string, maxLength: 2000 }
+      responses:
+        '200':
+          description: Jeu à jour
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JeuDonnees' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Action impossible au statut actuel }
         '412': { $ref: '#/components/responses/VersionDepassee' }
         '422': { $ref: '#/components/responses/Validation' }
         '428': { description: En-tête If-Match absent }
@@ -1950,3 +2197,239 @@ components:
         nouvelles: { type: integer }
         critiques: { type: integer, description: Nouvelles alertes de niveau CRITIQUE }
         levees: { type: integer }
+
+    DomaineDonnees:
+      type: string
+      enum: [SECTEUR_REEL, PRIX, FINANCES_PUBLIQUES, EXTERIEUR, MONETAIRE]
+    NatureObservation:
+      type: string
+      enum: [REALISATION, ESTIMATION, PREVISION]
+    StatutJeu:
+      type: string
+      enum: [BROUILLON, SOUMIS, VALIDE, REJETE]
+    ActionJeu:
+      type: string
+      enum: [soumettre, valider, rejeter, reprendre]
+    StatutDonneeRetenue:
+      type: string
+      description: ARBITREE et UNIQUE donnent une valeur ; A_ARBITRER = sources validées divergentes ; AUCUNE = rien de validé
+      enum: [ARBITREE, UNIQUE, A_ARBITRER, AUCUNE]
+
+    VariableEconomique:
+      type: object
+      required: [code, libelle, unite, unite_libelle, domaine, domaine_libelle, description]
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+        unite: { type: string }
+        unite_libelle: { type: string }
+        domaine: { $ref: '#/components/schemas/DomaineDonnees' }
+        domaine_libelle: { type: string }
+        description: { type: [string, 'null'] }
+    SourceDonnees:
+      type: object
+      required: [code, libelle, type, url]
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+        type: { type: string, enum: [NATIONALE, INTERNATIONALE, INTERNE] }
+        url: { type: [string, 'null'] }
+    CatalogueDonnees:
+      type: object
+      required: [variables, sources, natures, peut_saisir, peut_valider]
+      properties:
+        variables: { type: array, items: { $ref: '#/components/schemas/VariableEconomique' } }
+        sources: { type: array, items: { $ref: '#/components/schemas/SourceDonnees' } }
+        natures: { type: object, additionalProperties: { type: string }, description: code => libellé }
+        peut_saisir: { type: boolean }
+        peut_valider: { type: boolean }
+
+    ObservationSaisie:
+      type: object
+      required: [variable, periode, valeur]
+      properties:
+        variable: { type: string, description: Code de la variable }
+        periode: { $ref: '#/components/schemas/Periode' }
+        valeur: { type: [number, string], description: 'Nombre ; virgule décimale et espaces de milliers admis' }
+        nature: { $ref: '#/components/schemas/NatureObservation' }
+        commentaire: { type: [string, 'null'], maxLength: 1000 }
+    Observation:
+      type: object
+      required: [uuid, variable_code, periode, valeur, unite, nature, commentaire]
+      properties:
+        uuid: { type: string, format: uuid }
+        variable_code: { type: string }
+        periode: { type: string }
+        valeur: { type: number }
+        unite: { type: string }
+        nature: { $ref: '#/components/schemas/NatureObservation' }
+        commentaire: { type: [string, 'null'] }
+    ObservationCandidate:
+      allOf:
+        - $ref: '#/components/schemas/Observation'
+        - type: object
+          required: [jeu, source]
+          properties:
+            jeu:
+              type: object
+              required: [uuid, reference, libelle]
+              properties:
+                uuid: { type: string, format: uuid }
+                reference: { type: string }
+                libelle: { type: string }
+            source:
+              type: object
+              required: [code, libelle]
+              properties:
+                code: { type: string }
+                libelle: { type: string }
+
+    JeuDonneesSaisie:
+      type: object
+      required: [source_code, libelle]
+      properties:
+        source_code: { type: string }
+        libelle: { type: string, minLength: 3, maxLength: 200 }
+        description: { type: [string, 'null'], maxLength: 5000 }
+        date_publication: { type: [string, 'null'], format: date }
+        observations: { type: array, maxItems: 5000, items: { $ref: '#/components/schemas/ObservationSaisie' } }
+    JeuDonneesModification:
+      type: object
+      minProperties: 1
+      properties:
+        source_code: { type: string }
+        libelle: { type: string, minLength: 3, maxLength: 200 }
+        description: { type: [string, 'null'], maxLength: 5000 }
+        date_publication: { type: [string, 'null'], format: date }
+        observations: { type: array, maxItems: 5000, items: { $ref: '#/components/schemas/ObservationSaisie' } }
+    JeuDonneesResume:
+      type: object
+      required: [uuid, reference, libelle, source, date_publication, mode, statut, nombre_observations, auteur, cree_le]
+      properties:
+        uuid: { type: string, format: uuid }
+        reference: { type: string }
+        libelle: { type: string }
+        source:
+          type: object
+          required: [code, libelle]
+          properties:
+            code: { type: string }
+            libelle: { type: string }
+        date_publication: { type: [string, 'null'], format: date }
+        mode: { type: string, enum: [SAISIE, IMPORT] }
+        statut: { $ref: '#/components/schemas/StatutJeu' }
+        nombre_observations: { type: integer }
+        auteur: { type: [string, 'null'] }
+        cree_le: { type: string, format: date-time }
+    JeuDonnees:
+      allOf:
+        - $ref: '#/components/schemas/JeuDonneesResume'
+        - type: object
+          required: [description, import, soumis_le, decide_par, decide_le, motif, observations, historique, actions, version]
+          properties:
+            description: { type: [string, 'null'] }
+            import:
+              type: [object, 'null']
+              description: Bilan du dernier import
+              required: [nom_fichier, lignes_lues, lignes_acceptees, lignes_rejetees, erreurs]
+              properties:
+                nom_fichier: { type: [string, 'null'] }
+                lignes_lues: { type: integer }
+                lignes_acceptees: { type: integer }
+                lignes_rejetees: { type: integer }
+                erreurs:
+                  type: array
+                  description: 200 premières erreurs
+                  items:
+                    type: object
+                    required: [ligne, message]
+                    properties:
+                      ligne: { type: integer }
+                      message: { type: string }
+            soumis_le: { type: [string, 'null'], format: date-time }
+            decide_par: { type: [string, 'null'] }
+            decide_le: { type: [string, 'null'], format: date-time }
+            motif: { type: [string, 'null'], description: Motif du dernier rejet }
+            observations: { type: array, items: { $ref: '#/components/schemas/Observation' } }
+            historique:
+              type: array
+              items:
+                type: object
+                required: [action, statut_avant, statut_apres, commentaire, acteur, horodatage]
+                properties:
+                  action: { type: string }
+                  statut_avant: { type: [string, 'null'] }
+                  statut_apres: { type: string }
+                  commentaire: { type: [string, 'null'] }
+                  acteur: { type: [string, 'null'] }
+                  horodatage: { type: string, format: date-time }
+            actions:
+              type: array
+              items: { type: string, enum: [modifier, importer, supprimer, soumettre, valider, rejeter, reprendre] }
+            version: { type: integer }
+
+    TableauDonnees:
+      type: object
+      required: [periodes, lignes, a_arbitrer, peut_arbitrer]
+      properties:
+        periodes: { type: array, items: { type: string } }
+        lignes:
+          type: array
+          items:
+            type: object
+            required: [variable, cellules]
+            properties:
+              variable: { $ref: '#/components/schemas/VariableEconomique' }
+              cellules:
+                type: array
+                items:
+                  type: object
+                  required: [periode, statut, valeur, nature, source, nombre_sources]
+                  properties:
+                    periode: { type: string }
+                    statut: { $ref: '#/components/schemas/StatutDonneeRetenue' }
+                    valeur: { type: [number, 'null'] }
+                    nature: { oneOf: [ { $ref: '#/components/schemas/NatureObservation' }, { type: 'null' } ] }
+                    source: { type: [string, 'null'], description: Code de la source retenue }
+                    nombre_sources: { type: integer, description: Observations validées pour cette cellule }
+        a_arbitrer: { type: integer }
+        peut_arbitrer: { type: boolean }
+    CelluleDonnees:
+      type: object
+      required: [variable, periode, statut, retenue, candidates, arbitrage, peut_arbitrer]
+      properties:
+        variable: { $ref: '#/components/schemas/VariableEconomique' }
+        periode: { type: string }
+        statut: { $ref: '#/components/schemas/StatutDonneeRetenue' }
+        retenue: { oneOf: [ { $ref: '#/components/schemas/ObservationCandidate' }, { type: 'null' } ] }
+        candidates: { type: array, items: { $ref: '#/components/schemas/ObservationCandidate' } }
+        arbitrage:
+          type: [object, 'null']
+          required: [justification, par, le]
+          properties:
+            justification: { type: string }
+            par: { type: [string, 'null'] }
+            le: { type: string, format: date-time }
+        peut_arbitrer: { type: boolean }
+    IndicateursDonnees:
+      type: object
+      required: [indicateurs, annees]
+      properties:
+        indicateurs:
+          type: array
+          items:
+            type: object
+            required: [code, libelle, unite, formule]
+            properties:
+              code: { type: string, enum: [croissance_reelle, inflation_moyenne, variation_change, recettes_pib, depenses_pib, solde_pib, dette_pib] }
+              libelle: { type: string }
+              unite: { type: string }
+              formule: { type: string }
+        annees:
+          type: array
+          items:
+            type: object
+            required: [periode, valeurs]
+            properties:
+              periode: { type: string }
+              valeurs: { type: object, additionalProperties: { $ref: '#/components/schemas/ResultatCalcul' } }

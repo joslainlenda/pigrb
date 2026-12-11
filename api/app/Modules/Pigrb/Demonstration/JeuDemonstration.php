@@ -17,6 +17,41 @@ final class JeuDemonstration
 
     public const PERIODE = '2026';
 
+    /**
+     * Séries annuelles FICTIVES (valeurs inventées) : code => [année => valeur]. 2025 est une
+     * estimation, 2026 une prévision ; 2018 sert au calcul des variations de 2019.
+     *
+     * @var array<string, array<int, float|int>>
+     */
+    public const SERIES = [
+        'PIB_NOMINAL' => [2019 => 78000, 2020 => 86000, 2021 => 105000, 2022 => 128000, 2023 => 150000, 2024 => 168000, 2025 => 178000, 2026 => 185000],
+        'PIB_REEL' => [2018 => 30000, 2019 => 31300, 2020 => 31600, 2021 => 33500, 2022 => 36600, 2023 => 39700, 2024 => 42200, 2025 => 44600, 2026 => 47000],
+        'IPC_MOYEN' => [2018 => 100, 2019 => 104.7, 2020 => 116.5, 2021 => 126.7, 2022 => 138.5, 2023 => 194, 2024 => 228, 2025 => 249, 2026 => 268],
+        'TAUX_CHANGE_MOYEN' => [2018 => 1622, 2019 => 1647, 2020 => 1851, 2021 => 1989, 2022 => 2008, 2023 => 2390, 2024 => 2780, 2025 => 2870, 2026 => 2950],
+        'RECETTES_TOTALES' => [2019 => 9800, 2020 => 9600, 2021 => 13200, 2022 => 18700, 2023 => 21000, 2024 => 24500, 2025 => 27100, 2026 => 29500],
+        'DEPENSES_TOTALES' => [2019 => 10900, 2020 => 11800, 2021 => 14100, 2022 => 20400, 2023 => 24000, 2024 => 27200, 2025 => 30300, 2026 => 32800],
+        'SOLDE_BUDGETAIRE' => [2019 => -1100, 2020 => -2200, 2021 => -900, 2022 => -1700, 2023 => -3000, 2024 => -2700, 2025 => -3200, 2026 => -3300],
+        'DETTE_PUBLIQUE' => [2019 => 14000, 2020 => 18500, 2021 => 23000, 2022 => 27500, 2023 => 33000, 2024 => 36000, 2025 => 38500, 2026 => 41000],
+        'COURS_CUIVRE' => [2019 => 6000, 2020 => 6180, 2021 => 9320, 2022 => 8820, 2023 => 8480, 2024 => 9150, 2025 => 9600, 2026 => 9200],
+        'RESERVES_CHANGE' => [2019 => 1000, 2020 => 710, 2021 => 3500, 2022 => 4600, 2023 => 5100, 2024 => 6000, 2025 => 6200, 2026 => 6000],
+    ];
+
+    /**
+     * Seconde source, divergente sur deux valeurs (PIB nominal et dette 2025) pour montrer l'arbitrage.
+     *
+     * @var array<string, array<int, float|int>>
+     */
+    public const SECONDE_SOURCE = [
+        'PIB_NOMINAL' => [2024 => 168000, 2025 => 181000],
+        'PIB_REEL' => [2024 => 42200, 2025 => 44600],
+        'DETTE_PUBLIQUE' => [2024 => 36000, 2025 => 39200],
+    ];
+
+    /** @var array<string, array<int, float|int>> Jeu laissé en attente de validation. */
+    public const EN_ATTENTE = [
+        'COURS_COBALT' => [2023 => 33000, 2024 => 26000, 2025 => 24000],
+    ];
+
     /** Données brutes ; à lire par risques(), qui en donne le type. */
     private const RISQUES = [
         [

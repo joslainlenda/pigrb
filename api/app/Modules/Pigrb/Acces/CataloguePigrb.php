@@ -30,6 +30,8 @@ final class CataloguePigrb
         'pigrb.methode.gerer' => ['Publier une version des paramètres méthodologiques', false, false],
         'pigrb.alerte.traiter' => ['Prendre en charge, résoudre ou ignorer les alertes sur les risques', false, false],
         'pigrb.alerte.parametrer' => ['Régler les règles d\'alerte et lancer un contrôle', false, false],
+        'pigrb.donnee.saisir' => ['Saisir et importer des jeux de données économiques, les soumettre', false, false],
+        'pigrb.donnee.valider' => ['Valider ou rejeter les jeux de données, arbitrer la donnée retenue', false, false],
     ];
 
     /**
@@ -41,14 +43,15 @@ final class CataloguePigrb
         'PIGRB_LECTEUR' => ['Lecteur PIGRB', 'Consultation du registre et des tableaux de bord.', [
             'pigrb.risque.consulter',
         ]],
-        'PIGRB_SAISIE' => ['Agent de saisie PIGRB', 'Création des fiches, sources, soumission, réponse aux corrections et suivi des mesures.', [
-            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.mesure.gerer',
+        'PIGRB_SAISIE' => ['Agent de saisie PIGRB', 'Création des fiches, sources, soumission, réponse aux corrections, suivi des mesures et saisie des données économiques.', [
+            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.mesure.gerer', 'pigrb.donnee.saisir',
         ]],
-        'PIGRB_ANALYSTE' => ['Analyste PIGRB', 'Saisie des fiches, vérification et validation technique des fiches des autres, évaluation des risques, suivi des mesures, traitement des alertes.', [
+        'PIGRB_ANALYSTE' => ['Analyste PIGRB', 'Saisie des fiches, vérification et validation technique des fiches des autres, évaluation des risques, suivi des mesures, traitement des alertes, saisie, validation et arbitrage des données économiques.', [
             'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.risque.valider_technique', 'pigrb.risque.evaluer', 'pigrb.mesure.gerer', 'pigrb.alerte.traiter',
+            'pigrb.donnee.saisir', 'pigrb.donnee.valider',
         ]],
-        'PIGRB_SUPERVISEUR' => ['Superviseur PIGRB', 'Validation finale et clôture des fiches, validation des évaluations, traitement des alertes.', [
-            'pigrb.risque.consulter', 'pigrb.risque.valider', 'pigrb.risque.cloturer', 'pigrb.alerte.traiter',
+        'PIGRB_SUPERVISEUR' => ['Superviseur PIGRB', 'Validation finale et clôture des fiches, validation des évaluations, traitement des alertes, validation et arbitrage des données économiques.', [
+            'pigrb.risque.consulter', 'pigrb.risque.valider', 'pigrb.risque.cloturer', 'pigrb.alerte.traiter', 'pigrb.donnee.valider',
         ]],
         'PIGRB_ADMIN' => ['Administrateur PIGRB', 'Nomenclature des risques, paramètres méthodologiques et règles d\'alerte.', [
             'pigrb.risque.consulter', 'pigrb.referentiel.gerer', 'pigrb.methode.gerer', 'pigrb.alerte.parametrer',
