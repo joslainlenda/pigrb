@@ -55,6 +55,11 @@ const ARBRE: Structure = {
           libelle: 'Secteur primaire',
           actif: true,
           effectif: 4,
+          apercu_agents: Array.from({ length: 7 }, (_, i) => ({
+            uuid: `p${i}`,
+            nom_complet: `FICTIF Agent ${i + 1}`,
+            photo_url: null,
+          })),
           enfants: [],
         },
       ],
@@ -101,6 +106,17 @@ describe('StructuresPage', () => {
     expect(division.querySelector('.pile__reste')?.textContent?.trim()).toBe('+6');
     expect(division.querySelector('.nombre')?.textContent?.trim()).toBe('9');
     expect(element.querySelector('pg-chiffres')?.textContent).toContain('15');
+  });
+
+  it('limite la pile à 5 photos sur les lignes de bureau, pas sur celles des divisions', () => {
+    const { element } = rendre();
+    const ligne = (code: string) =>
+      Array.from(element.querySelectorAll('tbody tr')).find(
+        (tr) => tr.querySelector('td')?.textContent?.trim() === code,
+      )!;
+
+    expect(ligne('BUR-SR-PRIM').querySelectorAll('.pile__photo')).toHaveLength(5);
+    expect(ligne('DIV-SR').querySelectorAll('.pile__photo')).toHaveLength(7);
   });
 
   it('replie une division et filtre par recherche', () => {

@@ -111,7 +111,13 @@
               <tr class="ligne-bureau">
                 <td class="code">{{ b.code }}</td>
                 <td>{{ b.libelle }}</td>
-                <td><pg-pile-avatars [personnes]="apercu(b)" [total]="b.effectif ?? 0" /></td>
+                <td>
+                  <pg-pile-avatars
+                    [personnes]="apercu(b)"
+                    [total]="b.effectif ?? 0"
+                    [maximum]="5"
+                  />
+                </td>
                 <td class="nombre">{{ b.effectif ?? 0 }}</td>
                 <td>
                   <span class="statut" [attr.data-statut]="b.actif ? 'ACTIF' : 'INACTIF'"
