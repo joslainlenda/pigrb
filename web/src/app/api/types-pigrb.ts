@@ -62,3 +62,14 @@ export type ClasseCriticite = Schemas['ClasseCriticite'];
 export type Cartographie = Schemas['Cartographie'];
 export type LigneCartographie = Schemas['LigneCartographie'];
 export type MethodeAppliquee = Schemas['MethodeAppliquee'];
+export type StatutAlerte = Schemas['StatutAlerte'];
+export type NiveauAlerte = Schemas['NiveauAlerte'];
+export type ActionAlerte = Schemas['ActionAlerte'];
+export type AlerteResume = Schemas['AlerteResume'];
+export type Alerte = Schemas['Alerte'];
+export type RegleAlerte = Schemas['RegleAlerte'];
+export type RegleAlerteModification = Schemas['RegleAlerteModification'];
+export type BilanControle = Schemas['BilanControle'];
+/** Réponse de GET /alertes : page, compteurs par statut et droit de lancer un contrôle. */
+export type ListeAlertes =
+  paths['/alertes']['get']['responses']['200']['content']['application/json'];

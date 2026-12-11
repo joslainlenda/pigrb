@@ -6,11 +6,13 @@ use App\Modules\Noyau\Models\Module;
 use App\Modules\Noyau\Models\Permission;
 use App\Modules\Noyau\Models\Role;
 use App\Modules\Pigrb\Acces\CataloguePigrb;
+use App\Modules\Pigrb\Alertes\TypesAlerte;
 use App\Modules\Pigrb\Evaluation\Methode;
 use App\Modules\Pigrb\Models\CategorieRisque;
 use App\Modules\Pigrb\Models\FamilleRisque;
 use App\Modules\Pigrb\Models\MethodeEvaluation;
 use App\Modules\Pigrb\Models\NatureRisque;
+use App\Modules\Pigrb\Models\RegleAlerte;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -143,6 +145,23 @@ class PigrbSeeder extends Seeder
             'regles' => Methode::PROVISOIRE,
             'commentaire' => 'Bornes et classes à valider par la DEAMB (proposition PIGRB, section 6, questions 2 à 4).',
         ]);
+
+        // Règles d'alerte initiales (étape 5d) : valeurs provisoires, à valider par la DEAMB.
+        // Une règle existante n'est jamais réécrite : l'administrateur PIGRB a pu la régler.
+        $ordre = 0;
+        foreach (TypesAlerte::REGLES_INITIALES as $code => [$type, $libelle, $niveau, $actif, $classe, $seuil, $delai]) {
+            RegleAlerte::query()->firstOrCreate(['code' => $code], [
+                'uuid' => (string) Str::uuid(),
+                'type' => $type,
+                'libelle' => $libelle,
+                'niveau' => $niveau,
+                'actif' => $actif,
+                'classe_code' => $classe,
+                'seuil' => $seuil,
+                'delai_jours' => $delai,
+                'ordre' => ++$ordre,
+            ]);
+        }
     }
 
     private function acces(): void

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.7.0
+  version: 0.8.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a : registre des risques budgétaires (RRB) —
     nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
@@ -9,6 +9,8 @@ info:
     calculées par l'API, comparaison des évaluations et cartographie (matrice 5 × 5, classement).
     Étape 5c : mesures d'atténuation rattachées au risque, points de suivi d'exécution (statut,
     avancement, coût exécuté), justificatifs, taux d'exécution et réduction de la perte attendue.
+    Étape 5d : alertes sur les risques — règles paramétrables (valeurs provisoires), contrôle quotidien,
+    traitement (prise en charge, résolution, rejet motivé, réouverture), levée automatique.
     Référence fonctionnelle : document de la DEAMB ; conception : docs/pigrb-proposition.md.
 
     Mêmes conventions que contrats/noyau.openapi.yaml : snake_case, dates ISO 8601, objets désignés
@@ -31,6 +33,8 @@ tags:
     description: Évaluations versionnées d'un risque, calculées par l'API
   - name: Mesures
     description: Mesures d'atténuation d'un risque et suivi de leur exécution
+  - name: Alertes
+    description: Règles d'alerte, alertes relevées par le contrôle et leur traitement
   - name: Methode
     description: Versions des paramètres méthodologiques (bornes, classes, règles)
   - name: Cartographie
@@ -730,6 +734,150 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Cartographie' }
         '422': { $ref: '#/components/responses/Validation' }
+
+  /alertes:
+    get:
+      tags: [Alertes]
+      summary: Alertes des fiches visibles, ouvertes d'abord, puis par niveau et date de détection
+      description: |
+        Les compteurs par statut tiennent compte des filtres fiche, regle et niveau, mais pas du filtre de statut.
+        OUVERTES regroupe NOUVELLE et PRISE_EN_CHARGE.
+      x-permission: pigrb.risque.consulter
+      parameters:
+        - { name: statut, in: query, schema: { type: string, enum: [NOUVELLE, PRISE_EN_CHARGE, RESOLUE, IGNOREE, LEVEE, OUVERTES] } }
+        - { name: niveau, in: query, schema: { $ref: '#/components/schemas/NiveauAlerte' } }
+        - { name: fiche, in: query, schema: { type: string, format: uuid } }
+        - { name: regle, in: query, description: Code de la règle, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/ParPage' }
+      responses:
+        '200':
+          description: Page d'alertes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [donnees, meta, compteurs, peut_controler]
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/AlerteResume' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+                  compteurs:
+                    type: object
+                    description: Nombre d'alertes par statut
+                    required: [NOUVELLE, PRISE_EN_CHARGE, RESOLUE, IGNOREE, LEVEE]
+                    properties:
+                      NOUVELLE: { type: integer }
+                      PRISE_EN_CHARGE: { type: integer }
+                      RESOLUE: { type: integer }
+                      IGNOREE: { type: integer }
+                      LEVEE: { type: integer }
+                  peut_controler: { type: boolean, description: 'Détient pigrb.alerte.parametrer (lancer un contrôle, régler les règles)' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /alertes/controle:
+    post:
+      tags: [Alertes]
+      summary: Contrôler tout de suite les règles actives (le contrôle tourne aussi chaque jour à 06:30, heure de Kinshasa)
+      description: |
+        Crée une alerte NOUVELLE par situation relevée qui n'a pas encore d'alerte, et lève (LEVEE) les alertes
+        ouvertes dont la situation a disparu. Les détenteurs de pigrb.alerte.traiter reçoivent une notification
+        de synthèse s'il y a de nouvelles alertes.
+      x-permission: pigrb.alerte.parametrer
+      responses:
+        '200':
+          description: Bilan du contrôle
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BilanControle' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /alertes/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Alertes]
+      summary: Détail d'une alerte, avec son historique et les actions permises
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Alerte
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Alerte' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /alertes/{uuid}/transitions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Alertes]
+      summary: Prendre en charge, résoudre, ignorer ou rouvrir une alerte
+      description: Le commentaire est obligatoire pour résoudre, ignorer et rouvrir.
+      x-permission: pigrb.alerte.traiter
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { $ref: '#/components/schemas/ActionAlerte' }
+                commentaire: { type: string, minLength: 5, maxLength: 2000 }
+      responses:
+        '200':
+          description: Alerte à jour
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Alerte' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Action impossible dans l'état actuel de l'alerte }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /regles-alerte:
+    get:
+      tags: [Alertes]
+      summary: Règles d'alerte (valeurs provisoires, à valider par la DEAMB)
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Règles, dans l'ordre d'affichage
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RegleAlerte' } }
+
+  /regles-alerte/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    patch:
+      tags: [Alertes]
+      summary: Régler une règle d'alerte (libellé, niveau, activation, paramètre de son type)
+      description: |
+        Seul le paramètre du type est accepté : classe_code (classe de la méthode en vigueur) pour CLASSE_CRITICITE,
+        seuil (1 à 24 points) pour HAUSSE_CRITICITE, delai_jours (0 à 3650 pour MESURE_EN_RETARD, 1 à 3650 sinon)
+        pour les règles de délai. 422 si aucune valeur ne change.
+      x-permission: pigrb.alerte.parametrer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegleAlerteModification' }
+      responses:
+        '200':
+          description: Règle réglée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegleAlerte' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
 
 components:
   securitySchemes:
@@ -1689,3 +1837,116 @@ components:
               reference: { type: string }
               intitule: { type: string }
               famille: { $ref: '#/components/schemas/CodeLibelle' }
+
+    StatutAlerte:
+      type: string
+      description: NOUVELLE et PRISE_EN_CHARGE sont ouvertes ; LEVEE = situation disparue, constatée par le contrôle
+      enum: [NOUVELLE, PRISE_EN_CHARGE, RESOLUE, IGNOREE, LEVEE]
+    NiveauAlerte:
+      type: string
+      enum: [INFORMATION, ATTENTION, CRITIQUE]
+    ActionAlerte:
+      type: string
+      enum: [prendre_en_charge, resoudre, ignorer, rouvrir]
+    TypeRegleAlerte:
+      type: string
+      enum: [CLASSE_CRITICITE, ALERTE_EXCEPTIONNELLE, HAUSSE_CRITICITE, EVALUATION_ANCIENNE, MESURE_EN_RETARD, FICHE_EN_ATTENTE]
+
+    AlerteResume:
+      type: object
+      required: [uuid, titre, niveau, statut, regle, fiche, evaluation_uuid, mesure_uuid, valeur_observee, valeur_seuil, unite, detectee_le, prise_en_charge_par]
+      properties:
+        uuid: { type: string, format: uuid }
+        titre: { type: string }
+        niveau: { $ref: '#/components/schemas/NiveauAlerte' }
+        statut: { $ref: '#/components/schemas/StatutAlerte' }
+        regle:
+          type: object
+          required: [code, type, libelle]
+          properties:
+            code: { type: string }
+            type: { $ref: '#/components/schemas/TypeRegleAlerte' }
+            libelle: { type: string }
+        fiche:
+          type: object
+          required: [uuid, reference, intitule]
+          properties:
+            uuid: { type: string, format: uuid }
+            reference: { type: string }
+            intitule: { type: string }
+        evaluation_uuid: { type: [string, 'null'], format: uuid }
+        mesure_uuid: { type: [string, 'null'], format: uuid }
+        valeur_observee: { type: [number, 'null'] }
+        valeur_seuil: { type: [number, 'null'] }
+        unite: { type: [string, 'null'], description: 'points, jours…' }
+        detectee_le: { type: string, format: date-time }
+        prise_en_charge_par: { type: [string, 'null'] }
+
+    Alerte:
+      allOf:
+        - $ref: '#/components/schemas/AlerteResume'
+        - type: object
+          required: [message, commentaire, prise_en_charge_le, cloturee_par, cloturee_le, historique, actions, version]
+          properties:
+            message: { type: string }
+            commentaire: { type: [string, 'null'], description: Dernier commentaire de traitement }
+            prise_en_charge_le: { type: [string, 'null'], format: date-time }
+            cloturee_par: { type: [string, 'null'] }
+            cloturee_le: { type: [string, 'null'], format: date-time }
+            historique:
+              type: array
+              description: Du plus récent au plus ancien
+              items:
+                type: object
+                required: [action, statut_avant, statut_apres, commentaire, acteur, horodatage]
+                properties:
+                  action: { type: string, description: 'detecter, lever ou une ActionAlerte' }
+                  statut_avant: { type: [string, 'null'] }
+                  statut_apres: { type: string }
+                  commentaire: { type: [string, 'null'] }
+                  acteur: { type: [string, 'null'], description: 'null pour le contrôle automatique' }
+                  horodatage: { type: string, format: date-time }
+            actions: { type: array, items: { $ref: '#/components/schemas/ActionAlerte' } }
+            version: { type: integer }
+
+    RegleAlerte:
+      type: object
+      required: [uuid, code, type, type_libelle, explication, parametre, libelle, description, classe_code, seuil, delai_jours, niveau, actif, modifiable, version]
+      properties:
+        uuid: { type: string, format: uuid }
+        code: { type: string }
+        type: { $ref: '#/components/schemas/TypeRegleAlerte' }
+        type_libelle: { type: string }
+        explication: { type: string }
+        parametre: { type: [string, 'null'], enum: [classe_code, seuil, delai_jours, null], description: Seul paramètre réglable de ce type }
+        libelle: { type: string }
+        description: { type: [string, 'null'] }
+        classe_code: { type: [string, 'null'] }
+        seuil: { type: [number, 'null'] }
+        delai_jours: { type: [integer, 'null'] }
+        niveau: { $ref: '#/components/schemas/NiveauAlerte' }
+        actif: { type: boolean }
+        modifiable: { type: boolean, description: Détient pigrb.alerte.parametrer }
+        version: { type: integer }
+
+    RegleAlerteModification:
+      type: object
+      minProperties: 1
+      properties:
+        libelle: { type: string, maxLength: 150 }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        niveau: { $ref: '#/components/schemas/NiveauAlerte' }
+        actif: { type: boolean }
+        classe_code: { type: string }
+        seuil: { type: number, minimum: 1, maximum: 24 }
+        delai_jours: { type: integer, minimum: 0, maximum: 3650 }
+
+    BilanControle:
+      type: object
+      required: [regles, detectees, nouvelles, critiques, levees]
+      properties:
+        regles: { type: integer, description: Règles actives contrôlées }
+        detectees: { type: integer, description: Situations relevées }
+        nouvelles: { type: integer }
+        critiques: { type: integer, description: Nouvelles alertes de niveau CRITIQUE }
+        levees: { type: integer }

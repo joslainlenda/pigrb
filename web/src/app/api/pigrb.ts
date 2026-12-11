@@ -1509,6 +1509,322 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/alertes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alertes des fiches visibles, ouvertes d'abord, puis par niveau et date de détection
+         * @description Les compteurs par statut tiennent compte des filtres fiche, regle et niveau, mais pas du filtre de statut.
+         *     OUVERTES regroupe NOUVELLE et PRISE_EN_CHARGE.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    statut?: "NOUVELLE" | "PRISE_EN_CHARGE" | "RESOLUE" | "IGNOREE" | "LEVEE" | "OUVERTES";
+                    niveau?: components["schemas"]["NiveauAlerte"];
+                    fiche?: string;
+                    /** @description Code de la règle */
+                    regle?: string;
+                    page?: components["parameters"]["Page"];
+                    par_page?: components["parameters"]["ParPage"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page d'alertes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            donnees: components["schemas"]["AlerteResume"][];
+                            meta: components["schemas"]["MetaPagination"];
+                            /** @description Nombre d'alertes par statut */
+                            compteurs: {
+                                NOUVELLE: number;
+                                PRISE_EN_CHARGE: number;
+                                RESOLUE: number;
+                                IGNOREE: number;
+                                LEVEE: number;
+                            };
+                            /** @description Détient pigrb.alerte.parametrer (lancer un contrôle, régler les règles) */
+                            peut_controler: boolean;
+                        };
+                    };
+                };
+                422: components["responses"]["Validation"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alertes/controle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Contrôler tout de suite les règles actives (le contrôle tourne aussi chaque jour à 06:30, heure de Kinshasa)
+         * @description Crée une alerte NOUVELLE par situation relevée qui n'a pas encore d'alerte, et lève (LEVEE) les alertes
+         *     ouvertes dont la situation a disparu. Les détenteurs de pigrb.alerte.traiter reçoivent une notification
+         *     de synthèse s'il y a de nouvelles alertes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Bilan du contrôle */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BilanControle"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alertes/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** Détail d'une alerte, avec son historique et les actions permises */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Alerte */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Alerte"];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alertes/{uuid}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prendre en charge, résoudre, ignorer ou rouvrir une alerte
+         * @description Le commentaire est obligatoire pour résoudre, ignorer et rouvrir.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        action: components["schemas"]["ActionAlerte"];
+                        commentaire?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Alerte à jour */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Alerte"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Action impossible dans l'état actuel de l'alerte */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/regles-alerte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Règles d'alerte (valeurs provisoires, à valider par la DEAMB) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Règles, dans l'ordre d'affichage */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegleAlerte"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/regles-alerte/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Régler une règle d'alerte (libellé, niveau, activation, paramètre de son type)
+         * @description Seul le paramètre du type est accepté : classe_code (classe de la méthode en vigueur) pour CLASSE_CRITICITE,
+         *     seuil (1 à 24 points) pour HAUSSE_CRITICITE, delai_jours (0 à 3650 pour MESURE_EN_RETARD, 1 à 3650 sinon)
+         *     pour les règles de délai. 422 si aucune valeur ne change.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RegleAlerteModification"];
+                };
+            };
+            responses: {
+                /** @description Règle réglée */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegleAlerte"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2322,6 +2638,112 @@ export interface components {
                 intitule: string;
                 famille: components["schemas"]["CodeLibelle"];
             }[];
+        };
+        /**
+         * @description NOUVELLE et PRISE_EN_CHARGE sont ouvertes ; LEVEE = situation disparue, constatée par le contrôle
+         * @enum {string}
+         */
+        StatutAlerte: "NOUVELLE" | "PRISE_EN_CHARGE" | "RESOLUE" | "IGNOREE" | "LEVEE";
+        /** @enum {string} */
+        NiveauAlerte: "INFORMATION" | "ATTENTION" | "CRITIQUE";
+        /** @enum {string} */
+        ActionAlerte: "prendre_en_charge" | "resoudre" | "ignorer" | "rouvrir";
+        /** @enum {string} */
+        TypeRegleAlerte: "CLASSE_CRITICITE" | "ALERTE_EXCEPTIONNELLE" | "HAUSSE_CRITICITE" | "EVALUATION_ANCIENNE" | "MESURE_EN_RETARD" | "FICHE_EN_ATTENTE";
+        AlerteResume: {
+            /** Format: uuid */
+            uuid: string;
+            titre: string;
+            niveau: components["schemas"]["NiveauAlerte"];
+            statut: components["schemas"]["StatutAlerte"];
+            regle: {
+                code: string;
+                type: components["schemas"]["TypeRegleAlerte"];
+                libelle: string;
+            };
+            fiche: {
+                /** Format: uuid */
+                uuid: string;
+                reference: string;
+                intitule: string;
+            };
+            /** Format: uuid */
+            evaluation_uuid: string | null;
+            /** Format: uuid */
+            mesure_uuid: string | null;
+            valeur_observee: number | null;
+            valeur_seuil: number | null;
+            /** @description points, jours… */
+            unite: string | null;
+            /** Format: date-time */
+            detectee_le: string;
+            prise_en_charge_par: string | null;
+        };
+        Alerte: components["schemas"]["AlerteResume"] & {
+            message: string;
+            /** @description Dernier commentaire de traitement */
+            commentaire: string | null;
+            /** Format: date-time */
+            prise_en_charge_le: string | null;
+            cloturee_par: string | null;
+            /** Format: date-time */
+            cloturee_le: string | null;
+            /** @description Du plus récent au plus ancien */
+            historique: {
+                /** @description detecter, lever ou une ActionAlerte */
+                action: string;
+                statut_avant: string | null;
+                statut_apres: string;
+                commentaire: string | null;
+                /** @description null pour le contrôle automatique */
+                acteur: string | null;
+                /** Format: date-time */
+                horodatage: string;
+            }[];
+            actions: components["schemas"]["ActionAlerte"][];
+            version: number;
+        };
+        RegleAlerte: {
+            /** Format: uuid */
+            uuid: string;
+            code: string;
+            type: components["schemas"]["TypeRegleAlerte"];
+            type_libelle: string;
+            explication: string;
+            /**
+             * @description Seul paramètre réglable de ce type
+             * @enum {string|null}
+             */
+            parametre: "classe_code" | "seuil" | "delai_jours" | null;
+            libelle: string;
+            description: string | null;
+            classe_code: string | null;
+            seuil: number | null;
+            delai_jours: number | null;
+            niveau: components["schemas"]["NiveauAlerte"];
+            actif: boolean;
+            /** @description Détient pigrb.alerte.parametrer */
+            modifiable: boolean;
+            version: number;
+        };
+        RegleAlerteModification: {
+            libelle?: string;
+            description?: string | null;
+            niveau?: components["schemas"]["NiveauAlerte"];
+            actif?: boolean;
+            classe_code?: string;
+            seuil?: number;
+            delai_jours?: number;
+        };
+        BilanControle: {
+            /** @description Règles actives contrôlées */
+            regles: number;
+            /** @description Situations relevées */
+            detectees: number;
+            nouvelles: number;
+            /** @description Nouvelles alertes de niveau CRITIQUE */
+            critiques: number;
+            levees: number;
         };
     };
     responses: {

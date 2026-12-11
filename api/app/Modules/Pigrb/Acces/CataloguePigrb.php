@@ -28,6 +28,8 @@ final class CataloguePigrb
         'pigrb.mesure.gerer' => ['Créer, modifier et suivre les mesures d\'atténuation des risques', false, false],
         'pigrb.referentiel.gerer' => ['Gérer la nomenclature des risques', false, false],
         'pigrb.methode.gerer' => ['Publier une version des paramètres méthodologiques', false, false],
+        'pigrb.alerte.traiter' => ['Prendre en charge, résoudre ou ignorer les alertes sur les risques', false, false],
+        'pigrb.alerte.parametrer' => ['Régler les règles d\'alerte et lancer un contrôle', false, false],
     ];
 
     /**
@@ -42,14 +44,14 @@ final class CataloguePigrb
         'PIGRB_SAISIE' => ['Agent de saisie PIGRB', 'Création des fiches, sources, soumission, réponse aux corrections et suivi des mesures.', [
             'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.mesure.gerer',
         ]],
-        'PIGRB_ANALYSTE' => ['Analyste PIGRB', 'Saisie des fiches, vérification et validation technique des fiches des autres, évaluation des risques, suivi des mesures.', [
-            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.risque.valider_technique', 'pigrb.risque.evaluer', 'pigrb.mesure.gerer',
+        'PIGRB_ANALYSTE' => ['Analyste PIGRB', 'Saisie des fiches, vérification et validation technique des fiches des autres, évaluation des risques, suivi des mesures, traitement des alertes.', [
+            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.risque.valider_technique', 'pigrb.risque.evaluer', 'pigrb.mesure.gerer', 'pigrb.alerte.traiter',
         ]],
-        'PIGRB_SUPERVISEUR' => ['Superviseur PIGRB', 'Validation finale et clôture des fiches, validation des évaluations.', [
-            'pigrb.risque.consulter', 'pigrb.risque.valider', 'pigrb.risque.cloturer',
+        'PIGRB_SUPERVISEUR' => ['Superviseur PIGRB', 'Validation finale et clôture des fiches, validation des évaluations, traitement des alertes.', [
+            'pigrb.risque.consulter', 'pigrb.risque.valider', 'pigrb.risque.cloturer', 'pigrb.alerte.traiter',
         ]],
-        'PIGRB_ADMIN' => ['Administrateur PIGRB', 'Nomenclature des risques et paramètres méthodologiques.', [
-            'pigrb.risque.consulter', 'pigrb.referentiel.gerer', 'pigrb.methode.gerer',
+        'PIGRB_ADMIN' => ['Administrateur PIGRB', 'Nomenclature des risques, paramètres méthodologiques et règles d\'alerte.', [
+            'pigrb.risque.consulter', 'pigrb.referentiel.gerer', 'pigrb.methode.gerer', 'pigrb.alerte.parametrer',
         ]],
     ];
 }

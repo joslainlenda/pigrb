@@ -8,6 +8,7 @@ use App\Modules\Noyau\Http\Controllers\AuthController;
 use App\Modules\Noyau\Http\Controllers\CompteController;
 use App\Modules\Noyau\Http\Controllers\DemandeController;
 use App\Modules\Noyau\Http\Controllers\DocumentController;
+use App\Modules\Noyau\Http\Controllers\NotificationController;
 use App\Modules\Noyau\Http\Controllers\PublicController;
 use App\Modules\Noyau\Http\Controllers\ReferentielController;
 use App\Modules\Noyau\Http\Controllers\RoleController;
@@ -44,6 +45,10 @@ Route::middleware(['auth:sanctum', 'compte.actif'])->group(function () {
     Route::post('auth/deconnexion', [AuthController::class, 'deconnexion'])->name('auth.deconnexion');
     Route::get('auth/moi', [AuthController::class, 'moi'])->name('auth.moi');
     Route::put('auth/mot-de-passe', [AuthController::class, 'motDePasse'])->name('auth.mot-de-passe');
+
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::put('notifications/lues', [NotificationController::class, 'toutesLues'])->name('notifications.lues');
+    Route::put('notifications/{uuid}/lue', [NotificationController::class, 'lue'])->whereUuid('uuid')->name('notifications.lue');
 
     Route::get('referentiels/{table}', [ReferentielController::class, 'index'])
         ->whereIn('table', Referentiels::TABLES)

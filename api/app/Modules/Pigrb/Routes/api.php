@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Pigrb\Http\Controllers\AlerteController;
 use App\Modules\Pigrb\Http\Controllers\CartographieController;
 use App\Modules\Pigrb\Http\Controllers\EvaluationController;
 use App\Modules\Pigrb\Http\Controllers\FicheRisqueController;
@@ -60,4 +61,13 @@ Route::middleware(['auth:sanctum', 'compte.actif', 'permission:pigrb.risque.cons
     Route::get('methodes', [MethodeController::class, 'index'])->name('methodes.index');
     Route::post('methodes', [MethodeController::class, 'store'])->middleware('permission:pigrb.methode.gerer')->name('methodes.store');
     Route::get('cartographie', CartographieController::class)->name('cartographie');
+    // Étape 5d : alertes et règles d'alerte.
+    Route::get('alertes', [AlerteController::class, 'index'])->name('alertes.index');
+    Route::post('alertes/controle', [AlerteController::class, 'controler'])->middleware('permission:pigrb.alerte.parametrer')->name('alertes.controle');
+    Route::get('alertes/{uuid}', [AlerteController::class, 'show'])->whereUuid('uuid')->name('alertes.show');
+    Route::post('alertes/{uuid}/transitions', [AlerteController::class, 'transition'])->whereUuid('uuid')
+        ->middleware('permission:pigrb.alerte.traiter')->name('alertes.transitions');
+    Route::get('regles-alerte', [AlerteController::class, 'regles'])->name('regles-alerte.index');
+    Route::patch('regles-alerte/{uuid}', [AlerteController::class, 'modifierRegle'])->whereUuid('uuid')
+        ->middleware('permission:pigrb.alerte.parametrer')->name('regles-alerte.update');
 });

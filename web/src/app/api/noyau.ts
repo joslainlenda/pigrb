@@ -2627,7 +2627,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Notifications du compte connecté */
+        /** Notifications du compte connecté (les 50 plus récentes) */
         get: {
             parameters: {
                 query?: {
@@ -2668,7 +2668,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Marquer comme lue */
+        /** Marquer comme lue (seulement ses propres notifications) */
         put: {
             parameters: {
                 query?: never;
@@ -2681,6 +2681,47 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Marquée comme lue */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Notification introuvable ou d'un autre compte */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/lues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marquer toutes ses notifications comme lues */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Toutes marquées comme lues */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -3275,15 +3316,15 @@ export interface components {
         };
         Notification: {
             /** Format: uuid */
-            uuid?: string;
-            type?: string;
-            titre?: string;
-            contenu?: string;
-            lien?: string | null;
+            uuid: string;
+            type: string;
+            titre: string;
+            contenu: string;
+            lien: string | null;
             /** Format: date-time */
-            cree_le?: string;
+            cree_le: string;
             /** Format: date-time */
-            lue_le?: string | null;
+            lue_le: string | null;
         };
         EvenementAudit: {
             id?: number;

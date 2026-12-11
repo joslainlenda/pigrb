@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
-  version: 0.8.1
+  version: 0.9.0
   description: |
     Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
     d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
@@ -1178,7 +1178,7 @@ paths:
   /notifications:
     get:
       tags: [Notifications]
-      summary: Notifications du compte connecté
+      summary: Notifications du compte connecté (les 50 plus récentes)
       parameters:
         - { name: non_lues, in: query, schema: { type: boolean } }
       responses:
@@ -1191,9 +1191,16 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Uuid' } ]
     put:
       tags: [Notifications]
-      summary: Marquer comme lue
+      summary: Marquer comme lue (seulement ses propres notifications)
       responses:
         '204': { description: Marquée comme lue }
+        '404': { description: Notification introuvable ou d'un autre compte }
+  /notifications/lues:
+    put:
+      tags: [Notifications]
+      summary: Marquer toutes ses notifications comme lues
+      responses:
+        '204': { description: Toutes marquées comme lues }
 
   /audit/evenements:
     get:
@@ -1880,6 +1887,7 @@ components:
 
     Notification:
       type: object
+      required: [uuid, type, titre, contenu, lien, cree_le, lue_le]
       properties:
         uuid: { type: string, format: uuid }
         type: { type: string }
