@@ -1,0 +1,175 @@
+<div class="entete">
+  <div>
+    @if (ficheRisque(); as f) {
+      <a class="retour" [routerLink]="modification() ? ['/mesures', uuid()] : ['/risques', f.uuid]"
+        ><pg-icone nom="chevronGauche" [taille]="14" />{{
+          modification() ? 'Retour à la mesure' : 'Fiche ' + f.reference
+        }}</a
+      >
+    }
+    <h1>
+      {{
+        modification()
+          ? 'Modifier la mesure ' + (existante.value()?.mesure?.reference ?? '')
+          : 'Nouvelle mesure d’atténuation'
+      }}
+    </h1>
+    <p>
+      @if (ficheRisque(); as f) {
+        Risque {{ f.reference }} · {{ f.intitule }}.
+      }
+      Montants en milliards de CDF. L'avancement et le coût exécuté se renseignent ensuite par des
+      points de suivi.
+    </p>
+  </div>
+</div>
+
+@if (existante.error() || ficheLue.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">Ce risque ou cette mesure est introuvable.</p>
+  </div>
+} @else if (modification() && !existante.value()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else if (modification() && !existante.value()?.mesure?.peut_gerer) {
+  <div class="page-corps">
+    <p class="message message--avertissement">Vous ne pouvez pas modifier cette mesure.</p>
+  </div>
+} @else {
+  <div class="disposition-saisie">
+    <form class="saisie" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+      <p class="aide note">
+        <pg-icone nom="aide" [taille]="14" />Les champs marqués d'un astérisque (*) sont
+        obligatoires.
+      </p>
+
+      <section class="bloc">
+        <h2><pg-icone nom="taches" />1. La mesure</h2>
+        <div class="champ">
+          <label for="m-intitule">Intitulé *</label>
+          <input
+            id="m-intitule"
+            formControlName="intitule"
+            maxlength="255"
+            placeholder="Ex. : constitution d'un fonds de stabilisation"
+          />
+          @if (invalide('intitule')) {
+            <p class="champ__erreur">L'intitulé est obligatoire.</p>
+          }
+        </div>
+        <div class="champ">
+          <label for="m-objectif">Objectif</label>
+          <input id="m-objectif" formControlName="objectif" maxlength="500" />
+        </div>
+        <div class="champ">
+          <label for="m-description">Description *</label>
+          <textarea id="m-description" rows="4" formControlName="description"></textarea>
+          @if (invalide('description')) {
+            <p class="champ__erreur">La description est obligatoire.</p>
+          }
+        </div>
+        <div class="grille grille--2">
+          <div class="champ">
+            <label for="m-responsable">Responsable</label>
+            <input id="m-responsable" formControlName="responsable" maxlength="255" />
+          </div>
+          <div class="champ">
+            <label for="m-institution">Institution</label>
+            <input id="m-institution" formControlName="institution" maxlength="255" />
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="calendrier" />2. Calendrier et coût</h2>
+        <div class="grille grille--3">
+          @if (!modification()) {
+            <div class="champ">
+              <label for="m-statut">Statut *</label>
+              <select id="m-statut" formControlName="statut">
+                @for (s of statutsCreation; track s) {
+                  <option [value]="s">{{ libellesStatut[s] }}</option>
+                }
+              </select>
+            </div>
+          }
+          <div class="champ">
+            <label for="m-debut">Date de début</label>
+            <input id="m-debut" type="date" formControlName="date_debut" />
+          </div>
+          <div class="champ">
+            <label for="m-fin">Fin prévue</label>
+            <input id="m-fin" type="date" formControlName="date_fin_prevue" />
+          </div>
+          <div class="champ">
+            <label for="m-cout">Coût estimé (Mds CDF)</label>
+            <input id="m-cout" type="number" min="0" step="any" formControlName="cout_estime" />
+          </div>
+          <div class="champ">
+            <label for="m-periode">Période du coût</label>
+            <input id="m-periode" formControlName="periode_cout" placeholder="2026, 2026-T1…" />
+          </div>
+          <div class="champ">
+            <label for="m-source">Source du coût</label>
+            <input id="m-source" formControlName="source_cout" maxlength="255" />
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="jauge" />3. Résultats attendus</h2>
+        <div class="champ">
+          <label for="m-indicateur">Indicateur de résultat</label>
+          <textarea id="m-indicateur" rows="2" formControlName="indicateur"></textarea>
+        </div>
+        <div class="champ">
+          <label for="m-resultats">Résultats obtenus</label>
+          <textarea id="m-resultats" rows="3" formControlName="resultats"></textarea>
+        </div>
+        <div class="champ">
+          <label for="m-commentaire">Commentaire</label>
+          <textarea id="m-commentaire" rows="2" formControlName="commentaire"></textarea>
+        </div>
+      </section>
+
+      @if (erreur(); as e) {
+        <div class="message message--erreur" role="alert">
+          {{ e }}
+          @if (erreursChamps().length) {
+            <ul>
+              @for (x of erreursChamps(); track $index) {
+                <li>{{ x }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+          {{ modification() ? 'Enregistrer les modifications' : 'Créer la mesure' }}
+        </button>
+        @if (ficheRisque(); as f) {
+          <a
+            class="bouton bouton--secondaire"
+            [routerLink]="modification() ? ['/mesures', uuid()] : ['/risques', f.uuid]"
+            >Annuler</a
+          >
+        }
+      </div>
+    </form>
+
+    <aside class="cote-saisie">
+      <section class="carte">
+        <h2><pg-icone nom="aide" />Suivi de la mesure</h2>
+        <p class="doux">
+          Une fois la mesure créée, chaque point de suivi daté et commenté met à jour son statut,
+          son avancement et son coût exécuté. Le taux d'exécution (coût exécuté / coût estimé) est
+          calculé par l'application.
+        </p>
+        <p class="doux">
+          La réduction de la perte attendue et la variation de la criticité se lisent sur
+          l'évaluation du risque, qui reprend les mesures.
+        </p>
+      </section>
+    </aside>
+  </div>
+}

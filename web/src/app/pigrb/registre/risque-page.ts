@@ -33,9 +33,11 @@ import {
   LIBELLES_TYPE_EVALUATION,
   montant,
 } from '../evaluation/libelles';
+import { MesureService } from '../mesures/mesure.service';
+import { MesuresRisque } from '../mesures/mesures-risque';
 import { FicheVersionnee, RegistreService } from './registre.service';
 
-type Onglet = 'fiche' | 'evaluations' | 'sources' | 'commentaires' | 'historique';
+type Onglet = 'fiche' | 'evaluations' | 'mesures' | 'sources' | 'commentaires' | 'historique';
 
 const ACTIONS_ORDONNEES: ActionFiche[] = [
   'soumettre',
@@ -51,13 +53,14 @@ const ACTIONS_ORDONNEES: ActionFiche[] = [
  */
 @Component({
   selector: 'pg-risque-page',
-  imports: [ReactiveFormsModule, RouterLink, Icone],
+  imports: [ReactiveFormsModule, RouterLink, Icone, MesuresRisque],
   templateUrl: './risque-page.html',
   styleUrl: './risque-page.scss',
 })
 export class RisquePage {
   private readonly service = inject(RegistreService);
   private readonly evaluationService = inject(EvaluationService);
+  private readonly mesureService = inject(MesureService);
   private readonly session = inject(SessionService);
   private readonly fb = inject(NonNullableFormBuilder);
 
@@ -98,6 +101,14 @@ export class RisquePage {
     stream: ({ params }) => this.evaluationService.lister(params.uuid),
   });
   protected readonly evaluateur = computed(() => this.session.possede('pigrb.risque.evaluer'));
+  /** Mesures d'atténuation et leur synthèse (étape 5c) ; seules les fiches validées en reçoivent. */
+  protected readonly mesures = rxResource({
+    params: () => (this.version() ? { uuid: this.uuid(), version: this.version() } : undefined),
+    stream: ({ params }) => this.mesureService.lister(params.uuid),
+  });
+  protected readonly gestionnaireMesures = computed(() =>
+    this.session.possede('pigrb.mesure.gerer'),
+  );
   protected readonly sources = rxResource({
     params: () => this.uuid(),
     stream: ({ params }) => this.service.sources(params),
@@ -120,6 +131,10 @@ export class RisquePage {
     {
       cle: 'evaluations' as const,
       libelle: `Évaluations (${this.evaluations.value()?.donnees.length ?? 0})`,
+    },
+    {
+      cle: 'mesures' as const,
+      libelle: `Mesures (${this.mesures.value()?.donnees.length ?? 0})`,
     },
     { cle: 'sources' as const, libelle: `Sources (${this.sources.value()?.length ?? 0})` },
     {

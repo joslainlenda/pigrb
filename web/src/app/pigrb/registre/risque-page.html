@@ -465,6 +465,14 @@
           </section>
         }
 
+        @case ('mesures') {
+          <pg-mesures-risque
+            [fiche]="f.uuid"
+            [liste]="mesures.value()"
+            [gestionnaire]="gestionnaireMesures()"
+          />
+        }
+
         @case ('commentaires') {
           <section class="bloc">
             <h2><pg-icone nom="courriel" />Commentaires</h2>

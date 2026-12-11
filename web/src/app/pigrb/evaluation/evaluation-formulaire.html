@@ -373,6 +373,20 @@
             <pg-icone nom="plus" [taille]="14" />Ajouter une mesure
           </button>
         </h2>
+        @if (mesuresAReprendre().length) {
+          <div class="champ reprise-mesure">
+            <label for="m-reprendre">Reprendre une mesure suivie sur le risque</label>
+            <select id="m-reprendre" (change)="reprendreMesure($event)">
+              <option value="">Choisir une mesure…</option>
+              @for (m of mesuresAReprendre(); track m.uuid) {
+                <option [value]="m.uuid">{{ m.reference }} · {{ m.intitule }}</option>
+              }
+            </select>
+            <p class="aide">
+              La mesure est reprise dans son état d'exécution actuel et reste reliée à son suivi.
+            </p>
+          </div>
+        }
         @if (mesuresReprises(); as n) {
           <p class="aide">
             Mesures reprises de l'évaluation validée n° {{ n }} : mettez-les à jour.
@@ -380,7 +394,12 @@
         }
         @for (mesure of mesures.controls; track mesure; let i = $index) {
           <fieldset class="impact" [formGroupName]="i">
-            <legend>Mesure {{ i + 1 }}</legend>
+            <legend>
+              Mesure {{ i + 1 }}
+              @if (mesure.controls.mesure_uuid.value) {
+                <span class="puce">Suivie sur le risque</span>
+              }
+            </legend>
             <div class="grille grille--2">
               <div class="champ">
                 <label [for]="'m-intitule-' + i">Intitulé *</label>

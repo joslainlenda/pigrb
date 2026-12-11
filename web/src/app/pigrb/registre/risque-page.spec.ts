@@ -6,6 +6,9 @@ import type { FicheRisque } from '../../api/types-pigrb';
 import { SessionService } from '../../auth/session.service';
 import { evaluationFictive } from '../evaluation/evaluation.fictifs';
 import { EvaluationService, ListeEvaluations } from '../evaluation/evaluation.service';
+import { MesureService } from '../mesures/mesure.service';
+import { listeFictive } from '../mesures/mesures.fictifs';
+import type { ListeMesures } from '../../api/types-pigrb';
 import { ficheFictive } from './registre.fictifs';
 import { FicheVersionnee, RegistreService } from './registre.service';
 import { RisquePage } from './risque-page';
@@ -18,6 +21,7 @@ function rendre(
     permissions?: string[];
     transition?: () => Observable<FicheVersionnee>;
     evaluations?: ListeEvaluations;
+    mesures?: ListeMesures;
   } = {},
 ) {
   const permissions = options.permissions ?? ['pigrb.risque.consulter', 'pigrb.risque.saisir'];
@@ -89,6 +93,20 @@ function rendre(
         useValue: {
           lister: vi.fn(() =>
             of(options.evaluations ?? { donnees: [], peut_evaluer: false, obstacle: null }),
+          ),
+        },
+      },
+      {
+        provide: MesureService,
+        useValue: {
+          lister: vi.fn(() =>
+            of(
+              options.mesures ?? {
+                ...listeFictive(false),
+                donnees: [],
+                synthese: { ...listeFictive().synthese, nombre: 0 },
+              },
+            ),
           ),
         },
       },
@@ -235,5 +253,30 @@ describe('RisquePage', () => {
     expect(ligne.textContent).toContain('Validée');
     expect(ligne.textContent).toContain('P 3 × I 4');
     expect(element.querySelector('a[href="/risques/f1/evaluations/nouvelle"]')).not.toBeNull();
+  });
+
+  it('présente les mesures du risque, leur synthèse et le bouton de création', () => {
+    const { fixture, element } = rendre({
+      statut: 'VALIDE',
+      actions: [],
+      permissions: ['pigrb.risque.consulter', 'pigrb.mesure.gerer'],
+      mesures: listeFictive(true),
+    });
+    bouton(element, 'Mesures (2)')!.click();
+    fixture.detectChanges();
+
+    const cartes = Array.from(element.querySelectorAll('.synthese__carte')).map(
+      (c) => c.textContent ?? '',
+    );
+    expect(cartes[0]).toContain('40 %');
+    expect(cartes[0]).toContain('1 en retard');
+    expect(cartes[1]).toContain('100 Mds CDF exécutés sur 250 Mds CDF');
+    expect(cartes[2]).toContain('550 Mds CDF');
+    expect(cartes[3]).toContain('Score 12 → 4');
+    const lignes = element.querySelectorAll('.tableau-mesures tbody tr');
+    expect(lignes).toHaveLength(2);
+    expect(lignes[0].textContent).toContain('En retard');
+    expect(lignes[1].textContent).toContain('Non calculable');
+    expect(element.querySelector('a[href="/risques/f1/mesures/nouvelle"]')).not.toBeNull();
   });
 });

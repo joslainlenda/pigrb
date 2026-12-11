@@ -3,6 +3,8 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import type { EvaluationSaisie } from '../../api/types-pigrb';
 import { ficheFictive } from '../registre/registre.fictifs';
+import { MesureService } from '../mesures/mesure.service';
+import { listeFictive, mesureFictive } from '../mesures/mesures.fictifs';
 import { RegistreService } from '../registre/registre.service';
 import { EvaluationFormulaire } from './evaluation-formulaire';
 import { apercuFictif, evaluationFictive } from './evaluation.fictifs';
@@ -40,6 +42,13 @@ function rendre(
       provideRouter([]),
       { provide: EvaluationService, useValue: service },
       { provide: RegistreService, useValue: registre },
+      {
+        provide: MesureService,
+        useValue: {
+          lister: vi.fn(() => of(listeFictive())),
+          lire: vi.fn(() => of(mesureFictive())),
+        },
+      },
     ],
   });
   const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -151,6 +160,32 @@ describe('EvaluationFormulaire', () => {
       intitule: 'Couverture fictive',
       statut: 'PLANIFIEE',
       objectif: null,
+    });
+  });
+
+  it('reprend une mesure suivie sur le risque et la relie par son uuid', () => {
+    const { fixture, element, service } = rendre({ fiche: 'f1' });
+    const liste = element.querySelector<HTMLSelectElement>('#m-reprendre')!;
+    expect(liste.options).toHaveLength(3);
+    liste.value = 'm1';
+    liste.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(element.querySelector<HTMLInputElement>('#m-intitule-0')!.value).toBe(
+      'Fonds de stabilisation fictif',
+    );
+    expect(element.querySelector('.bloc[formarrayname="mesures"] legend')?.textContent).toContain(
+      'Suivie sur le risque',
+    );
+    expect(element.querySelector<HTMLSelectElement>('#m-reprendre')!.options).toHaveLength(2);
+    element.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+
+    const [, saisie] = service.creer.mock.calls[0] as unknown as [string, EvaluationSaisie];
+    expect(saisie.mesures?.[0]).toMatchObject({
+      mesure_uuid: 'm1',
+      statut: 'EN_COURS',
+      cout_estime: 250,
+      cout_reel: 100,
     });
   });
 });

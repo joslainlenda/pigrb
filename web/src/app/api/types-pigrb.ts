@@ -39,7 +39,8 @@ export type SuiviMesure = Schemas['SuiviMesure'];
 export type JustificatifMesure = Schemas['JustificatifMesure'];
 export type SyntheseMesures = Schemas['SyntheseMesures'];
 /** Réponse de GET /fiches/{uuid}/mesures : mesures, synthèse, droit de gérer et obstacle. */
-export type ListeMesures = paths['/fiches/{uuid}/mesures']['get']['responses']['200']['content']['application/json'];
+export type ListeMesures =
+  paths['/fiches/{uuid}/mesures']['get']['responses']['200']['content']['application/json'];
 /** EvaluationSaisie du contrat : EvaluationModification avec ces champs obligatoires. */
 export type EvaluationSaisie = Schemas['EvaluationModification'] &
   Required<

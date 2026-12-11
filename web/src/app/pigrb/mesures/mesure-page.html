@@ -1,0 +1,353 @@
+<div class="entete">
+  <div>
+    @if (mesure(); as m) {
+      <a class="retour" [routerLink]="['/risques', m.fiche.uuid]"
+        ><pg-icone nom="chevronGauche" [taille]="14" />Fiche {{ m.fiche.reference }}</a
+      >
+      <h1>
+        {{ m.intitule }}
+        <span class="statut titre-statut" [attr.data-statut]="m.statut"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ libellesStatut[m.statut] }}</span
+        >
+      </h1>
+      <p>
+        <span class="code">{{ m.reference }}</span> · mesure d'atténuation du risque «
+        {{ m.fiche.intitule }} »
+      </p>
+    } @else {
+      <a class="retour" routerLink="/risques"
+        ><pg-icone nom="chevronGauche" [taille]="14" />Registre des risques</a
+      >
+      <h1>Mesure d'atténuation</h1>
+    }
+  </div>
+  @if (mesure()?.peut_gerer) {
+    <div class="entete__actions">
+      <a class="bouton bouton--secondaire" [routerLink]="['/mesures', uuid(), 'modifier']"
+        ><pg-icone nom="taches" />Modifier</a
+      >
+      <button
+        type="button"
+        class="bouton bouton--principal"
+        (click)="ouvrirSuivi()"
+        [disabled]="envoi() || saisieSuivi()"
+      >
+        <pg-icone nom="plus" />Point de suivi
+      </button>
+    </div>
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+@if (erreur() && !saisieSuivi()) {
+  <div class="page-corps page-corps--serre">
+    <div class="message message--erreur" role="alert">
+      {{ erreur() }}
+      @if (erreursChamps().length) {
+        <ul>
+          @for (e of erreursChamps(); track $index) {
+            <li>{{ e }}</li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+}
+
+@if (lecture.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">Cette mesure est introuvable.</p>
+  </div>
+} @else if (!mesure()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let m = mesure()!;
+
+  @if (saisieSuivi()) {
+    <section class="action" aria-label="Nouveau point de suivi">
+      <h2>Nouveau point de suivi</h2>
+      <p class="aide">
+        Le point met à jour le statut, l'avancement et le coût exécuté de la mesure ; il est inscrit
+        à son historique. « Réalisée » fixe la fin réelle à la date du point.
+      </p>
+      <form [formGroup]="suivi" (ngSubmit)="enregistrerSuivi()" novalidate>
+        <div class="grille">
+          <div class="champ">
+            <label for="s-date">Date du point *</label>
+            <input id="s-date" type="date" formControlName="date_suivi" [max]="aujourdhui" />
+          </div>
+          <div class="champ">
+            <label for="s-statut">Statut *</label>
+            <select id="s-statut" formControlName="statut">
+              @for (s of statuts; track s) {
+                <option [value]="s">{{ libellesStatut[s] }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="s-avancement">Avancement (%)</label>
+            <input
+              id="s-avancement"
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              formControlName="avancement"
+            />
+          </div>
+          <div class="champ">
+            <label for="s-cout">Coût exécuté (Mds CDF)</label>
+            <input id="s-cout" type="number" min="0" step="any" formControlName="cout_execute" />
+            <p class="aide">Cumul depuis le début de la mesure.</p>
+          </div>
+        </div>
+        <div class="champ">
+          <label for="s-commentaire">État d'avancement *</label>
+          <textarea id="s-commentaire" rows="3" formControlName="commentaire"></textarea>
+        </div>
+        @if (erreur(); as e) {
+          <div class="message message--erreur" role="alert">
+            {{ e }}
+            @if (erreursChamps().length) {
+              <ul>
+                @for (x of erreursChamps(); track $index) {
+                  <li>{{ x }}</li>
+                }
+              </ul>
+            }
+            @if (versionDepassee()) {
+              <button type="button" class="lien" (click)="recharger()">Recharger la mesure</button>
+            }
+          </div>
+        }
+        <div class="boutons">
+          <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+            Enregistrer le point
+          </button>
+          <button
+            type="button"
+            class="bouton bouton--secondaire"
+            (click)="saisieSuivi.set(false); erreur.set(null)"
+          >
+            Annuler
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <div class="page-corps page-corps--serre">
+    <div class="synthese" aria-label="Exécution de la mesure">
+      <div class="synthese__carte synthese__carte--neutre">
+        <span class="synthese__titre">Avancement</span>
+        <span class="synthese__montant">{{ avancement(m.avancement) }}</span>
+        @if (m.avancement !== null) {
+          <span
+            class="avancement"
+            role="progressbar"
+            aria-label="Avancement de la mesure"
+            [attr.aria-valuenow]="m.avancement"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            ><span class="avancement__barre" [style.width.%]="m.avancement"></span
+          ></span>
+        }
+        <span class="synthese__detail">
+          Dernier point : {{ m.dernier_suivi ? jour(m.dernier_suivi) : 'aucun' }}
+        </span>
+      </div>
+      <div class="synthese__carte synthese__carte--neutre">
+        <span class="synthese__titre">Exécution financière</span>
+        <span class="synthese__montant" [attr.title]="m.taux_execution.raison">{{
+          taux(m.taux_execution)
+        }}</span>
+        <span class="synthese__detail"
+          >{{ montant(m.cout_execute) }} exécutés sur {{ montant(m.cout_estime) }}</span
+        >
+        @if (m.taux_execution.raison; as raison) {
+          <span class="synthese__detail">{{ raison }}</span>
+        }
+      </div>
+      <div class="synthese__carte synthese__carte--neutre">
+        <span class="synthese__titre">Échéance</span>
+        <span class="synthese__montant">{{ jour(m.date_fin_reelle ?? m.date_fin_prevue) }}</span>
+        <span class="synthese__detail"
+          >{{ m.date_fin_reelle ? 'Fin réelle' : 'Fin prévue' }}, début le
+          {{ jour(m.date_debut) }}</span
+        >
+        @if (m.en_retard) {
+          <span class="synthese__alerte"
+            ><pg-icone nom="horloge" [taille]="13" />En retard sur la fin prévue</span
+          >
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="disposition">
+    <div class="fiche">
+      <section class="bloc">
+        <h2><pg-icone nom="taches" />Description</h2>
+        <dl>
+          <dt>Objectif</dt>
+          <dd>{{ texte(m.objectif) }}</dd>
+          <dt>Description</dt>
+          <dd class="texte-long">{{ m.description }}</dd>
+          <dt>Indicateur de résultat</dt>
+          <dd class="texte-long">{{ texte(m.indicateur) }}</dd>
+          <dt>Résultats obtenus</dt>
+          <dd class="texte-long">{{ texte(m.resultats) }}</dd>
+          <dt>Commentaire</dt>
+          <dd class="texte-long">{{ texte(m.commentaire) }}</dd>
+        </dl>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="horloge" />Suivi de l'exécution</h2>
+        <ol class="historique">
+          @for (s of m.suivis; track $index) {
+            <li>
+              <span class="historique__quand">{{ jour(s.date_suivi) }}</span>
+              <span>
+                <span class="statut" [attr.data-statut]="s.statut"
+                  ><span class="statut__point" aria-hidden="true"></span
+                  >{{ libellesStatut[s.statut] }}</span
+                >
+                · avancement {{ avancement(s.avancement) }} · exécuté {{ montant(s.cout_execute) }}
+              </span>
+              <span class="texte-long">{{ s.commentaire }}</span>
+              <span class="doux">Saisi par {{ s.auteur ?? '—' }} le {{ heure(s.cree_le) }}</span>
+            </li>
+          } @empty {
+            <li class="doux">
+              Aucun point de suivi pour l'instant.
+              @if (m.peut_gerer) {
+                Ajoutez-en un pour mettre à jour l'avancement et le coût exécuté.
+              }
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section class="bloc">
+        <h2>
+          <pg-icone nom="dossier" />Justificatifs
+          @if (m.peut_gerer && !ajoutJustificatif()) {
+            <button
+              type="button"
+              class="bouton bouton--secondaire bouton--petit"
+              (click)="ajoutJustificatif.set(true)"
+            >
+              <pg-icone nom="plus" [taille]="14" />Joindre
+            </button>
+          }
+        </h2>
+        @if (ajoutJustificatif()) {
+          <div class="ajout">
+            <div class="grille">
+              <div class="champ">
+                <label for="j-libelle">Libellé *</label>
+                <input
+                  id="j-libelle"
+                  [formControl]="libelle"
+                  maxlength="255"
+                  placeholder="Ex. : arrêté, rapport d'exécution"
+                />
+              </div>
+              <div class="champ">
+                <label for="j-fichier">Fichier *</label>
+                <input
+                  id="j-fichier"
+                  type="file"
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                  (change)="choisirFichier($event)"
+                />
+                <p class="aide">PDF, Word, Excel ou image, 10 Mo au plus.</p>
+              </div>
+            </div>
+            <div class="boutons">
+              <button
+                type="button"
+                class="bouton bouton--principal"
+                (click)="joindre()"
+                [disabled]="envoi()"
+              >
+                Joindre le fichier
+              </button>
+              <button
+                type="button"
+                class="bouton bouton--secondaire"
+                (click)="ajoutJustificatif.set(false)"
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
+        }
+        @for (j of m.justificatifs; track j.uuid) {
+          <article class="source">
+            <div class="source__tete">
+              <strong>{{ j.libelle }}</strong>
+              @if (m.peut_gerer) {
+                <button
+                  type="button"
+                  class="lien source__retirer"
+                  (click)="retirer(j)"
+                  [disabled]="envoi()"
+                >
+                  <pg-icone nom="corbeille" [taille]="14" />Retirer
+                </button>
+              }
+            </div>
+            <span>
+              {{ j.fichier.nom }} · {{ taille(j.fichier.taille) }} ·
+              @if (j.fichier.statut_analyse === 'SAIN') {
+                <button type="button" class="lien" (click)="ouvrir(j)">Ouvrir</button>
+              } @else if (j.fichier.statut_analyse === 'INFECTE') {
+                <span class="alerte">Fichier infecté, bloqué</span>
+              } @else {
+                <span class="doux">en cours d'analyse antivirus</span>
+              }
+            </span>
+            <span class="doux">Joint par {{ j.auteur ?? '—' }} le {{ heure(j.cree_le) }}</span>
+          </article>
+        } @empty {
+          @if (!ajoutJustificatif()) {
+            <p class="doux">Aucun justificatif joint.</p>
+          }
+        }
+      </section>
+    </div>
+
+    <aside class="cote">
+      <section class="carte">
+        <h2><pg-icone nom="etiquette" />En bref</h2>
+        <dl class="bref">
+          <dt>Risque</dt>
+          <dd>
+            <a [routerLink]="['/risques', m.fiche.uuid]">{{ m.fiche.reference }}</a>
+          </dd>
+          <dt>Responsable</dt>
+          <dd>{{ texte(m.responsable) }}</dd>
+          <dt>Institution</dt>
+          <dd>{{ texte(m.institution) }}</dd>
+          <dt>Coût estimé</dt>
+          <dd>{{ montant(m.cout_estime) }}</dd>
+          <dt>Période du coût</dt>
+          <dd>{{ texte(m.periode_cout) }}</dd>
+          <dt>Source du coût</dt>
+          <dd>{{ texte(m.source_cout) }}</dd>
+          <dt>Créée par</dt>
+          <dd>{{ texte(m.auteur) }}</dd>
+          <dt>Créée le</dt>
+          <dd>{{ heure(m.cree_le) }}</dd>
+        </dl>
+      </section>
+    </aside>
+  </div>
+}

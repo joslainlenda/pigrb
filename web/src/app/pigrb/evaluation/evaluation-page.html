@@ -361,7 +361,11 @@
                 @for (m of e.mesures; track $index) {
                   <tr>
                     <th scope="row">
-                      {{ m.intitule }}
+                      @if (m.mesure_uuid) {
+                        <a [routerLink]="['/mesures', m.mesure_uuid]">{{ m.intitule }}</a>
+                      } @else {
+                        {{ m.intitule }}
+                      }
                       <small>{{ m.description }}</small>
                       @if (m.objectif) {
                         <small>Objectif : {{ m.objectif }}</small>

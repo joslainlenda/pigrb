@@ -91,6 +91,10 @@
 .cote-saisie .carte {
   position: sticky;
   top: 12px;
+
+  p + p {
+    margin-top: 8px;
+  }
 }
 
 .recent {

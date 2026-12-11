@@ -193,3 +193,8 @@
     @include rampe;
   }
 }
+
+/* Reprise d'une mesure suivie au niveau du risque (étape 5c). */
+.reprise-mesure {
+  max-width: 520px;
+}

@@ -1,0 +1,41 @@
+/* Mesures d'atténuation (PIGRB 5c) : complète ../registre/risque-page.scss et la synthèse de
+   ../evaluation/evaluation-page.scss. */
+
+/* Barre d'avancement, en couleur d'accent (jamais une couleur de statut). */
+.avancement {
+  display: block;
+  width: 100%;
+  max-width: 160px;
+  height: 6px;
+  margin: 6px 0 2px;
+  border-radius: 3px;
+  background: var(--pg-ligne);
+  overflow: hidden;
+
+  &__barre {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--pg-primaire);
+  }
+}
+
+.tableau-mesures {
+  .colonne-avancement {
+    width: 140px;
+  }
+  .avancement {
+    margin-top: 8px;
+  }
+  td a {
+    white-space: normal;
+  }
+}
+
+.retard {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 3px;
+  color: var(--pg-alerte) !important;
+  font-weight: 500;
+}

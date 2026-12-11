@@ -143,6 +143,27 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pigrb/evaluation/evaluation-formulaire').then((m) => m.EvaluationFormulaire),
       },
+      // Étape 5c : mesures d'atténuation et leur suivi.
+      {
+        path: 'risques/:fiche/mesures/nouvelle',
+        title: 'Nouvelle mesure d’atténuation · PIGRB',
+        canActivate: [exigePermission('pigrb.mesure.gerer')],
+        loadComponent: () =>
+          import('./pigrb/mesures/mesure-formulaire').then((m) => m.MesureFormulaire),
+      },
+      {
+        path: 'mesures/:uuid',
+        title: 'Mesure d’atténuation · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/mesures/mesure-page').then((m) => m.MesurePage),
+      },
+      {
+        path: 'mesures/:uuid/modifier',
+        title: 'Modifier une mesure d’atténuation · PIGRB',
+        canActivate: [exigePermission('pigrb.mesure.gerer')],
+        loadComponent: () =>
+          import('./pigrb/mesures/mesure-formulaire').then((m) => m.MesureFormulaire),
+      },
       {
         path: 'cartographie',
         title: 'Cartographie des risques · PIGRB',

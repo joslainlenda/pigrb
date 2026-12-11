@@ -716,6 +716,22 @@ textarea {
   &[data-statut='CLOTURE'] .statut__point {
     background: #3f3f46;
   }
+  /* Mesures d'atténuation (PIGRB) : exécution. */
+  &[data-statut='PLANIFIEE'] .statut__point {
+    background: #a1a1aa;
+  }
+  &[data-statut='EN_COURS'] .statut__point {
+    background: #3b82f6;
+  }
+  &[data-statut='REALISEE'] .statut__point {
+    background: #22a84a;
+  }
+  &[data-statut='SUSPENDUE'] .statut__point {
+    background: #e8a317;
+  }
+  &[data-statut='ABANDONNEE'] .statut__point {
+    background: #3f3f46;
+  }
 }
 
 /* Pied de liste : position et navigation, centrés. */

@@ -15,6 +15,7 @@ import type {
 import { Icone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
 import { LIBELLES_HORIZON, LIBELLES_SOURCE } from '../registre/libelles';
+import { MesureService } from '../mesures/mesure.service';
 import { RegistreService } from '../registre/registre.service';
 import { EntreeApercu, EvaluationService, EvaluationVersionnee } from './evaluation.service';
 import {
@@ -47,6 +48,7 @@ type GroupeMesure = ReturnType<EvaluationFormulaire['nouvelleMesure']>;
 export class EvaluationFormulaire {
   private readonly service = inject(EvaluationService);
   private readonly registre = inject(RegistreService);
+  private readonly mesuresService = inject(MesureService);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
@@ -101,6 +103,20 @@ export class EvaluationFormulaire {
       ),
   });
   protected readonly mesuresReprises = signal<number | null>(null);
+  /** Mesures suivies au niveau du risque (étape 5c), que l'évaluation peut reprendre. */
+  protected readonly mesuresRisque = rxResource({
+    params: () => this.ficheUuid(),
+    stream: ({ params }) => this.mesuresService.lister(params).pipe(map((l) => l.donnees)),
+  });
+  /** Version du tableau des mesures, pour recalculer les mesures du risque encore à reprendre. */
+  private readonly revisionMesures = signal(0);
+  protected readonly mesuresAReprendre = computed(() => {
+    this.revisionMesures();
+    const reprises = new Set(this.mesures.getRawValue().map((m) => m.mesure_uuid));
+    return (this.mesuresRisque.value() ?? []).filter(
+      (m) => m.statut !== 'ABANDONNEE' && !reprises.has(m.uuid),
+    );
+  });
 
   protected readonly formulaire = this.fb.group({
     type: this.fb.control<TypeEvaluation>('INITIALE'),
@@ -181,6 +197,7 @@ export class EvaluationFormulaire {
 
   protected nouvelleMesure() {
     return this.fb.group({
+      mesure_uuid: this.fb.control<string | null>(null),
       intitule: [''],
       objectif: [''],
       description: [''],
@@ -198,10 +215,45 @@ export class EvaluationFormulaire {
 
   protected ajouterMesure(): void {
     this.mesures.push(this.nouvelleMesure());
+    this.revisionMesures.update((n) => n + 1);
   }
 
   protected retirerMesure(i: number): void {
     this.mesures.removeAt(i);
+    this.revisionMesures.update((n) => n + 1);
+  }
+
+  /** Reprend une mesure du risque, dans son état d'exécution actuel ; l'évaluation la relie par son uuid. */
+  protected reprendreMesure(evenement: Event): void {
+    const liste = evenement.target as HTMLSelectElement;
+    const uuid = liste.value;
+    liste.value = '';
+    if (!uuid) {
+      return;
+    }
+    this.mesuresService.lire(uuid).subscribe(({ mesure: m }) => {
+      if (m.statut === 'ABANDONNEE') {
+        return;
+      }
+      const g = this.nouvelleMesure();
+      g.patchValue({
+        mesure_uuid: m.uuid,
+        intitule: m.intitule,
+        objectif: m.objectif ?? '',
+        description: m.description,
+        responsable: m.responsable ?? '',
+        institution: m.institution ?? '',
+        cout_estime: m.cout_estime,
+        cout_reel: m.cout_execute,
+        statut: m.statut,
+        date_debut: m.date_debut ?? '',
+        date_fin_prevue: m.date_fin_prevue ?? '',
+        resultat: m.resultats ?? '',
+        indicateur: m.indicateur ?? '',
+      });
+      this.mesures.push(g);
+      this.revisionMesures.update((n) => n + 1);
+    });
   }
 
   protected nouvelImpact() {
@@ -332,6 +384,7 @@ export class EvaluationFormulaire {
       justification_perte: texte(v.justification_perte),
       limites_calcul: texte(v.limites_calcul),
       mesures: v.mesures.map((m) => ({
+        mesure_uuid: m.mesure_uuid,
         intitule: m.intitule.trim(),
         objectif: texte(m.objectif),
         description: m.description.trim(),
@@ -425,6 +478,7 @@ export class EvaluationFormulaire {
     for (const m of mesures) {
       const g = this.nouvelleMesure();
       g.patchValue({
+        mesure_uuid: m.mesure_uuid ?? null,
         intitule: m.intitule,
         objectif: m.objectif ?? '',
         description: m.description,
@@ -440,5 +494,6 @@ export class EvaluationFormulaire {
       });
       this.mesures.push(g);
     }
+    this.revisionMesures.update((n) => n + 1);
   }
 }

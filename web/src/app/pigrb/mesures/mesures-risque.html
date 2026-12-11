@@ -1,0 +1,157 @@
+<section class="bloc">
+  <h2>
+    <pg-icone nom="taches" />Mesures d'atténuation
+    @if (liste()?.peut_gerer) {
+      <a
+        class="bouton bouton--principal bouton--petit"
+        [routerLink]="['/risques', fiche(), 'mesures', 'nouvelle']"
+        ><pg-icone nom="plus" [taille]="14" />Nouvelle mesure</a
+      >
+    }
+  </h2>
+  @if (gestionnaire() && !liste()?.peut_gerer && liste()?.obstacle; as raison) {
+    <p class="doux">{{ raison }}</p>
+  }
+
+  @if (synthese(); as s) {
+    @if (s.nombre) {
+      <div class="synthese" aria-label="Synthèse des mesures">
+        <div class="synthese__carte synthese__carte--neutre">
+          <span class="synthese__titre">Avancement moyen</span>
+          <span class="synthese__montant" [attr.title]="s.avancement_moyen.raison">{{
+            taux(s.avancement_moyen)
+          }}</span>
+          @if (s.avancement_moyen.valeur !== null) {
+            <span
+              class="avancement"
+              role="progressbar"
+              aria-label="Avancement moyen"
+              [attr.aria-valuenow]="s.avancement_moyen.valeur"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              ><span class="avancement__barre" [style.width.%]="s.avancement_moyen.valeur"></span
+            ></span>
+          }
+          <span class="synthese__detail"
+            >{{ s.nombre }} mesure{{ s.nombre > 1 ? 's' : '' }} ·
+            {{ s.par_statut.REALISEE }} réalisée{{ s.par_statut.REALISEE > 1 ? 's' : '' }}</span
+          >
+          @if (s.en_retard) {
+            <span class="synthese__alerte"
+              ><pg-icone nom="horloge" [taille]="14" />{{ s.en_retard }} en retard</span
+            >
+          }
+        </div>
+        <div class="synthese__carte synthese__carte--neutre">
+          <span class="synthese__titre">Exécution financière</span>
+          <span class="synthese__montant" [attr.title]="s.taux_execution.raison">{{
+            taux(s.taux_execution)
+          }}</span>
+          <span class="synthese__detail"
+            >{{ montant(s.cout_execute_total) }} exécutés sur
+            {{ montant(s.cout_estime_total) }}</span
+          >
+          @if (s.mesures_sans_cout) {
+            <span class="synthese__detail"
+              >{{ s.mesures_sans_cout }} mesure{{ s.mesures_sans_cout > 1 ? 's' : '' }} sans coût
+              estimé</span
+            >
+          }
+        </div>
+        @if (s.evaluation; as ev) {
+          <div class="synthese__carte synthese__carte--neutre">
+            <span class="synthese__titre">Réduction de la perte attendue</span>
+            <span class="synthese__montant" [attr.title]="ev.reduction_perte.raison">{{
+              ev.reduction_perte.statut === 'CALCULE'
+                ? montant(+ev.reduction_perte.valeur!)
+                : 'Non calculable'
+            }}</span>
+            <span class="synthese__detail"
+              >{{ montant(ev.perte_attendue) }} → {{ montant(ev.perte_attendue_residuelle) }}
+              @if (ev.reduction_perte_relative.statut === 'CALCULE') {
+                ({{ taux(ev.reduction_perte_relative) }})
+              }
+            </span>
+          </div>
+          <div class="synthese__carte synthese__carte--neutre">
+            <span class="synthese__titre">Variation de la criticité</span>
+            <span class="synthese__montant">{{ pourcent(ev.variation_criticite) }}</span>
+            <span class="synthese__detail"
+              >Score {{ ev.score ?? '—' }} → {{ ev.score_residuel ?? '—' }}, évaluation
+              <a [routerLink]="['/evaluations', ev.uuid]">n° {{ ev.numero }}</a> ({{
+                ev.periode
+              }})</span
+            >
+          </div>
+        } @else {
+          <div class="synthese__carte synthese__carte--neutre">
+            <span class="synthese__titre">Effet attendu</span>
+            <span class="synthese__detail"
+              >Aucune évaluation validée : la réduction de la perte attendue et la variation de
+              criticité viendront de la prochaine évaluation.</span
+            >
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (liste()?.donnees?.length) {
+    <div class="defilement">
+      <table class="tableau-evaluations tableau-mesures">
+        <thead>
+          <tr>
+            <th scope="col">Mesure</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Avancement</th>
+            <th scope="col">Fin prévue</th>
+            <th scope="col">Coût exécuté / estimé</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of liste()?.donnees ?? []; track m.uuid) {
+            <tr>
+              <td>
+                <a [routerLink]="['/mesures', m.uuid]">{{ m.intitule }}</a>
+                <small>{{ m.reference }} · {{ m.responsable ?? m.institution ?? '—' }}</small>
+              </td>
+              <td>
+                <span class="statut" [attr.data-statut]="m.statut"
+                  ><span class="statut__point" aria-hidden="true"></span
+                  >{{ libellesStatut[m.statut] }}</span
+                >
+              </td>
+              <td class="colonne-avancement">
+                @if (m.avancement !== null) {
+                  <span class="avancement" aria-hidden="true"
+                    ><span class="avancement__barre" [style.width.%]="m.avancement"></span
+                  ></span>
+                }
+                <small>{{ avancement(m.avancement) }}</small>
+              </td>
+              <td>
+                {{ jour(m.date_fin_reelle ?? m.date_fin_prevue) }}
+                @if (m.en_retard) {
+                  <small class="retard"><pg-icone nom="horloge" [taille]="12" />En retard</small>
+                } @else if (m.date_fin_reelle) {
+                  <small>Fin réelle</small>
+                }
+              </td>
+              <td class="nombre">
+                {{ montant(m.cout_execute) }} / {{ montant(m.cout_estime) }}
+                <small [attr.title]="m.taux_execution.raison">{{ taux(m.taux_execution) }}</small>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (liste()) {
+    <p class="doux">
+      Aucune mesure d'atténuation n'est rattachée à ce risque.
+      @if (!liste()?.peut_gerer && !gestionnaire()) {
+        Les mesures sont saisies par les rôles de saisie et d'analyse.
+      }
+    </p>
+  }
+</section>
