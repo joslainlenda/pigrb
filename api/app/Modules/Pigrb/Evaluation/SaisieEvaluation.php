@@ -4,6 +4,7 @@ namespace App\Modules\Pigrb\Evaluation;
 
 use App\Modules\Noyau\Support\Dates;
 use App\Modules\Pigrb\Models\Evaluation;
+use App\Modules\Pigrb\Models\EvaluationMesure;
 use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\FicheSource;
 use Illuminate\Support\Facades\Validator;
@@ -16,12 +17,24 @@ use Illuminate\Validation\ValidationException;
  */
 final class SaisieEvaluation
 {
+    /** Dans l'ordre des sept rubriques du formulaire. */
     public const CHAMPS = [
-        'type', 'periode', 'date_evaluation', 'evenement_declencheur',
-        'probabilite', 'methode_estimation', 'source_probabilite', 'niveau_confiance', 'justification',
-        'probabilite_residuelle', 'justification_probabilite_residuelle', 'montant_residuel', 'justification_impact_residuel',
-        'impacts', 'sources',
+        'type', 'periode', 'date_evaluation', 'evenement_declencheur', 'commentaire',
+        'probabilite', 'evenement_attendu', 'methode_estimation', 'periode_historique', 'source_probabilite', 'niveau_confiance', 'justification',
+        'impacts',
+        'justification_perte', 'limites_calcul',
+        'mesures',
+        'probabilite_residuelle', 'justification_probabilite_residuelle', 'montant_residuel', 'justification_impact_residuel', 'commentaire_residuel',
+        'sources',
     ];
+
+    /** Champs composés, comparés en bloc. */
+    private const LISTES = ['impacts', 'mesures', 'sources'];
+
+    public const CHAMPS_MESURE = ['intitule', 'objectif', 'description', 'responsable', 'institution', 'cout_estime', 'cout_reel',
+        'statut', 'date_debut', 'date_fin_prevue', 'resultat', 'indicateur'];
+
+    public const STATUTS_MESURE = ['PLANIFIEE', 'EN_COURS', 'REALISEE', 'SUSPENDUE'];
 
     public const CHAMPS_IMPACT = ['nature', 'secteur', 'variable', 'montant', 'pib', 'periode_pib', 'sens', 'delai', 'transmission', 'hypotheses'];
 
@@ -30,7 +43,7 @@ final class SaisieEvaluation
 
     /**
      * @param  array<string, mixed>  $entree
-     * @return array{colonnes: array<string, mixed>, impacts: list<array<string, mixed>>, sources: list<int>}
+     * @return array{colonnes: array<string, mixed>, impacts: list<array<string, mixed>>, mesures: list<array<string, mixed>>, sources: list<int>}
      */
     public function valider(array $entree, FicheRisque $fiche, ?Evaluation $existante = null): array
     {
@@ -43,6 +56,12 @@ final class SaisieEvaluation
             'periode' => ['required', 'string', 'regex:'.self::FORMAT_PERIODE],
             'date_evaluation' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.Dates::aujourdhui()],
             'evenement_declencheur' => ['nullable', 'required_if:type,EVENEMENTIELLE', 'string', 'max:2000'],
+            'commentaire' => $texte(5000),
+            'evenement_attendu' => $texte(5000),
+            'periode_historique' => $texte(50),
+            'justification_perte' => $texte(10000),
+            'limites_calcul' => $texte(10000),
+            'commentaire_residuel' => $texte(10000),
             'probabilite' => $pourcentage,
             'methode_estimation' => $texte(255),
             'source_probabilite' => $texte(255),
@@ -63,6 +82,19 @@ final class SaisieEvaluation
             'impacts.*.delai' => $texte(50),
             'impacts.*.transmission' => $texte(5000),
             'impacts.*.hypotheses' => $texte(5000),
+            'mesures' => ['sometimes', 'array', 'max:30'],
+            'mesures.*.intitule' => ['required', 'string', 'max:255'],
+            'mesures.*.objectif' => $texte(500),
+            'mesures.*.description' => ['required', 'string', 'max:5000'],
+            'mesures.*.responsable' => $texte(255),
+            'mesures.*.institution' => $texte(255),
+            'mesures.*.cout_estime' => ['nullable', 'numeric', 'min:0'],
+            'mesures.*.cout_reel' => ['nullable', 'numeric', 'min:0'],
+            'mesures.*.statut' => ['required', Rule::in(self::STATUTS_MESURE)],
+            'mesures.*.date_debut' => ['nullable', 'date_format:Y-m-d'],
+            'mesures.*.date_fin_prevue' => ['nullable', 'date_format:Y-m-d'],
+            'mesures.*.resultat' => $texte(5000),
+            'mesures.*.indicateur' => $texte(5000),
             'sources' => ['present', 'array'],
             'sources.*' => ['uuid', 'distinct'],
         ], [
@@ -72,6 +104,8 @@ final class SaisieEvaluation
             'date_evaluation.before_or_equal' => 'La date d\'évaluation ne peut pas être dans le futur.',
             'periode.regex' => 'Période attendue : 2026, 2026-T1, 2026-S1 ou 2026-M01.',
             'impacts.*.periode_pib.regex' => 'Période attendue : 2026, 2026-T1, 2026-S1 ou 2026-M01.',
+            'mesures.*.intitule.required' => 'Chaque mesure doit avoir un intitulé.',
+            'mesures.*.description.required' => 'Chaque mesure doit avoir une description.',
         ])->validate();
 
         $uuids = array_values(array_filter(is_array($valide['sources']) ? $valide['sources'] : [], 'is_string'));
@@ -81,7 +115,7 @@ final class SaisieEvaluation
         }
 
         $colonnes = [];
-        foreach (array_diff(self::CHAMPS, ['impacts', 'sources']) as $champ) {
+        foreach (array_diff(self::CHAMPS, self::LISTES) as $champ) {
             $valeur = $valide[$champ] ?? null;
             $colonnes[$champ] = is_string($valeur) ? (trim($valeur) === '' ? null : trim($valeur)) : $valeur;
         }
@@ -101,7 +135,22 @@ final class SaisieEvaluation
             $impacts[] = $ligne;
         }
 
-        return ['colonnes' => $colonnes, 'impacts' => $impacts, 'sources' => array_values(array_map(fn ($id) => is_numeric($id) ? (int) $id : 0, $sources))];
+        $mesures = [];
+        foreach (is_array($valide['mesures'] ?? null) ? array_values($valide['mesures']) : [] as $rang => $mesure) {
+            $ligne = [];
+            foreach (self::CHAMPS_MESURE as $champ) {
+                $valeur = is_array($mesure) ? ($mesure[$champ] ?? null) : null;
+                $ligne[$champ] = is_string($valeur) ? (trim($valeur) === '' ? null : trim($valeur)) : $valeur;
+            }
+            $ligne['cout_estime'] = self::decimal($ligne['cout_estime']);
+            $ligne['cout_reel'] = self::decimal($ligne['cout_reel']);
+            if (is_string($ligne['date_debut']) && is_string($ligne['date_fin_prevue']) && $ligne['date_fin_prevue'] < $ligne['date_debut']) {
+                throw ValidationException::withMessages(["mesures.{$rang}.date_fin_prevue" => 'La fin prévue d\'une mesure ne peut pas précéder son début.']);
+            }
+            $mesures[] = $ligne;
+        }
+
+        return ['colonnes' => $colonnes, 'impacts' => $impacts, 'mesures' => $mesures, 'sources' => array_values(array_map(fn ($id) => is_numeric($id) ? (int) $id : 0, $sources))];
     }
 
     /**
@@ -133,7 +182,7 @@ final class SaisieEvaluation
     public static function enSaisie(Evaluation $evaluation): array
     {
         $saisie = [];
-        foreach (array_diff(self::CHAMPS, ['impacts', 'sources']) as $champ) {
+        foreach (array_diff(self::CHAMPS, self::LISTES) as $champ) {
             $saisie[$champ] = $evaluation->getAttribute($champ);
         }
         $saisie['date_evaluation'] = $evaluation->date_evaluation->toDateString();
@@ -141,13 +190,21 @@ final class SaisieEvaluation
             ->map(fn ($i) => array_intersect_key($i->getAttributes(), array_flip(self::CHAMPS_IMPACT)))
             ->map(fn (array $i) => array_merge($i, ['montant' => self::decimal($i['montant'] ?? null), 'pib' => self::decimal($i['pib'] ?? null)]))
             ->values()->all();
+        $saisie['mesures'] = $evaluation->mesures()->get()
+            ->map(fn (EvaluationMesure $m) => array_merge(array_intersect_key($m->getAttributes(), array_flip(self::CHAMPS_MESURE)), [
+                'cout_estime' => $m->cout_estime,
+                'cout_reel' => $m->cout_reel,
+                'date_debut' => $m->date_debut?->toDateString(),
+                'date_fin_prevue' => $m->date_fin_prevue?->toDateString(),
+            ]))
+            ->values()->all();
         $saisie['sources'] = $evaluation->sources()->pluck('uuid')->sort()->values()->all();
 
         return $saisie;
     }
 
     /**
-     * Champs modifiés entre deux états saisis (impacts et sources comparés en bloc).
+     * Champs modifiés entre deux états saisis (impacts, mesures et sources comparés en bloc).
      *
      * @param  array<string, mixed>  $avant
      * @param  array<string, mixed>  $apres

@@ -1,35 +1,42 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { FormArray, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Observable, debounceTime } from 'rxjs';
+import { Observable, debounceTime, map, of, switchMap } from 'rxjs';
 import { probleme, statut } from '../../api/probleme';
 import type {
   EvaluationSaisie,
+  MesureAttenuation,
   NatureImpact,
   ResultatCalcul,
   SensImpact,
+  StatutMesure,
   TypeEvaluation,
 } from '../../api/types-pigrb';
 import { Icone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
-import { LIBELLES_SOURCE } from '../registre/libelles';
+import { LIBELLES_HORIZON, LIBELLES_SOURCE } from '../registre/libelles';
 import { RegistreService } from '../registre/registre.service';
 import { EntreeApercu, EvaluationService, EvaluationVersionnee } from './evaluation.service';
 import {
   LIBELLES_CONFIANCE,
   LIBELLES_NATURE_IMPACT,
   LIBELLES_SENS,
+  LIBELLES_STATUT_MESURE,
   LIBELLES_TYPE_EVALUATION,
+  METHODES_ESTIMATION,
   montant,
   pourcent,
   rangClasse,
 } from './libelles';
 
 type GroupeImpact = ReturnType<EvaluationFormulaire['nouvelImpact']>;
+type GroupeMesure = ReturnType<EvaluationFormulaire['nouvelleMesure']>;
 
 /**
- * Saisie d'une évaluation (nouvelle version ou modification d'un brouillon). L'aperçu du calcul
- * vient de l'API (POST /evaluations/apercu) ; à l'enregistrement, l'API refait le calcul.
+ * Saisie d'une évaluation (nouvelle version ou modification d'un brouillon), en sept rubriques :
+ * identification, probabilité, impacts, perte et criticité, mesures d'atténuation, risque
+ * résiduel, sources. L'aperçu du calcul vient de l'API (POST /evaluations/apercu) ; à
+ * l'enregistrement, l'API refait le calcul.
  */
 @Component({
   selector: 'pg-evaluation-formulaire',
@@ -52,6 +59,10 @@ export class EvaluationFormulaire {
   protected readonly libellesSens = LIBELLES_SENS;
   protected readonly libellesConfiance = LIBELLES_CONFIANCE;
   protected readonly libellesSource = LIBELLES_SOURCE;
+  protected readonly libellesHorizon = LIBELLES_HORIZON;
+  protected readonly libellesStatutMesure = LIBELLES_STATUT_MESURE;
+  protected readonly methodesEstimation = METHODES_ESTIMATION;
+  protected readonly statutsMesure = Object.keys(LIBELLES_STATUT_MESURE) as StatutMesure[];
   protected readonly types = Object.keys(LIBELLES_TYPE_EVALUATION) as TypeEvaluation[];
   protected readonly natures = Object.keys(LIBELLES_NATURE_IMPACT) as NatureImpact[];
   protected readonly sens = Object.keys(LIBELLES_SENS) as SensImpact[];
@@ -77,14 +88,30 @@ export class EvaluationFormulaire {
     stream: ({ params }) => this.registre.sources(params),
   });
   protected readonly modification = computed(() => !!this.uuid());
+  /**
+   * Nouvelle évaluation : la dernière évaluation validée du risque, dont on reprend les mesures
+   * d'atténuation (elles se poursuivent souvent d'une évaluation à l'autre).
+   */
+  protected readonly precedente = rxResource({
+    params: () => (this.uuid() ? undefined : this.fiche()),
+    stream: ({ params }) =>
+      this.service.lister(params).pipe(
+        map((l) => l.donnees.find((e) => e.statut === 'VALIDEE')),
+        switchMap((e) => (e ? this.service.lire(e.uuid) : of(null))),
+      ),
+  });
+  protected readonly mesuresReprises = signal<number | null>(null);
 
   protected readonly formulaire = this.fb.group({
     type: this.fb.control<TypeEvaluation>('INITIALE'),
     periode: [new Date().getFullYear().toString()],
     date_evaluation: [this.aujourdhui],
     evenement_declencheur: [''],
+    commentaire: [''],
     probabilite: this.fb.control<number | null>(null),
+    evenement_attendu: [''],
     methode_estimation: [''],
+    periode_historique: [''],
     source_probabilite: [''],
     niveau_confiance: [''],
     justification: [''],
@@ -92,12 +119,20 @@ export class EvaluationFormulaire {
     justification_probabilite_residuelle: [''],
     montant_residuel: this.fb.control<number | null>(null),
     justification_impact_residuel: [''],
+    commentaire_residuel: [''],
+    justification_perte: [''],
+    limites_calcul: [''],
     impacts: this.fb.array([this.nouvelImpact()]),
+    mesures: this.fb.array<GroupeMesure>([]),
   });
   protected readonly sourcesChoisies = signal<ReadonlySet<string>>(new Set());
 
   protected get impacts(): FormArray<GroupeImpact> {
     return this.formulaire.controls.impacts;
+  }
+
+  protected get mesures(): FormArray<GroupeMesure> {
+    return this.formulaire.controls.mesures;
   }
 
   // --- Aperçu du calcul ---
@@ -128,6 +163,45 @@ export class EvaluationFormulaire {
       rempli = true;
       this.remplir(lue);
     });
+
+    // Nouvelle évaluation : reprise des mesures de la dernière évaluation validée, une seule fois.
+    let repris = false;
+    effect(() => {
+      const precedente = this.precedente.value();
+      if (!precedente || repris || this.mesures.length > 0) {
+        return;
+      }
+      repris = true;
+      this.remplirMesures(precedente.evaluation.mesures);
+      this.mesuresReprises.set(
+        precedente.evaluation.mesures.length ? precedente.evaluation.numero : null,
+      );
+    });
+  }
+
+  protected nouvelleMesure() {
+    return this.fb.group({
+      intitule: [''],
+      objectif: [''],
+      description: [''],
+      responsable: [''],
+      institution: [''],
+      cout_estime: this.fb.control<number | null>(null),
+      cout_reel: this.fb.control<number | null>(null),
+      statut: this.fb.control<StatutMesure>('PLANIFIEE'),
+      date_debut: [''],
+      date_fin_prevue: [''],
+      resultat: [''],
+      indicateur: [''],
+    });
+  }
+
+  protected ajouterMesure(): void {
+    this.mesures.push(this.nouvelleMesure());
+  }
+
+  protected retirerMesure(i: number): void {
+    this.mesures.removeAt(i);
   }
 
   protected nouvelImpact() {
@@ -241,9 +315,12 @@ export class EvaluationFormulaire {
       type: v.type,
       periode: v.periode.trim(),
       date_evaluation: v.date_evaluation,
-      evenement_declencheur: v.type === 'EVENEMENTIELLE' ? texte(v.evenement_declencheur) : null,
+      evenement_declencheur: texte(v.evenement_declencheur),
+      commentaire: texte(v.commentaire),
       probabilite: v.probabilite,
+      evenement_attendu: texte(v.evenement_attendu),
       methode_estimation: texte(v.methode_estimation),
+      periode_historique: texte(v.periode_historique),
       source_probabilite: texte(v.source_probabilite),
       niveau_confiance: (texte(v.niveau_confiance) as 'FAIBLE' | 'MOYEN' | 'ELEVE' | null) ?? null,
       justification: texte(v.justification),
@@ -251,6 +328,23 @@ export class EvaluationFormulaire {
       justification_probabilite_residuelle: texte(v.justification_probabilite_residuelle),
       montant_residuel: v.montant_residuel,
       justification_impact_residuel: texte(v.justification_impact_residuel),
+      commentaire_residuel: texte(v.commentaire_residuel),
+      justification_perte: texte(v.justification_perte),
+      limites_calcul: texte(v.limites_calcul),
+      mesures: v.mesures.map((m) => ({
+        intitule: m.intitule.trim(),
+        objectif: texte(m.objectif),
+        description: m.description.trim(),
+        responsable: texte(m.responsable),
+        institution: texte(m.institution),
+        cout_estime: m.cout_estime,
+        cout_reel: m.cout_reel,
+        statut: m.statut,
+        date_debut: texte(m.date_debut),
+        date_fin_prevue: texte(m.date_fin_prevue),
+        resultat: texte(m.resultat),
+        indicateur: texte(m.indicateur),
+      })),
       impacts: v.impacts.map((i) => ({
         nature: i.nature,
         sens: i.sens,
@@ -306,8 +400,11 @@ export class EvaluationFormulaire {
       periode: e.periode,
       date_evaluation: e.date_evaluation,
       evenement_declencheur: e.evenement_declencheur ?? '',
+      commentaire: e.commentaire ?? '',
       probabilite: e.probabilite,
+      evenement_attendu: e.evenement_attendu ?? '',
       methode_estimation: e.methode_estimation ?? '',
+      periode_historique: e.periode_historique ?? '',
       source_probabilite: e.source_probabilite ?? '',
       niveau_confiance: e.niveau_confiance ?? '',
       justification: e.justification ?? '',
@@ -315,7 +412,33 @@ export class EvaluationFormulaire {
       justification_probabilite_residuelle: e.justification_probabilite_residuelle ?? '',
       montant_residuel: e.montant_residuel,
       justification_impact_residuel: e.justification_impact_residuel ?? '',
+      commentaire_residuel: e.commentaire_residuel ?? '',
+      justification_perte: e.justification_perte ?? '',
+      limites_calcul: e.limites_calcul ?? '',
     });
+    this.remplirMesures(e.mesures);
     this.sourcesChoisies.set(new Set(e.sources.map((s) => s.uuid)));
+  }
+
+  private remplirMesures(mesures: MesureAttenuation[]): void {
+    this.mesures.clear();
+    for (const m of mesures) {
+      const g = this.nouvelleMesure();
+      g.patchValue({
+        intitule: m.intitule,
+        objectif: m.objectif ?? '',
+        description: m.description,
+        responsable: m.responsable ?? '',
+        institution: m.institution ?? '',
+        cout_estime: m.cout_estime ?? null,
+        cout_reel: m.cout_reel ?? null,
+        statut: m.statut,
+        date_debut: m.date_debut ?? '',
+        date_fin_prevue: m.date_fin_prevue ?? '',
+        resultat: m.resultat ?? '',
+        indicateur: m.indicateur ?? '',
+      });
+      this.mesures.push(g);
+    }
   }
 }

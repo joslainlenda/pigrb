@@ -11,12 +11,20 @@ import { EvaluationService } from './evaluation.service';
 function rendre(
   entrees: { fiche?: string; uuid?: string },
   actions: ('modifier' | 'soumettre')[] = ['modifier'],
+  precedenteValidee = false,
 ) {
   const service = {
     lire: vi.fn(() => of(evaluationFictive('BROUILLON', actions))),
     apercu: vi.fn(() => of(apercuFictif())),
     creer: vi.fn(() => of(evaluationFictive('BROUILLON', actions))),
     modifier: vi.fn(() => of(evaluationFictive('BROUILLON', actions))),
+    lister: vi.fn(() =>
+      of({
+        donnees: precedenteValidee ? [evaluationFictive('VALIDEE', []).evaluation] : [],
+        peut_evaluer: true,
+        obstacle: null,
+      }),
+    ),
   };
   const registre = {
     lire: vi.fn(() => of(ficheFictive('VALIDE', []))),
@@ -106,5 +114,43 @@ describe('EvaluationFormulaire', () => {
     const { element } = rendre({ uuid: 'e2' }, []);
     expect(element.textContent).toContain("n'est plus modifiable");
     expect(element.querySelector('form')).toBeNull();
+  });
+
+  it('présente les sept rubriques du formulaire', () => {
+    const { element } = rendre({ fiche: 'f1' });
+    const titres = Array.from(element.querySelectorAll('form .bloc > h2')).map((h) =>
+      h.textContent?.trim().slice(0, 2),
+    );
+    expect(titres).toEqual(['1.', '2.', '3.', '4.', '5.', '6.', '7.']);
+    expect(element.querySelector('.resultats')?.textContent).toContain('Perte attendue');
+  });
+
+  it('reprend les mesures de la dernière évaluation validée et envoie les mesures saisies', () => {
+    const { fixture, element, service } = rendre({ fiche: 'f1' }, ['modifier'], true);
+    expect(element.textContent).toContain("Mesures reprises de l'évaluation validée n° 2");
+    expect(element.querySelector<HTMLInputElement>('#m-intitule-0')!.value).toBe(
+      'Fonds de stabilisation (fictif)',
+    );
+
+    element.querySelector<HTMLButtonElement>('.bloc[formarrayname="mesures"] h2 button')!.click();
+    fixture.detectChanges();
+    saisir(element, '#m-intitule-1', 'Couverture fictive');
+    saisir(element, '#m-description-1', 'Achat d’options de vente (fictif).');
+    saisir(element, '#e-limites', 'Élasticités provisoires.');
+    element.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+
+    const [, saisie] = service.creer.mock.calls[0] as unknown as [string, EvaluationSaisie];
+    expect(saisie.limites_calcul).toBe('Élasticités provisoires.');
+    expect(saisie.mesures).toHaveLength(2);
+    expect(saisie.mesures?.[0]).toMatchObject({
+      intitule: 'Fonds de stabilisation (fictif)',
+      statut: 'EN_COURS',
+      cout_estime: 150,
+    });
+    expect(saisie.mesures?.[1]).toMatchObject({
+      intitule: 'Couverture fictive',
+      statut: 'PLANIFIEE',
+      objectif: null,
+    });
   });
 });

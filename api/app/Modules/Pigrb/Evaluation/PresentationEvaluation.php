@@ -7,6 +7,7 @@ use App\Modules\Pigrb\Enums\StatutEvaluation;
 use App\Modules\Pigrb\Models\Evaluation;
 use App\Modules\Pigrb\Models\EvaluationHistorique;
 use App\Modules\Pigrb\Models\EvaluationImpact;
+use App\Modules\Pigrb\Models\EvaluationMesure;
 use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\FicheSource;
 use App\Modules\Pigrb\Models\MethodeEvaluation;
@@ -47,16 +48,22 @@ final class PresentationEvaluation
     /** @return array<string, mixed> */
     public function detail(Evaluation $e, FicheRisque $fiche, CompteUtilisateur $moi): array
     {
-        $e->loadMissing(['auteur.agent', 'validateur.agent', 'methode', 'impacts', 'sources.document']);
+        $e->loadMissing(['auteur.agent', 'validateur.agent', 'methode', 'impacts', 'mesures', 'sources.document']);
 
         return $this->resume($e) + [
             'fiche' => ['uuid' => $fiche->uuid, 'reference' => $fiche->reference, 'intitule' => $fiche->intitule],
             'evenement_declencheur' => $e->evenement_declencheur,
+            'commentaire' => $e->commentaire,
+            'evenement_attendu' => $e->evenement_attendu,
+            'periode_historique' => $e->periode_historique,
             'methode_estimation' => $e->methode_estimation,
             'source_probabilite' => $e->source_probabilite,
             'niveau_confiance' => $e->niveau_confiance,
             'justification' => $e->justification,
             'perte_potentielle' => $e->perte_potentielle,
+            'justification_perte' => $e->justification_perte,
+            'limites_calcul' => $e->limites_calcul,
+            'commentaire_residuel' => $e->commentaire_residuel,
             'probabilite_residuelle' => $e->probabilite_residuelle,
             'justification_probabilite_residuelle' => $e->justification_probabilite_residuelle,
             'montant_residuel' => $e->montant_residuel,
@@ -78,6 +85,20 @@ final class PresentationEvaluation
                 'delai' => $i->delai,
                 'transmission' => $i->transmission,
                 'hypotheses' => $i->hypotheses,
+            ])->values()->all(),
+            'mesures' => $e->mesures->map(fn (EvaluationMesure $m) => [
+                'intitule' => $m->intitule,
+                'objectif' => $m->objectif,
+                'description' => $m->description,
+                'responsable' => $m->responsable,
+                'institution' => $m->institution,
+                'cout_estime' => $m->cout_estime,
+                'cout_reel' => $m->cout_reel,
+                'statut' => $m->statut,
+                'date_debut' => $m->date_debut?->toDateString(),
+                'date_fin_prevue' => $m->date_fin_prevue?->toDateString(),
+                'resultat' => $m->resultat,
+                'indicateur' => $m->indicateur,
             ])->values()->all(),
             'sources' => $e->sources->sortBy('id')->map(fn (FicheSource $s) => [
                 'uuid' => $s->uuid,

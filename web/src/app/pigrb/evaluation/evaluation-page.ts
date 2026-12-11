@@ -21,6 +21,7 @@ import {
   LIBELLES_NIVEAU_IMPACT,
   LIBELLES_NIVEAU_PROBABILITE,
   LIBELLES_SENS,
+  LIBELLES_STATUT_MESURE,
   LIBELLES_STATUT_EVALUATION,
   LIBELLES_TYPE_EVALUATION,
   montant,
@@ -69,6 +70,7 @@ export class EvaluationPage {
   protected readonly libellesConfiance = LIBELLES_CONFIANCE;
   protected readonly libellesNiveauP = LIBELLES_NIVEAU_PROBABILITE;
   protected readonly libellesNiveauI = LIBELLES_NIVEAU_IMPACT;
+  protected readonly libellesStatutMesure = LIBELLES_STATUT_MESURE;
   protected readonly actionsEvaluation = ACTIONS_EVALUATION;
   protected readonly montant = montant;
   protected readonly pourcent = pourcent;
@@ -289,7 +291,7 @@ export class EvaluationPage {
   }
 
   private valeurHistorique(champ: string, valeur: unknown): string {
-    if (champ === 'impacts' || champ === 'sources') {
+    if (champ === 'impacts' || champ === 'mesures' || champ === 'sources') {
       return Array.isArray(valeur)
         ? `${valeur.length} élément${valeur.length > 1 ? 's' : ''}`
         : '—';

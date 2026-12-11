@@ -25,6 +25,8 @@ export type SensImpact = Schemas['SensImpact'];
 export type NatureImpact = Schemas['NatureImpact'];
 export type ImpactSaisie = Schemas['ImpactSaisie'];
 export type ImpactEvaluation = Schemas['ImpactEvaluation'];
+export type StatutMesure = Schemas['StatutMesure'];
+export type MesureAttenuation = Schemas['MesureAttenuation'];
 /** EvaluationSaisie du contrat : EvaluationModification avec ces champs obligatoires. */
 export type EvaluationSaisie = Schemas['EvaluationModification'] &
   Required<

@@ -31,6 +31,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $source_probabilite
  * @property string|null $niveau_confiance
  * @property string|null $justification
+ * @property string|null $commentaire
+ * @property string|null $evenement_attendu
+ * @property string|null $periode_historique
+ * @property string|null $justification_perte
+ * @property string|null $limites_calcul
+ * @property string|null $commentaire_residuel
  * @property int|null $niveau_probabilite
  * @property int|null $niveau_impact
  * @property int|null $score
@@ -63,6 +69,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read CompteUtilisateur|null $auteur
  * @property-read CompteUtilisateur|null $validateur
  * @property-read Collection<int, EvaluationImpact> $impacts
+ * @property-read Collection<int, EvaluationMesure> $mesures
  * @property-read Collection<int, FicheSource> $sources
  * @property-read Collection<int, EvaluationHistorique> $historique
  */
@@ -120,6 +127,12 @@ class Evaluation extends Model
     public function impacts(): HasMany
     {
         return $this->hasMany(EvaluationImpact::class, 'evaluation_id')->orderBy('ordre');
+    }
+
+    /** @return HasMany<EvaluationMesure, $this> */
+    public function mesures(): HasMany
+    {
+        return $this->hasMany(EvaluationMesure::class, 'evaluation_id')->orderBy('ordre');
     }
 
     /** @return BelongsToMany<FicheSource, $this> */

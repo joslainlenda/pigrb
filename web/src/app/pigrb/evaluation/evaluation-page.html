@@ -217,7 +217,29 @@
       }
 
       <section class="bloc">
-        <h2><pg-icone nom="jauge" />Probabilité</h2>
+        <h2><pg-icone nom="calendrier" />1. Identification</h2>
+        <dl>
+          <dt>Type</dt>
+          <dd>{{ libellesType[e.type] }}</dd>
+          <dt>Période</dt>
+          <dd>{{ e.periode }}</dd>
+          <dt>Date de l'évaluation</dt>
+          <dd>{{ jour(e.date_evaluation) }}</dd>
+          <dt>Méthode appliquée</dt>
+          <dd>
+            {{ e.methode.code }}{{ e.methode.statut === 'PROVISOIRE' ? ' (provisoire)' : '' }}
+          </dd>
+          @if (e.evenement_declencheur) {
+            <dt>Événement déclencheur</dt>
+            <dd class="texte-long">{{ e.evenement_declencheur }}</dd>
+          }
+          <dt>Contexte</dt>
+          <dd class="texte-long">{{ texte(e.commentaire) }}</dd>
+        </dl>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="jauge" />2. Probabilité</h2>
         <dl>
           <dt>Probabilité</dt>
           <dd>
@@ -230,23 +252,23 @@
               >
             }
           </dd>
+          <dt>Événement attendu</dt>
+          <dd class="texte-long">{{ texte(e.evenement_attendu) }}</dd>
           <dt>Méthode d'estimation</dt>
           <dd>{{ texte(e.methode_estimation) }}</dd>
+          <dt>Période historique</dt>
+          <dd>{{ texte(e.periode_historique) }}</dd>
           <dt>Source</dt>
           <dd>{{ texte(e.source_probabilite) }}</dd>
           <dt>Niveau de confiance</dt>
           <dd>{{ e.niveau_confiance ? libellesConfiance[e.niveau_confiance] : '—' }}</dd>
-          @if (e.evenement_declencheur) {
-            <dt>Événement déclencheur</dt>
-            <dd class="texte-long">{{ e.evenement_declencheur }}</dd>
-          }
           <dt>Justification</dt>
           <dd class="texte-long">{{ texte(e.justification) }}</dd>
         </dl>
       </section>
 
       <section class="bloc">
-        <h2><pg-icone nom="risques" />Impacts budgétaires ({{ e.impacts.length }})</h2>
+        <h2><pg-icone nom="risques" />3. Impacts budgétaires ({{ e.impacts.length }})</h2>
         <div class="defilement">
           <table class="tableau-detail">
             <thead>
@@ -298,7 +320,86 @@
       </section>
 
       <section class="bloc">
-        <h2><pg-icone nom="integrite" />Risque résiduel</h2>
+        <h2><pg-icone nom="matrice" />4. Perte attendue et criticité</h2>
+        <dl>
+          <dt>Perte potentielle</dt>
+          <dd>{{ montant(e.perte_potentielle) }}</dd>
+          <dt>Perte attendue</dt>
+          <dd>{{ montant(e.perte_attendue) }}</dd>
+          <dt>Criticité brute</dt>
+          <dd>
+            {{ e.score ?? 'Non calculable' }}
+            @if (e.classe) {
+              · {{ libelleClasse(e.classe) }}
+            }
+          </dd>
+          <dt>Alerte exceptionnelle</dt>
+          <dd>{{ e.alerte_exceptionnelle ? 'Oui' : 'Non' }}</dd>
+          <dt>Justification</dt>
+          <dd class="texte-long">{{ texte(e.justification_perte) }}</dd>
+          <dt>Limites du calcul</dt>
+          <dd class="texte-long">{{ texte(e.limites_calcul) }}</dd>
+        </dl>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="taches" />5. Mesures d'atténuation ({{ e.mesures.length }})</h2>
+        @if (e.mesures.length) {
+          <div class="defilement">
+            <table class="tableau-detail">
+              <thead>
+                <tr>
+                  <th scope="col">Mesure</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Responsable</th>
+                  <th scope="col">Coût estimé</th>
+                  <th scope="col">Coût réel</th>
+                  <th scope="col">Période</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of e.mesures; track $index) {
+                  <tr>
+                    <th scope="row">
+                      {{ m.intitule }}
+                      <small>{{ m.description }}</small>
+                      @if (m.objectif) {
+                        <small>Objectif : {{ m.objectif }}</small>
+                      }
+                      @if (m.resultat) {
+                        <small>Résultat : {{ m.resultat }}</small>
+                      }
+                      @if (m.indicateur) {
+                        <small>Indicateur : {{ m.indicateur }}</small>
+                      }
+                    </th>
+                    <td>{{ libellesStatutMesure[m.statut] }}</td>
+                    <td>
+                      {{ m.responsable ?? '—' }}
+                      @if (m.institution) {
+                        <small>{{ m.institution }}</small>
+                      }
+                    </td>
+                    <td class="nombre">{{ montant(m.cout_estime) }}</td>
+                    <td class="nombre">{{ montant(m.cout_reel) }}</td>
+                    <td>
+                      {{ m.date_debut ? jour(m.date_debut) : '—' }}
+                      @if (m.date_fin_prevue) {
+                        <small>fin prévue {{ jour(m.date_fin_prevue) }}</small>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="doux">Aucune mesure d'atténuation n'est prise en compte.</p>
+        }
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="integrite" />6. Risque résiduel</h2>
         <dl>
           <dt>Probabilité résiduelle</dt>
           <dd>{{ pourcent(e.probabilite_residuelle) }}</dd>
@@ -313,11 +414,20 @@
           </dd>
           <dt>Justification</dt>
           <dd class="texte-long">{{ texte(e.justification_impact_residuel) }}</dd>
+          <dt>Criticité résiduelle</dt>
+          <dd>
+            {{ e.score_residuel ?? 'Non calculable' }}
+            @if (e.classe_residuelle) {
+              · {{ libelleClasse(e.classe_residuelle) }}
+            }
+          </dd>
+          <dt>Commentaire</dt>
+          <dd class="texte-long">{{ texte(e.commentaire_residuel) }}</dd>
         </dl>
       </section>
 
       <section class="bloc">
-        <h2><pg-icone nom="lien" />Sources utilisées ({{ e.sources.length }})</h2>
+        <h2><pg-icone nom="lien" />7. Sources ({{ e.sources.length }})</h2>
         @for (s of e.sources; track s.uuid) {
           <p class="source-ligne">
             <strong>{{ s.institution ?? '—' }}</strong>

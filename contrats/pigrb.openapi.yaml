@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a : registre des risques budgétaires (RRB) —
     nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
@@ -902,18 +902,45 @@ components:
             impact_pib: { type: [number, 'null'], description: '% du PIB, calculé' }
             niveau: { type: [integer, 'null'], minimum: 1, maximum: 5 }
 
+    StatutMesure:
+      type: string
+      enum: [PLANIFIEE, EN_COURS, REALISEE, SUSPENDUE]
+
+    MesureAttenuation:
+      type: object
+      description: Mesure d'atténuation prise en compte par l'évaluation (figée avec elle une fois validée). Coûts en milliards de CDF.
+      required: [intitule, description, statut]
+      properties:
+        intitule: { type: string, maxLength: 255 }
+        objectif: { type: [string, 'null'], maxLength: 500 }
+        description: { type: string, maxLength: 5000 }
+        responsable: { type: [string, 'null'], maxLength: 255 }
+        institution: { type: [string, 'null'], maxLength: 255 }
+        cout_estime: { type: [number, 'null'], minimum: 0 }
+        cout_reel: { type: [number, 'null'], minimum: 0 }
+        statut: { $ref: '#/components/schemas/StatutMesure' }
+        date_debut: { type: [string, 'null'], format: date }
+        date_fin_prevue: { type: [string, 'null'], format: date, description: 'Pas avant date_debut' }
+        resultat: { type: [string, 'null'], maxLength: 5000 }
+        indicateur: { type: [string, 'null'], maxLength: 5000 }
+
     EvaluationModification:
       type: object
       description: |
         Saisie seule : les valeurs calculées sont refaites par l'API. Une justification est exigée avec la
         probabilité résiduelle et avec le montant résiduel ; un événement déclencheur pour une évaluation ÉVÉNEMENTIELLE.
+        Champs dans l'ordre des sept rubriques du formulaire : identification, probabilité, impacts, perte et
+        criticité, mesures d'atténuation, risque résiduel, sources. Une modification sans `mesures` les garde.
       properties:
         type: { $ref: '#/components/schemas/TypeEvaluation' }
         periode: { $ref: '#/components/schemas/Periode' }
         date_evaluation: { type: string, format: date }
         evenement_declencheur: { type: [string, 'null'], maxLength: 2000 }
+        commentaire: { type: [string, 'null'], maxLength: 5000, description: Contexte de l'évaluation }
         probabilite: { type: [number, 'null'], minimum: 0, maximum: 100, description: '%' }
+        evenement_attendu: { type: [string, 'null'], maxLength: 5000 }
         methode_estimation: { type: [string, 'null'], maxLength: 255 }
+        periode_historique: { type: [string, 'null'], maxLength: 50, description: 'Période des données utilisées, ex. 2015-2025' }
         source_probabilite: { type: [string, 'null'], maxLength: 255 }
         niveau_confiance: { type: [string, 'null'], enum: [FAIBLE, MOYEN, ELEVE, null] }
         justification: { type: [string, 'null'], maxLength: 10000 }
@@ -921,7 +948,11 @@ components:
         justification_probabilite_residuelle: { type: [string, 'null'], maxLength: 10000 }
         montant_residuel: { type: [number, 'null'], minimum: 0, description: Milliards de CDF }
         justification_impact_residuel: { type: [string, 'null'], maxLength: 10000 }
+        commentaire_residuel: { type: [string, 'null'], maxLength: 10000 }
+        justification_perte: { type: [string, 'null'], maxLength: 10000 }
+        limites_calcul: { type: [string, 'null'], maxLength: 10000 }
         impacts: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/ImpactSaisie' } }
+        mesures: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/MesureAttenuation' } }
         sources: { type: array, description: 'uuid des sources de la fiche', items: { type: string, format: uuid } }
 
     EvaluationSaisie:
@@ -959,10 +990,11 @@ components:
       allOf:
         - { $ref: '#/components/schemas/EvaluationResume' }
         - type: object
-          required: [fiche, evenement_declencheur, methode_estimation, source_probabilite, niveau_confiance, justification,
-            perte_potentielle, probabilite_residuelle, justification_probabilite_residuelle, montant_residuel,
-            justification_impact_residuel, impact_pib_residuel, niveau_probabilite_residuel, niveau_impact_residuel,
-            perte_attendue_residuelle, impacts, sources, calculs, methode, validateur, comparaison, est_auteur, actions, version]
+          required: [fiche, evenement_declencheur, commentaire, evenement_attendu, periode_historique, methode_estimation,
+            source_probabilite, niveau_confiance, justification, perte_potentielle, justification_perte, limites_calcul,
+            probabilite_residuelle, justification_probabilite_residuelle, montant_residuel, justification_impact_residuel,
+            commentaire_residuel, impact_pib_residuel, niveau_probabilite_residuel, niveau_impact_residuel,
+            perte_attendue_residuelle, impacts, mesures, sources, calculs, methode, validateur, comparaison, est_auteur, actions, version]
           properties:
             fiche:
               type: object
@@ -972,11 +1004,17 @@ components:
                 reference: { type: string }
                 intitule: { type: string }
             evenement_declencheur: { type: [string, 'null'] }
+            commentaire: { type: [string, 'null'] }
+            evenement_attendu: { type: [string, 'null'] }
+            periode_historique: { type: [string, 'null'] }
             methode_estimation: { type: [string, 'null'] }
             source_probabilite: { type: [string, 'null'] }
             niveau_confiance: { type: [string, 'null'], enum: [FAIBLE, MOYEN, ELEVE, null] }
             justification: { type: [string, 'null'] }
             perte_potentielle: { type: [number, 'null'] }
+            justification_perte: { type: [string, 'null'] }
+            limites_calcul: { type: [string, 'null'] }
+            commentaire_residuel: { type: [string, 'null'] }
             probabilite_residuelle: { type: [number, 'null'] }
             justification_probabilite_residuelle: { type: [string, 'null'] }
             montant_residuel: { type: [number, 'null'] }
@@ -986,6 +1024,7 @@ components:
             niveau_impact_residuel: { type: [integer, 'null'] }
             perte_attendue_residuelle: { type: [number, 'null'] }
             impacts: { type: array, items: { $ref: '#/components/schemas/ImpactEvaluation' } }
+            mesures: { type: array, items: { $ref: '#/components/schemas/MesureAttenuation' } }
             sources:
               type: array
               items:

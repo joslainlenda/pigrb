@@ -210,7 +210,7 @@ final class CycleEvaluation
     /**
      * Enregistre la saisie et les valeurs calculées, puis remplace impacts et sources.
      *
-     * @param  array{colonnes: array<string, mixed>, impacts: list<array<string, mixed>>, sources: list<int>}  $valide
+     * @param  array{colonnes: array<string, mixed>, impacts: list<array<string, mixed>>, mesures: list<array<string, mixed>>, sources: list<int>}  $valide
      */
     private function appliquer(Evaluation $evaluation, array $valide, MethodeEvaluation $methode): void
     {
@@ -247,6 +247,10 @@ final class CycleEvaluation
                 'impact_pib' => $r['impacts'][$rang]['impact_pib']->nombre(),
                 'niveau' => $r['impacts'][$rang]['niveau']->entier(),
             ]);
+        }
+        $evaluation->mesures()->delete();
+        foreach ($valide['mesures'] as $rang => $mesure) {
+            $evaluation->mesures()->create($mesure + ['ordre' => $rang + 1]);
         }
         $evaluation->sources()->sync($valide['sources']);
         $evaluation->unsetRelations();

@@ -188,6 +188,45 @@ it('recalcule à chaque modification, sous If-Match, et trace les écarts', func
         ->and($historique->json('0.modifications.probabilite'))->toEqual(['avant' => 45, 'apres' => 75]);
 });
 
+it('enregistre les sept rubriques : cadrage, perte, mesures d\'atténuation et résiduel', function () {
+    $fiche = ficheValidee($this);
+    $analyste = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
+    $mesure = ['intitule' => 'Fonds de stabilisation fictif', 'description' => 'Réserve constituée en cas de baisse des cours.',
+        'statut' => 'EN_COURS', 'cout_estime' => 150, 'date_debut' => '2026-01-01', 'date_fin_prevue' => '2026-12-31'];
+
+    // Une mesure exige intitulé, description et statut, et une fin prévue qui ne précède pas le début.
+    creerEvaluation($this, $analyste, $fiche, ['mesures' => [['intitule' => 'Sans description', 'statut' => 'PLANIFIEE']]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['mesures.0.description'], 'erreurs');
+    creerEvaluation($this, $analyste, $fiche, ['mesures' => [array_merge($mesure, ['date_fin_prevue' => '2025-06-30'])]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['mesures.0.date_fin_prevue'], 'erreurs');
+
+    $reponse = creerEvaluation($this, $analyste, $fiche, [
+        'commentaire' => 'Contexte fictif.',
+        'evenement_attendu' => 'Baisse durable des cours.',
+        'periode_historique' => '2015-2025',
+        'justification_perte' => 'Perte estimée sur un an.',
+        'limites_calcul' => 'Élasticités provisoires.',
+        'commentaire_residuel' => 'Le fonds réduit l\'impact.',
+        'mesures' => [$mesure],
+    ])->assertCreated();
+    expect($reponse->json('commentaire'))->toBe('Contexte fictif.')
+        ->and($reponse->json('periode_historique'))->toBe('2015-2025')
+        ->and($reponse->json('limites_calcul'))->toBe('Élasticités provisoires.')
+        ->and($reponse->json('mesures'))->toHaveCount(1)
+        ->and($reponse->json('mesures.0'))->toMatchArray(['intitule' => 'Fonds de stabilisation fictif', 'statut' => 'EN_COURS',
+            'cout_estime' => 150, 'cout_reel' => null, 'date_fin_prevue' => '2026-12-31']);
+
+    // Une modification sans « mesures » les garde ; une liste envoyée les remplace et l'écart est tracé.
+    $uuid = $reponse->json('uuid');
+    $this->patchJson("/api/v1/pigrb/evaluations/{$uuid}", ['probabilite' => 50], ['If-Match' => '"1"'])
+        ->assertOk()->assertJsonCount(1, 'mesures');
+    $this->patchJson("/api/v1/pigrb/evaluations/{$uuid}", ['mesures' => [array_merge($mesure, ['statut' => 'REALISEE', 'cout_reel' => 140])]],
+        ['If-Match' => '"2"'])->assertOk()->assertJsonPath('mesures.0.statut', 'REALISEE');
+    $historique = $this->getJson("/api/v1/pigrb/evaluations/{$uuid}/historique")->assertOk();
+    expect($historique->json('0.modifications.mesures.apres.0.statut'))->toBe('REALISEE')
+        ->and($historique->json('0.modifications.mesures.avant.0.statut'))->toBe('EN_COURS');
+});
+
 it('exige une criticité calculable et une justification pour soumettre', function () {
     $fiche = ficheValidee($this);
     $analyste = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');

@@ -126,3 +126,70 @@
     font-size: 13px;
   }
 }
+
+/* Repères en lecture seule (horizon de la fiche, méthode appliquée). */
+.reperes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 4px 0 0;
+  font-size: 14.5px;
+
+  dt {
+    color: var(--pg-texte-doux);
+  }
+  dd {
+    margin: 2px 0 0;
+    font-weight: 500;
+  }
+}
+
+/* Valeur calculée affichée à la place d'un champ. */
+.etiquette {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.sortie {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--pg-surface-douce);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Résultats du calcul dans les rubriques 4 et 6. */
+.resultats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 4px 0 14px;
+
+  > div {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--pg-surface-douce);
+  }
+  dt {
+    font-size: 13.5px;
+    color: var(--pg-texte-doux);
+  }
+  dd {
+    margin: 2px 0 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    small {
+      display: block;
+      font-weight: 400;
+      font-size: 13px;
+      color: var(--pg-texte-pale);
+    }
+  }
+  &__score {
+    @include rampe;
+  }
+}

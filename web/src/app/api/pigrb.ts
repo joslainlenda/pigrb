@@ -1387,9 +1387,33 @@ export interface components {
             impact_pib: number | null;
             niveau: number | null;
         };
+        /** @enum {string} */
+        StatutMesure: "PLANIFIEE" | "EN_COURS" | "REALISEE" | "SUSPENDUE";
+        /** @description Mesure d'atténuation prise en compte par l'évaluation (figée avec elle une fois validée). Coûts en milliards de CDF. */
+        MesureAttenuation: {
+            intitule: string;
+            objectif?: string | null;
+            description: string;
+            responsable?: string | null;
+            institution?: string | null;
+            cout_estime?: number | null;
+            cout_reel?: number | null;
+            statut: components["schemas"]["StatutMesure"];
+            /** Format: date */
+            date_debut?: string | null;
+            /**
+             * Format: date
+             * @description Pas avant date_debut
+             */
+            date_fin_prevue?: string | null;
+            resultat?: string | null;
+            indicateur?: string | null;
+        };
         /**
          * @description Saisie seule : les valeurs calculées sont refaites par l'API. Une justification est exigée avec la
          *     probabilité résiduelle et avec le montant résiduel ; un événement déclencheur pour une évaluation ÉVÉNEMENTIELLE.
+         *     Champs dans l'ordre des sept rubriques du formulaire : identification, probabilité, impacts, perte et
+         *     criticité, mesures d'atténuation, risque résiduel, sources. Une modification sans `mesures` les garde.
          */
         EvaluationModification: {
             type?: components["schemas"]["TypeEvaluation"];
@@ -1397,9 +1421,14 @@ export interface components {
             /** Format: date */
             date_evaluation?: string;
             evenement_declencheur?: string | null;
+            /** @description Contexte de l'évaluation */
+            commentaire?: string | null;
             /** @description % */
             probabilite?: number | null;
+            evenement_attendu?: string | null;
             methode_estimation?: string | null;
+            /** @description Période des données utilisées, ex. 2015-2025 */
+            periode_historique?: string | null;
             source_probabilite?: string | null;
             /** @enum {string|null} */
             niveau_confiance?: "FAIBLE" | "MOYEN" | "ELEVE" | null;
@@ -1409,7 +1438,11 @@ export interface components {
             /** @description Milliards de CDF */
             montant_residuel?: number | null;
             justification_impact_residuel?: string | null;
+            commentaire_residuel?: string | null;
+            justification_perte?: string | null;
+            limites_calcul?: string | null;
             impacts?: components["schemas"]["ImpactSaisie"][];
+            mesures?: components["schemas"]["MesureAttenuation"][];
             /** @description uuid des sources de la fiche */
             sources?: string[];
         };
@@ -1452,12 +1485,18 @@ export interface components {
                 intitule: string;
             };
             evenement_declencheur: string | null;
+            commentaire: string | null;
+            evenement_attendu: string | null;
+            periode_historique: string | null;
             methode_estimation: string | null;
             source_probabilite: string | null;
             /** @enum {string|null} */
             niveau_confiance: "FAIBLE" | "MOYEN" | "ELEVE" | null;
             justification: string | null;
             perte_potentielle: number | null;
+            justification_perte: string | null;
+            limites_calcul: string | null;
+            commentaire_residuel: string | null;
             probabilite_residuelle: number | null;
             justification_probabilite_residuelle: string | null;
             montant_residuel: number | null;
@@ -1467,6 +1506,7 @@ export interface components {
             niveau_impact_residuel: number | null;
             perte_attendue_residuelle: number | null;
             impacts: components["schemas"]["ImpactEvaluation"][];
+            mesures: components["schemas"]["MesureAttenuation"][];
             sources: {
                 /** Format: uuid */
                 uuid: string;

@@ -3,6 +3,7 @@ import type {
   NatureImpact,
   SensImpact,
   StatutEvaluation,
+  StatutMesure,
   TypeEvaluation,
 } from '../../api/types-pigrb';
 
@@ -32,6 +33,21 @@ export const LIBELLES_SENS: Record<SensImpact, string> = {
   FAVORABLE: 'Favorable',
   MIXTE: 'Mixte',
 };
+
+export const LIBELLES_STATUT_MESURE: Record<StatutMesure, string> = {
+  PLANIFIEE: 'Planifiée',
+  EN_COURS: 'En cours',
+  REALISEE: 'Réalisée',
+  SUSPENDUE: 'Suspendue',
+};
+
+/** Suggestions pour la méthode d'estimation (le champ reste libre). */
+export const METHODES_ESTIMATION = [
+  'Données historiques',
+  'Modèle économétrique',
+  "Jugement d'expert",
+  'Analyse par scénario',
+];
 
 export const LIBELLES_CONFIANCE: Record<string, string> = {
   FAIBLE: 'Faible',
@@ -102,7 +118,14 @@ export const LIBELLES_CHAMP_EVALUATION: Record<string, string> = {
   justification_probabilite_residuelle: 'Justification de la probabilité résiduelle',
   montant_residuel: 'Montant résiduel',
   justification_impact_residuel: "Justification de l'impact résiduel",
+  commentaire: 'Contexte',
+  evenement_attendu: 'Événement attendu',
+  periode_historique: 'Période historique',
+  justification_perte: 'Justification de la perte',
+  limites_calcul: 'Limites du calcul',
+  commentaire_residuel: 'Commentaire sur le résiduel',
   impacts: 'Impacts',
+  mesures: "Mesures d'atténuation",
   sources: 'Sources',
 };
 
