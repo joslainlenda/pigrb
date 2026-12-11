@@ -1,0 +1,207 @@
+<div class="entete">
+  <div>
+    <h1>Alertes sur les risques</h1>
+    <p>
+      Situations relevées chaque jour par les règles d'alerte, à prendre en charge et à traiter.
+    </p>
+  </div>
+  <div class="entete__actions">
+    <a class="bouton bouton--secondaire" routerLink="/alertes/regles"
+      ><pg-icone nom="parametres" />Règles d'alerte</a
+    >
+    @if (alertes.value()?.peut_controler) {
+      <button
+        type="button"
+        class="bouton bouton--principal"
+        (click)="controler()"
+        [disabled]="controleEnCours()"
+      >
+        <pg-icone nom="actualiser" />{{
+          controleEnCours() ? 'Contrôle en cours…' : 'Lancer un contrôle'
+        }}
+      </button>
+    }
+  </div>
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+@if (erreur(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--erreur" role="alert">{{ message }}</p>
+  </div>
+}
+
+<div class="onglets-statut" role="tablist" aria-label="Statut des alertes">
+  @for (o of onglets; track o.valeur) {
+    <button
+      type="button"
+      role="tab"
+      class="onglets-statut__onglet"
+      [class.onglets-statut__onglet--actif]="onglet() === o.valeur"
+      [attr.aria-selected]="onglet() === o.valeur"
+      (click)="choisirOnglet(o.valeur)"
+    >
+      {{ o.libelle }}
+      @if (compte(o.valeur) !== null) {
+        <span class="onglets-statut__compte">{{ compte(o.valeur) }}</span>
+      }
+    </button>
+  }
+</div>
+
+<div class="filtres">
+  <span class="outil outil--fixe"><pg-icone nom="tableau" />Tableau</span>
+  <span class="separateur" aria-hidden="true"></span>
+  <button
+    type="button"
+    class="outil"
+    [class.outil--actif]="nombreFiltres() > 0"
+    (click)="menuFiltres.set(!menuFiltres())"
+    [attr.aria-expanded]="menuFiltres()"
+    aria-controls="menu-filtres"
+  >
+    <pg-icone nom="filtre" />Filtrer
+    @if (nombreFiltres()) {
+      <span class="outil__compte">{{ nombreFiltres() }}</span>
+    }
+  </button>
+  @if (ficheFiltre()) {
+    <span class="puce puce--filtre">
+      Risque {{ ficheNommee()?.reference ?? '' }}
+      <button
+        type="button"
+        class="puce__retirer"
+        (click)="retirerFiche()"
+        aria-label="Retirer le filtre du risque"
+      >
+        <pg-icone nom="fermer" [taille]="12" />
+      </button>
+    </span>
+  }
+
+  @if (menuFiltres()) {
+    <div class="menu-filtres" id="menu-filtres" role="group" aria-label="Filtres">
+      <div class="menu-filtres__ligne">
+        <span>Où</span>
+        <span class="menu-filtres__champ"><pg-icone nom="jauge" />Niveau</span>
+        <label>
+          <span class="visuellement-masque">Niveau</span>
+          <select [ngModel]="niveau()" (ngModelChange)="filtrerNiveau($event)">
+            <option value="">est quelconque</option>
+            @for (n of niveaux; track n) {
+              <option [value]="n">est « {{ libellesNiveau[n] }} »</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="menu-filtres__ligne">
+        <span>et</span>
+        <span class="menu-filtres__champ"><pg-icone nom="parametres" />Règle</span>
+        <label>
+          <span class="visuellement-masque">Règle</span>
+          <select [ngModel]="regle()" (ngModelChange)="filtrerRegle($event)">
+            <option value="">est quelconque</option>
+            @for (r of regles.value() ?? []; track r.code) {
+              <option [value]="r.code">est « {{ r.libelle }} »</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="menu-filtres__pied">
+        <button type="button" class="lien" (click)="effacerFiltres()">Effacer les filtres</button>
+        <button type="button" class="lien" (click)="menuFiltres.set(false)">Fermer</button>
+      </div>
+    </div>
+  }
+</div>
+
+<section class="liste" aria-label="Alertes">
+  @if (alertes.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les alertes n'ont pas pu être chargées. Réessayez dans un instant.
+    </p>
+  } @else if (alertes.isLoading() && !alertes.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else if (!alertes.value()?.donnees?.length) {
+    <p class="liste__etat">Aucune alerte ne correspond.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="jauge" [taille]="14" />Niveau</th>
+          <th scope="col"><pg-icone nom="notifications" [taille]="14" />Alerte</th>
+          <th scope="col"><pg-icone nom="risques" [taille]="14" />Risque</th>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Valeur relevée</th>
+          <th scope="col"><pg-icone nom="calendrier" [taille]="14" />Détectée le</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
+          <th scope="col"><span class="visuellement-masque">Détail</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of alertes.value()?.donnees ?? []; track a.uuid) {
+          <tr>
+            <td>
+              <span class="niveau" [attr.data-niveau]="a.niveau"
+                ><pg-icone nom="notifications" [taille]="13" />{{ libellesNiveau[a.niveau] }}</span
+              >
+            </td>
+            <td class="intitule">
+              {{ a.regle.libelle }}
+              @if (a.prise_en_charge_par) {
+                <span class="doux">Suivie par {{ a.prise_en_charge_par }}</span>
+              }
+            </td>
+            <td class="intitule">
+              <a class="code" [routerLink]="['/risques', a.fiche.uuid]">{{ a.fiche.reference }}</a>
+              <span class="doux">{{ a.fiche.intitule }}</span>
+            </td>
+            <td>
+              {{ valeur(a.valeur_observee, a.unite) }}
+              @if (a.valeur_seuil) {
+                <span class="doux">seuil {{ valeur(a.valeur_seuil, a.unite) }}</span>
+              }
+            </td>
+            <td>{{ detectee(a) }}</td>
+            <td>
+              <span class="statut" [attr.data-statut]="a.statut"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ libellesStatut[a.statut] }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              <a class="ouvrir__bouton" [routerLink]="['/alertes', a.uuid]"
+                >Ouvrir<span class="visuellement-masque"> l'alerte {{ a.titre }}</span
+                ><pg-icone nom="chevronDroite" [taille]="14"
+              /></a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <nav class="pagination" aria-label="Pagination">
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() <= 1"
+        (click)="page.set(page() - 1)"
+      >
+        <pg-icone nom="chevronGauche" [taille]="14" />Précédent
+      </button>
+      <span
+        >Page {{ page() }} sur {{ pages() }} · {{ alertes.value()?.meta?.total ?? 0 }} alertes</span
+      >
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() >= pages()"
+        (click)="page.set(page() + 1)"
+      >
+        Suivant<pg-icone nom="chevronDroite" [taille]="14" />
+      </button>
+    </nav>
+  }
+</section>

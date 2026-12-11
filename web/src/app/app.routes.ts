@@ -171,6 +171,25 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pigrb/cartographie/cartographie-page').then((m) => m.CartographiePage),
       },
+      // Étape 5d : alertes sur les risques.
+      {
+        path: 'alertes',
+        title: 'Alertes sur les risques · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/alertes/alertes-page').then((m) => m.AlertesPage),
+      },
+      {
+        path: 'alertes/regles',
+        title: 'Règles d’alerte · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/alertes/regles-page').then((m) => m.ReglesPage),
+      },
+      {
+        path: 'alertes/:uuid',
+        title: 'Alerte · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/alertes/alerte-page').then((m) => m.AlertePage),
+      },
       {
         path: 'mot-de-passe',
         title: 'Mon mot de passe · PIGRB',

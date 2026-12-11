@@ -732,6 +732,22 @@ textarea {
   &[data-statut='ABANDONNEE'] .statut__point {
     background: #3f3f46;
   }
+  /* Alertes (PIGRB) : traitement. */
+  &[data-statut='NOUVELLE'] .statut__point {
+    background: #3b82f6;
+  }
+  &[data-statut='PRISE_EN_CHARGE'] .statut__point {
+    background: #e8a317;
+  }
+  &[data-statut='RESOLUE'] .statut__point {
+    background: #22a84a;
+  }
+  &[data-statut='IGNOREE'] .statut__point {
+    background: #3f3f46;
+  }
+  &[data-statut='LEVEE'] .statut__point {
+    background: #a1a1aa;
+  }
 }
 
 /* Pied de liste : position et navigation, centrés. */

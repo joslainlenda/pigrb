@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { SessionService } from '../auth/session.service';
+import { NotificationService } from '../noyau/notifications/notification.service';
 import { Coque } from './coque';
 
 function menu(permissions: string[]): string[] {
@@ -8,6 +10,7 @@ function menu(permissions: string[]): string[] {
     imports: [Coque],
     providers: [
       provideRouter([]),
+      { provide: NotificationService, useValue: { lister: () => of([]) } },
       {
         provide: SessionService,
         useValue: {

@@ -1,0 +1,165 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/alertes"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Alertes</a
+    >
+    <h1>Règles d'alerte</h1>
+    <p>
+      Chaque règle relève une situation à surveiller lors du contrôle quotidien (06:30, heure de
+      Kinshasa). Les valeurs sont provisoires, en attendant leur validation par la DEAMB.
+    </p>
+  </div>
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+
+<section class="liste" aria-label="Règles d'alerte">
+  @if (regles.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les règles n'ont pas pu être chargées. Réessayez dans un instant.
+    </p>
+  } @else if (!regles.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="parametres" [taille]="14" />Règle</th>
+          <th scope="col"><pg-icone nom="etiquette" [taille]="14" />Type</th>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Déclenchement</th>
+          <th scope="col"><pg-icone nom="jauge" [taille]="14" />Niveau</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />État</th>
+          <th scope="col"><span class="visuellement-masque">Action</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of regles.value() ?? []; track r.uuid) {
+          <tr [class.ouverte]="enEdition() === r.uuid" [class.regle-inactive]="!r.actif">
+            <td class="intitule">
+              {{ r.libelle }}
+              <span class="doux" [title]="r.explication">{{ r.explication }}</span>
+            </td>
+            <td>
+              <span class="puce">{{ r.type_libelle }}</span>
+            </td>
+            <td>{{ parametre(r) }}</td>
+            <td>
+              <span class="niveau" [attr.data-niveau]="r.niveau"
+                ><pg-icone nom="notifications" [taille]="13" />{{ libellesNiveau[r.niveau] }}</span
+              >
+            </td>
+            <td>
+              <span class="statut" [attr.data-statut]="r.actif ? 'ACTIF' : 'INACTIF'"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ r.actif ? 'Active' : 'Inactive' }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              @if (r.modifiable && enEdition() !== r.uuid) {
+                <button
+                  type="button"
+                  class="bouton bouton--secondaire bouton--petit"
+                  (click)="modifier(r)"
+                >
+                  Régler<span class="visuellement-masque"> la règle {{ r.libelle }}</span>
+                </button>
+              }
+            </td>
+          </tr>
+          @if (enEdition() === r.uuid) {
+            <tr class="detail ouverte">
+              <td colspan="6">
+                <form
+                  class="edition-regle"
+                  [formGroup]="formulaire"
+                  (ngSubmit)="enregistrer(r)"
+                  novalidate
+                >
+                  <div class="grille">
+                    <div class="champ">
+                      <label for="r-libelle">Libellé</label>
+                      <input id="r-libelle" formControlName="libelle" maxlength="150" />
+                    </div>
+                    <div class="champ">
+                      <label for="r-niveau">Niveau</label>
+                      <select id="r-niveau" formControlName="niveau">
+                        @for (n of niveaux; track n) {
+                          <option [value]="n">{{ libellesNiveau[n] }}</option>
+                        }
+                      </select>
+                    </div>
+                    @switch (r.parametre) {
+                      @case ('classe_code') {
+                        <div class="champ">
+                          <label for="r-classe">Classe de criticité</label>
+                          <select id="r-classe" formControlName="classe_code">
+                            @for (c of classes(); track c.code) {
+                              <option [value]="c.code">
+                                {{ c.libelle }} ({{ c.min }} à {{ c.max }})
+                              </option>
+                            }
+                          </select>
+                        </div>
+                      }
+                      @case ('seuil') {
+                        <div class="champ">
+                          <label for="r-seuil">Hausse minimale (points)</label>
+                          <input
+                            id="r-seuil"
+                            type="number"
+                            min="1"
+                            max="24"
+                            step="1"
+                            formControlName="seuil"
+                          />
+                        </div>
+                      }
+                      @case ('delai_jours') {
+                        <div class="champ">
+                          <label for="r-delai">Délai (jours)</label>
+                          <input
+                            id="r-delai"
+                            type="number"
+                            [min]="r.type === 'MESURE_EN_RETARD' ? 0 : 1"
+                            max="3650"
+                            step="1"
+                            formControlName="delai_jours"
+                          />
+                        </div>
+                      }
+                    }
+                  </div>
+                  <label class="case"
+                    ><input type="checkbox" formControlName="actif" />Règle active</label
+                  >
+                  @if (erreur(); as e) {
+                    <div class="message message--erreur" role="alert">
+                      {{ e }}
+                      @if (versionDepassee()) {
+                        <button type="button" class="lien" (click)="recharger()">
+                          Recharger les règles
+                        </button>
+                      }
+                    </div>
+                  }
+                  <div class="boutons">
+                    <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+                      Enregistrer
+                    </button>
+                    <button type="button" class="bouton bouton--secondaire" (click)="annuler()">
+                      Annuler
+                    </button>
+                  </div>
+                </form>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  }
+</section>

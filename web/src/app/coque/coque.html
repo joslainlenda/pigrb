@@ -43,14 +43,6 @@
           <pg-icone nom="recherche" /><span class="menu__texte">Rechercher</span><kbd>⌘K</kbd>
         </button>
       </li>
-      <li>
-        <span
-          class="menu__lien menu__lien--a-venir"
-          title="Notifications : disponible dans une prochaine itération"
-        >
-          <pg-icone nom="notifications" /><span class="menu__texte">Notifications</span>
-        </span>
-      </li>
     </ul>
 
     <ng-template #entrees let-liste>
@@ -211,11 +203,7 @@
         >
           <pg-icone [nom]="theme() === 'sombre' ? 'soleil' : 'lune'" [taille]="18" />
         </button>
-        <span
-          class="barre__icone barre__icone--a-venir"
-          title="Notifications : disponible dans une prochaine itération"
-          ><pg-icone nom="notifications" [taille]="18"
-        /></span>
+        <pg-cloche />
       </div>
     </header>
 

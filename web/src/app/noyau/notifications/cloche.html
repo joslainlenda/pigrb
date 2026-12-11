@@ -1,0 +1,51 @@
+<button
+  type="button"
+  class="cloche__bouton"
+  (click)="basculer()"
+  [attr.aria-label]="libelle()"
+  [attr.title]="libelle()"
+  [attr.aria-expanded]="ouvert()"
+  aria-controls="panneau-notifications"
+>
+  <pg-icone nom="notifications" [taille]="18" />
+  @if (nonLues()) {
+    <span class="cloche__compte" aria-hidden="true">{{ nonLues() > 9 ? '9+' : nonLues() }}</span>
+  }
+</button>
+
+@if (ouvert()) {
+  <div class="cloche__panneau" id="panneau-notifications" role="dialog" aria-label="Notifications">
+    <div class="cloche__tete">
+      <strong>Notifications</strong>
+      @if (nonLues()) {
+        <button type="button" class="lien" (click)="toutLire()">Tout marquer comme lu</button>
+      }
+    </div>
+    @if (notifications.error()) {
+      <p class="cloche__vide" role="alert">Les notifications n'ont pas pu être chargées.</p>
+    } @else {
+      <ul class="cloche__liste">
+        @for (n of notifications.value() ?? []; track n.uuid) {
+          <li>
+            <button
+              type="button"
+              class="cloche__notification"
+              [class.cloche__notification--non-lue]="!n.lue_le"
+              (click)="ouvrir(n)"
+            >
+              @if (!n.lue_le) {
+                <span class="cloche__point" aria-hidden="true"></span>
+                <span class="visuellement-masque">Non lue : </span>
+              }
+              <span class="cloche__titre">{{ n.titre }}</span>
+              <span class="cloche__contenu">{{ n.contenu }}</span>
+              <span class="cloche__quand">{{ quand(n) }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="cloche__vide">Aucune notification pour l'instant.</li>
+        }
+      </ul>
+    }
+  </div>
+}

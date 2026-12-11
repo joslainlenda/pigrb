@@ -1,0 +1,150 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/alertes"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Alertes</a
+    >
+    @if (alerte.value(); as a) {
+      <h1>
+        {{ a.regle.libelle }}
+        <span class="statut titre-statut" [attr.data-statut]="a.statut"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ libellesStatut[a.statut] }}</span
+        >
+      </h1>
+      <p>
+        <span class="niveau" [attr.data-niveau]="a.niveau"
+          ><pg-icone nom="notifications" [taille]="13" />{{ libellesNiveau[a.niveau] }}</span
+        >
+        Risque <a [routerLink]="['/risques', a.fiche.uuid]">{{ a.fiche.reference }}</a> «
+        {{ a.fiche.intitule }} »
+      </p>
+    } @else {
+      <h1>Alerte</h1>
+    }
+  </div>
+  @if (alerte.value()?.actions?.length) {
+    <div class="entete__actions">
+      @for (x of alerte.value()!.actions; track x; let premier = $first) {
+        <button
+          type="button"
+          class="bouton"
+          [class.bouton--principal]="premier"
+          [class.bouton--secondaire]="!premier"
+          (click)="choisir(x)"
+          [disabled]="envoi()"
+        >
+          {{ libellesAction[x] }}
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+
+@if (alerte.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">Cette alerte est introuvable.</p>
+  </div>
+} @else if (!alerte.value()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let a = alerte.value()!;
+
+  @if (action(); as x) {
+    <section class="action" [attr.aria-label]="libellesAction[x]">
+      <h2>{{ libellesAction[x] }}</h2>
+      <p class="aide">{{ aides[x] }}</p>
+      <div class="champ">
+        <label for="a-commentaire">Commentaire{{ exige(x) ? ' *' : '' }}</label>
+        <textarea
+          id="a-commentaire"
+          rows="3"
+          maxlength="2000"
+          [formControl]="commentaire"
+        ></textarea>
+      </div>
+      @if (erreur(); as e) {
+        <div class="message message--erreur" role="alert">
+          {{ e }}
+          @if (versionDepassee()) {
+            <button type="button" class="lien" (click)="recharger()">Recharger l'alerte</button>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button
+          type="button"
+          class="bouton bouton--principal"
+          (click)="confirmer(a)"
+          [disabled]="envoi()"
+        >
+          Confirmer
+        </button>
+        <button type="button" class="bouton bouton--secondaire" (click)="annuler()">Annuler</button>
+      </div>
+    </section>
+  }
+
+  <div class="disposition">
+    <div class="fiche">
+      <section class="bloc">
+        <h2><pg-icone nom="notifications" />Situation relevée</h2>
+        <p class="texte-long situation">{{ a.message }}</p>
+        <dl>
+          <dt>Valeur relevée</dt>
+          <dd>{{ valeur(a.valeur_observee, a.unite) }}</dd>
+          <dt>Seuil de la règle</dt>
+          <dd>{{ valeur(a.valeur_seuil, a.unite) }}</dd>
+          @if (a.evaluation_uuid) {
+            <dt>Évaluation</dt>
+            <dd><a [routerLink]="['/evaluations', a.evaluation_uuid]">Voir l'évaluation</a></dd>
+          }
+          @if (a.mesure_uuid) {
+            <dt>Mesure</dt>
+            <dd><a [routerLink]="['/mesures', a.mesure_uuid]">Voir la mesure d'atténuation</a></dd>
+          }
+        </dl>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="horloge" />Historique</h2>
+        <ol class="historique">
+          @for (h of a.historique; track $index) {
+            <li>
+              <span class="historique__quand">{{ heure(h.horodatage) }}</span>
+              <span>{{ evenement(h.action) }} · {{ h.acteur ?? 'contrôle automatique' }}</span>
+              @if (h.commentaire) {
+                <span class="texte-long">{{ h.commentaire }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+
+    <aside class="cote">
+      <section class="carte">
+        <h2><pg-icone nom="etiquette" />En bref</h2>
+        <dl class="bref">
+          <dt>Règle</dt>
+          <dd>{{ a.regle.libelle }}</dd>
+          <dt>Détectée le</dt>
+          <dd>{{ heure(a.detectee_le) }}</dd>
+          <dt>Suivie par</dt>
+          <dd>{{ a.prise_en_charge_par ?? '—' }}</dd>
+          <dt>Prise en charge le</dt>
+          <dd>{{ heure(a.prise_en_charge_le) }}</dd>
+          <dt>Clôturée par</dt>
+          <dd>{{ a.cloturee_par ?? '—' }}</dd>
+          <dt>Clôturée le</dt>
+          <dd>{{ heure(a.cloturee_le) }}</dd>
+        </dl>
+      </section>
+    </aside>
+  </div>
+}

@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { SessionService } from '../auth/session.service';
+import { Cloche } from '../noyau/notifications/cloche';
 import { Avatar } from '../ui/avatar';
 import { Icone, NomIcone } from '../ui/icone';
 
@@ -62,7 +63,7 @@ function normaliser(texte: string): string {
  */
 @Component({
   selector: 'pg-coque',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgTemplateOutlet, Icone, Avatar],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgTemplateOutlet, Icone, Avatar, Cloche],
   templateUrl: './coque.html',
   styleUrl: './coque.scss',
   host: {
@@ -263,6 +264,12 @@ export class Coque implements OnDestroy {
       libelle: 'Cartographie',
       icone: 'matrice',
       lien: '/cartographie',
+      permission: 'pigrb.risque.consulter',
+    },
+    {
+      libelle: 'Alertes',
+      icone: 'notifications',
+      lien: '/alertes',
       permission: 'pigrb.risque.consulter',
     },
   ];
