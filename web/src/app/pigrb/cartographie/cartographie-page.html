@@ -138,6 +138,7 @@
           <h2 id="titre-matrice" class="panneau__titre">
             <pg-icone nom="matrice" [taille]="16" />Matrice de criticité 5 × 5
           </h2>
+          <pg-exporter titre="Matrice de criticité" [charger]="exportMatrice" [compact]="true" />
           <div class="segments" role="group" aria-label="Criticité affichée">
             <button
               type="button"
@@ -250,11 +251,17 @@
           <h2 id="titre-classes" class="panneau__titre">
             <pg-icone nom="statut" [taille]="16" />Répartition par classe
           </h2>
+          <pg-exporter
+            titre="Répartition par classe"
+            [graphique]="refGrClasses()"
+            [tableau]="refTRepartition()?.nativeElement"
+            [compact]="true"
+          />
           <span class="panneau__resume">Criticité brute et résiduelle</span>
         </div>
         @if (c.indicateurs.evalues) {
           <div class="anneau">
-            <pg-graphique [options]="anneauClasses()" [hauteur]="190" />
+            <pg-graphique #grClasses [options]="anneauClasses()" [hauteur]="190" />
             <div class="anneau__centre">
               <strong>{{ nombre(c.indicateurs.evalues) }}</strong>
               <span>évalués</span>
@@ -263,7 +270,7 @@
         } @else {
           <p class="vide">Aucun risque n'a encore d'évaluation validée.</p>
         }
-        <table class="tableau-mini repartition">
+        <table #tRepartition class="tableau-mini repartition">
           <thead>
             <tr>
               <th scope="col">Classe</th>
@@ -306,9 +313,15 @@
           <h2 id="titre-familles" class="panneau__titre">
             <pg-icone nom="etiquette" [taille]="16" />Risques par famille et par classe
           </h2>
+          <pg-exporter
+            titre="Risques par famille et par classe"
+            [graphique]="refGrFamilles()"
+            [tableau]="refTFamilles()?.nativeElement"
+            [compact]="true"
+          />
         </div>
         @if (barresFamilles(); as options) {
-          <pg-graphique [options]="options" [hauteur]="250" />
+          <pg-graphique #grFamilles [options]="options" [hauteur]="250" />
         }
         <ul class="legende-ligne">
           @for (k of c.classes; track k.code) {
@@ -326,7 +339,7 @@
             évalués
           </li>
         </ul>
-        <table class="visuellement-masque">
+        <table #tFamilles class="visuellement-masque">
           <caption>
             Risques par famille
           </caption>
@@ -359,10 +372,16 @@
           <h2 id="titre-pertes" class="panneau__titre">
             <pg-icone nom="horloge" [taille]="16" />Pertes attendues par période
           </h2>
+          <pg-exporter
+            titre="Pertes attendues par période"
+            [graphique]="refGrPertes()"
+            [tableau]="refTPertes()?.nativeElement"
+            [compact]="true"
+          />
           <span class="panneau__resume">Mds CDF, additionnées par période</span>
         </div>
         @if (barresPertes(); as options) {
-          <pg-graphique [options]="options" [hauteur]="210" />
+          <pg-graphique #grPertes [options]="options" [hauteur]="210" />
           <span class="legende-ligne">
             <span><span class="legende__puce" data-serie="1"></span>Brute</span>
             <span><span class="legende__puce" data-serie="3"></span>Résiduelle</span>
@@ -370,7 +389,7 @@
         } @else {
           <p class="vide">Aucune perte attendue n'est encore calculée.</p>
         }
-        <table class="tableau-mini">
+        <table #tPertes class="tableau-mini">
           <thead>
             <tr>
               <th scope="col">Période</th>
@@ -399,6 +418,11 @@
         <h2 id="titre-classement" class="panneau__titre">
           <pg-icone nom="tri" [taille]="16" />Classement des risques
         </h2>
+        <pg-exporter
+          titre="Classement des risques"
+          [tableau]="refTClassement()?.nativeElement"
+          [compact]="true"
+        />
         @if (cellule(); as choix) {
           <span class="selection" role="status">
             Case probabilité {{ choix.probabilite }} × impact {{ choix.impact }} :
@@ -414,7 +438,7 @@
         }
       </div>
       <div class="defilement">
-        <table class="tableau-mini classement">
+        <table #tClassement class="tableau-mini classement">
           <thead>
             <tr>
               <th scope="col">Rang</th>

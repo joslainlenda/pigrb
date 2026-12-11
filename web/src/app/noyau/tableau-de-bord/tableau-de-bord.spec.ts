@@ -141,6 +141,8 @@ describe('TableauDeBord', () => {
       'Demandes par statut',
       'Agents par statut',
     ]);
+    // Chaque répartition s'exporte (données et image du graphique).
+    expect(element.querySelectorAll('.repartition pg-exporter').length).toBe(2);
   });
 
   it('trace les évolutions sur 7 ou 30 jours, avec les données en tableau', () => {

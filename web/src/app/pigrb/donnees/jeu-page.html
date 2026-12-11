@@ -112,6 +112,13 @@
       <section class="bloc">
         <h2>
           <pg-icone nom="tableau" />Valeurs
+          @if (!edition() && j.observations.length) {
+            <pg-exporter
+              [titre]="j.reference + ' ' + j.libelle"
+              [tableau]="refTValeurs()?.nativeElement"
+              [compact]="true"
+            />
+          }
           @if (peut('modifier') && !edition()) {
             <button type="button" class="bouton bouton--secondaire" (click)="modifierValeurs(j)">
               Modifier les valeurs
@@ -220,7 +227,7 @@
           <p class="aide">Aucune valeur pour l'instant : saisissez-les ou importez un fichier.</p>
         } @else {
           <div class="defilement">
-            <table class="tableau-donnees">
+            <table #tValeurs class="tableau-donnees">
               <thead>
                 <tr>
                   <th scope="col">Variable</th>

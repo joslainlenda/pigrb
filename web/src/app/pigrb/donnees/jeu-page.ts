@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -11,6 +11,7 @@ import type {
   ObservationSaisie,
 } from '../../api/types-pigrb';
 import { HEURE_KINSHASA } from '../../noyau/demandes/libelles';
+import { Exporter } from '../../ui/exporter';
 import { Icone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
 import { DonneesService } from './donnees.service';
@@ -44,7 +45,7 @@ const CIRCUIT: ActionJeu[] = ['soumettre', 'valider', 'rejeter', 'reprendre'];
  */
 @Component({
   selector: 'pg-jeu-page',
-  imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, Icone],
+  imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, Exporter, Icone],
   templateUrl: './jeu-page.html',
   styleUrls: ['../registre/risque-page.scss', './donnees.scss'],
 })
@@ -65,6 +66,7 @@ export class JeuPage {
     params: () => this.uuid(),
     stream: ({ params }) => this.service.lireJeu(params),
   });
+  protected readonly refTValeurs = viewChild<ElementRef<HTMLTableElement>>('tValeurs');
   protected readonly catalogue = rxResource({ stream: () => this.service.catalogue() });
 
   protected readonly circuit = computed(() =>

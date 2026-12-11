@@ -152,15 +152,28 @@
               <pg-icone [nom]="r.icone" [taille]="16" />{{ r.titre }}
             </h2>
             <a class="panneau__lien" [routerLink]="r.lien">Afficher tout</a>
+            <pg-exporter
+              [titre]="r.titre"
+              [charger]="r.exporter"
+              [graphique]="graphiqueRepartition"
+              [compact]="true"
+            />
           </div>
-          @if (r.forme === 'anneau') {
-            <div class="anneau">
-              <pg-graphique [options]="r.options" [hauteur]="180" />
+          <!-- Le graphique reste hors du @if pour que le bouton d'export puisse le désigner. -->
+          <div [class.anneau]="r.forme === 'anneau'">
+            <pg-graphique
+              #graphiqueRepartition
+              [options]="r.options"
+              [hauteur]="r.forme === 'anneau' ? 180 : 200"
+            />
+            @if (r.forme === 'anneau') {
               <div class="anneau__centre">
                 <strong>{{ nombre(r.total) }}</strong>
                 <span>au total</span>
               </div>
-            </div>
+            }
+          </div>
+          @if (r.forme === 'anneau') {
             <ul class="legende">
               @for (l of r.lignes; track l.libelle) {
                 <li>
@@ -174,7 +187,6 @@
               }
             </ul>
           } @else {
-            <pg-graphique [options]="r.options" [hauteur]="200" />
             <ul class="visuellement-masque">
               @for (l of r.lignes; track l.libelle) {
                 <li>{{ l.libelle }} : {{ l.nombre }}</li>
@@ -203,12 +215,24 @@
               >{{ nombre(e.total) }} sur {{ periode() }} jours · moyenne
               {{ nombre(e.moyenne) }}</span
             >
+            <pg-exporter
+              titre="Demandes reçues par jour"
+              [tableau]="t"
+              [graphique]="g"
+              [compact]="true"
+            />
           </figcaption>
-          <pg-graphique [options]="e.options" [hauteur]="250" />
-          <table class="visuellement-masque">
+          <pg-graphique #g [options]="e.options" [hauteur]="250" />
+          <table #t class="visuellement-masque">
             <caption>
               Demandes reçues par jour
             </caption>
+            <thead>
+              <tr>
+                <th scope="col">Jour</th>
+                <th scope="col">Demandes</th>
+              </tr>
+            </thead>
             <tbody>
               @for (p of e.jours; track p.date) {
                 <tr>
@@ -230,12 +254,24 @@
               >{{ nombre(e.total) }} sur {{ periode() }} jours · moyenne
               {{ nombre(e.moyenne) }}</span
             >
+            <pg-exporter
+              titre="Actions enregistrées par jour"
+              [tableau]="t"
+              [graphique]="g"
+              [compact]="true"
+            />
           </figcaption>
-          <pg-graphique [options]="e.options" [hauteur]="250" />
-          <table class="visuellement-masque">
+          <pg-graphique #g [options]="e.options" [hauteur]="250" />
+          <table #t class="visuellement-masque">
             <caption>
               Actions enregistrées par jour
             </caption>
+            <thead>
+              <tr>
+                <th scope="col">Jour</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
             <tbody>
               @for (p of e.jours; track p.date) {
                 <tr>
@@ -262,9 +298,15 @@
           <span><span class="legende__puce legende__puce--neutre"></span>Sans compte</span>
           <a class="panneau__lien" routerLink="/structures">Afficher tout</a>
         </span>
+        <pg-exporter
+          titre="Agents actifs par division"
+          [tableau]="t"
+          [graphique]="g"
+          [compact]="true"
+        />
       </figcaption>
-      <pg-graphique [options]="d.options" [hauteur]="280" />
-      <table class="visuellement-masque">
+      <pg-graphique #g [options]="d.options" [hauteur]="280" />
+      <table #t class="visuellement-masque">
         <caption>
           Agents actifs par division
         </caption>

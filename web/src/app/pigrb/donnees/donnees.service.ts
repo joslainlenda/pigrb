@@ -63,8 +63,8 @@ export class DonneesService {
     return this.http.get<IndicateursDonnees>(`${API}/indicateurs`, { params });
   }
 
-  jeux(statut: StatutJeu | '', page: number): Observable<ListeJeux> {
-    let params = new HttpParams().set('page', page);
+  jeux(statut: StatutJeu | '', page: number, parPage = 25): Observable<ListeJeux> {
+    let params = new HttpParams().set('page', page).set('par_page', parPage);
     if (statut) {
       params = params.set('statut', statut);
     }

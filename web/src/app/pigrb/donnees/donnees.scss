@@ -49,7 +49,7 @@
 }
 
 .filtres__aide {
-  margin-left: auto;
+  margin: 0 8px 0 auto;
   color: var(--pg-texte-pale);
   font-size: 13px;
 }
@@ -314,4 +314,12 @@
   margin: 4px 0 12px;
   cursor: pointer;
   font-size: 14px;
+}
+
+.bloc h2 .exporter {
+  margin-left: auto;
+
+  & + .bouton {
+    margin-left: 4px;
+  }
 }

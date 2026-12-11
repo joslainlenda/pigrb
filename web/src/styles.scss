@@ -983,3 +983,90 @@ pg-coque {
     font-weight: 400;
   }
 }
+
+/* Bouton « Exporter » des tableaux et graphiques (composant pg-exporter). */
+.exporter {
+  position: relative;
+  display: inline-flex;
+
+  &__bouton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 8px;
+    background: var(--pg-surface);
+    color: var(--pg-texte);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--pg-survol);
+    }
+    &--compact {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      justify-content: center;
+      border-color: transparent;
+      background: none;
+      color: var(--pg-texte-doux);
+    }
+  }
+  &__erreur {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    width: 240px;
+    color: var(--pg-danger);
+    font-size: 13px;
+  }
+  &__menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    width: 240px;
+    padding: 6px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 10px;
+    background: var(--pg-surface);
+    box-shadow: 0 8px 24px var(--pg-ombre);
+
+    button {
+      height: 32px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 6px;
+      background: none;
+      color: var(--pg-texte);
+      font: inherit;
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--pg-survol);
+      }
+    }
+    p {
+      margin: 6px 10px 4px;
+      font-size: 13px;
+      color: var(--pg-texte-doux);
+    }
+  }
+}
+/* Bouton d'export rangé à droite d'une barre de filtres sans recherche. */
+.filtres > .exporter {
+  margin-left: 4px;
+}
+.filtres > .filtres__droite {
+  margin-left: auto;
+}

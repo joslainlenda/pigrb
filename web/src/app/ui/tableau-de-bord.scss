@@ -73,6 +73,8 @@ h2 {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    /* Les éléments qui suivent le titre (résumé, bouton d'export) se rangent à droite. */
+    margin-right: auto;
     font-size: 15px;
     font-weight: 600;
     color: var(--pg-texte-fort);

@@ -6,13 +6,14 @@
     <h1>Jeux de données</h1>
     <p>Lots de valeurs publiés par une source, saisis ou importés, puis validés.</p>
   </div>
-  @if (jeux.value()?.peut_saisir) {
-    <div class="entete__actions">
+  <div class="entete__actions">
+    <pg-exporter titre="Jeux de données" [charger]="exporterJeux" />
+    @if (jeux.value()?.peut_saisir) {
       <a class="bouton bouton--principal" routerLink="/donnees/jeux/nouveau"
         ><pg-icone nom="plus" />Nouveau jeu</a
       >
-    </div>
-  }
+    }
+  </div>
 </div>
 
 <div class="onglets-statut" role="tablist" aria-label="Statut des jeux">

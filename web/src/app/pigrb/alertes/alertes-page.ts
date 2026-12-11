@@ -4,6 +4,10 @@ import { Router, RouterLink } from '@angular/router';
 import { probleme } from '../../api/probleme';
 import type { AlerteResume, NiveauAlerte, StatutAlerte } from '../../api/types-pigrb';
 import { HEURE_KINSHASA } from '../../noyau/demandes/libelles';
+import { Observable, map } from 'rxjs';
+import type { TableauExport } from '../../ui/export/classeur';
+import { toutesLesPages } from '../../ui/export/pages';
+import { Exporter } from '../../ui/exporter';
 import { Icone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
 import { AlerteService, FiltresAlertes } from './alerte.service';
@@ -22,7 +26,7 @@ type Onglet = StatutAlerte | 'OUVERTES' | '';
  */
 @Component({
   selector: 'pg-alertes-page',
-  imports: [FormsModule, RouterLink, Icone],
+  imports: [FormsModule, RouterLink, Exporter, Icone],
   templateUrl: './alertes-page.html',
   styleUrl: './alertes.scss',
 })
@@ -58,16 +62,52 @@ export class AlertesPage {
     () => [this.niveau(), this.regle(), this.ficheFiltre()].filter(Boolean).length,
   );
 
+  private readonly criteres = computed<FiltresAlertes>(() => ({
+    statut: this.onglet(),
+    niveau: this.niveau(),
+    regle: this.regle(),
+    fiche: this.ficheFiltre(),
+    page: this.page(),
+  }));
+
   protected readonly alertes = rxResource({
-    params: (): FiltresAlertes => ({
-      statut: this.onglet(),
-      niveau: this.niveau(),
-      regle: this.regle(),
-      fiche: this.ficheFiltre(),
-      page: this.page(),
-    }),
+    params: () => this.criteres(),
     stream: ({ params }) => this.service.lister(params),
   });
+
+  /** Export de toutes les alertes de l'onglet et des filtres en cours. */
+  protected readonly exporterAlertes = (): Observable<TableauExport> => {
+    const filtres = this.criteres();
+    return toutesLesPages((page) => this.service.lister({ ...filtres, page }, 100)).pipe(
+      map((alertes) => ({
+        titre: 'Alertes sur les risques',
+        colonnes: [
+          'Niveau',
+          'Alerte',
+          'Risque',
+          'Intitulé du risque',
+          'Valeur relevée',
+          'Seuil',
+          'Unité',
+          'Détectée le',
+          'Statut',
+          'Suivie par',
+        ],
+        lignes: alertes.map((a) => [
+          LIBELLES_NIVEAU_ALERTE[a.niveau],
+          a.regle.libelle,
+          a.fiche.reference,
+          a.fiche.intitule,
+          a.valeur_observee,
+          a.valeur_seuil,
+          a.unite,
+          HEURE_KINSHASA.format(new Date(a.detectee_le)),
+          LIBELLES_STATUT_ALERTE[a.statut],
+          a.prise_en_charge_par,
+        ]),
+      })),
+    );
+  };
   protected readonly regles = rxResource({ stream: () => this.service.regles() });
 
   protected readonly pages = computed(() => {

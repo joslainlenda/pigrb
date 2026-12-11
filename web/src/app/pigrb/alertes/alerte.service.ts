@@ -32,8 +32,8 @@ function siVersion(version: number): { 'If-Match': string } {
 export class AlerteService {
   private readonly http = inject(HttpClient);
 
-  lister(filtres: FiltresAlertes): Observable<ListeAlertes> {
-    let params = new HttpParams().set('page', filtres.page);
+  lister(filtres: FiltresAlertes, parPage = 25): Observable<ListeAlertes> {
+    let params = new HttpParams().set('page', filtres.page).set('par_page', parPage);
     for (const cle of ['statut', 'niveau', 'regle', 'fiche'] as const) {
       if (filtres[cle]) {
         params = params.set(cle, filtres[cle]);

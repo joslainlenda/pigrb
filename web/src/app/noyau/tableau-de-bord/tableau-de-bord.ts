@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import type { EvenementAudit, Statistiques } from '../../api/types';
 import { SessionService } from '../../auth/session.service';
+import type { TableauExport } from '../../ui/export/classeur';
+import { Exporter } from '../../ui/exporter';
 import { Couleurs, Graphique, OptionsGraphique } from '../../ui/graphique';
 import { Icone, NomIcone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
@@ -89,6 +91,8 @@ interface Repartition {
   lignes: LigneStatut[];
   lien: string;
   options: (c: Couleurs) => OptionsGraphique;
+  /** Données de la répartition, pour le bouton « Exporter ». */
+  exporter: () => Observable<TableauExport>;
 }
 
 interface Attention {
@@ -110,7 +114,7 @@ interface OptionStructure {
  */
 @Component({
   selector: 'pg-tableau-de-bord',
-  imports: [FormsModule, RouterLink, Graphique, Icone],
+  imports: [FormsModule, RouterLink, Exporter, Graphique, Icone],
   templateUrl: './tableau-de-bord.html',
   styleUrl: '../../ui/tableau-de-bord.scss',
 })
@@ -446,6 +450,15 @@ function barresHorizontales(l: LigneStatut[]): (c: Couleurs) => OptionsGraphique
   });
 }
 
+function exportRepartition(titre: string, l: LigneStatut[]): () => Observable<TableauExport> {
+  return () =>
+    of({
+      titre,
+      colonnes: ['Statut', 'Nombre', 'Part (%)'],
+      lignes: l.map((x) => [x.libelle, x.nombre, x.part]),
+    });
+}
+
 function repartitions(s: Statistiques | undefined): Repartition[] {
   const resultat: Repartition[] = [];
   if (s?.demandes) {
@@ -459,6 +472,7 @@ function repartitions(s: Statistiques | undefined): Repartition[] {
       lignes: l,
       lien: '/demandes',
       options: anneau(l),
+      exporter: exportRepartition('Demandes par statut', l),
     });
   }
   if (s?.comptes) {
@@ -472,6 +486,7 @@ function repartitions(s: Statistiques | undefined): Repartition[] {
       lignes: l,
       lien: '/comptes',
       options: anneau(l),
+      exporter: exportRepartition('Comptes par statut', l),
     });
   }
   if (s?.agents) {
@@ -485,6 +500,7 @@ function repartitions(s: Statistiques | undefined): Repartition[] {
       lignes: l,
       lien: '/agents',
       options: barresHorizontales(l),
+      exporter: exportRepartition('Agents par statut', l),
     });
   }
   return resultat;

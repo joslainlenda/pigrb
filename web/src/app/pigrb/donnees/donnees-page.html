@@ -57,6 +57,19 @@
   </label>
   @if (vue() === 'retenues') {
     <span class="filtres__aide">e : estimation · p : prévision</span>
+    <pg-exporter
+      [titre]="'Données retenues ' + debut() + '-' + fin()"
+      [tableau]="refTRetenues()?.nativeElement"
+      note="Valeurs retenues des années affichées ; « À arbitrer » quand les sources divergent."
+    />
+  } @else {
+    <span class="filtres__aide"></span>
+    <pg-exporter
+      [titre]="'Indicateurs dérivés ' + debut() + '-' + fin()"
+      [tableau]="refTIndicateurs()?.nativeElement"
+      [graphique]="refGrIndicateurs()"
+      note="« n.c. » : indicateur non calculable."
+    />
   }
 </div>
 
@@ -77,7 +90,7 @@
     } @else {
       @let t = tableau.value()!;
       <div class="defilement">
-        <table class="tableau-donnees">
+        <table #tRetenues class="tableau-donnees">
           <thead>
             <tr>
               <th scope="col"><pg-icone nom="etiquette" [taille]="14" />Variable</th>
@@ -109,7 +122,8 @@
                         @if (c.statut === 'A_ARBITRER') {
                           <pg-icone nom="notifications" [taille]="12" />À arbitrer
                         } @else {
-                          {{ nombre(c.valeur) }}<sup>{{ c.nature ? reperes[c.nature] : '' }}</sup>
+                          {{ nombre(c.valeur)
+                          }}<sup data-export-ignorer>{{ c.nature ? reperes[c.nature] : '' }}</sup>
                         }
                         <span class="visuellement-masque"
                           >, {{ l.variable.libelle }} {{ c.periode }}</span
@@ -120,7 +134,7 @@
                 }
               </tr>
               @if (ouverte()?.variable === l.variable.code) {
-                <tr class="detail ouverte">
+                <tr class="detail ouverte" data-export-ignorer>
                   <td [attr.colspan]="t.periodes.length + 1">
                     @if (cellule.value(); as c) {
                       <div class="arbitrage">
@@ -244,11 +258,11 @@
               </li>
             }
           </ul>
-          <pg-graphique [options]="options" [hauteur]="220" />
+          <pg-graphique #grIndicateurs [options]="options" [hauteur]="220" />
         </div>
       }
       <div class="defilement">
-        <table class="tableau-donnees">
+        <table #tIndicateurs class="tableau-donnees">
           <thead>
             <tr>
               <th scope="col"><pg-icone nom="jauge" [taille]="14" />Indicateur</th>

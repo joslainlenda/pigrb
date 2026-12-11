@@ -2,19 +2,22 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { debounceTime, map } from 'rxjs';
+import { Observable, debounceTime, map } from 'rxjs';
 import type { FicheRisqueResume, StatutCircuit } from '../../api/types-pigrb';
 import { SessionService } from '../../auth/session.service';
 import { JOUR_KINSHASA } from '../../noyau/demandes/libelles';
+import type { TableauExport } from '../../ui/export/classeur';
+import { toutesLesPages } from '../../ui/export/pages';
+import { Exporter } from '../../ui/exporter';
 import { Icone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
-import { LIBELLES_CIRCUIT, LIBELLES_HORIZON } from './libelles';
+import { LIBELLES_CIRCUIT, LIBELLES_HORIZON, LIBELLES_RISQUE } from './libelles';
 import { FiltresFiches, RegistreService } from './registre.service';
 
 /** Registre des risques budgétaires : fiches de toute la DEAMB, filtrables, accès à la fiche. */
 @Component({
   selector: 'pg-risques-page',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, Icone],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, Exporter, Icone],
   templateUrl: './risques-page.html',
   styleUrl: './risques-page.scss',
 })
@@ -56,19 +59,55 @@ export class RisquesPage {
       this.nomenclature.value()?.familles.find((f) => f.code === this.famille())?.categories ?? [],
   );
 
+  private readonly criteres = computed<FiltresFiches>(() => ({
+    q: this.q(),
+    famille: this.famille(),
+    categorie: this.categorie(),
+    statut_circuit: this.statutCircuit(),
+    horizon: this.horizon(),
+    mes_fiches: this.mesFiches(),
+    tri: this.tri(),
+    page: this.page(),
+  }));
+
   protected readonly fiches = rxResource({
-    params: (): FiltresFiches => ({
-      q: this.q(),
-      famille: this.famille(),
-      categorie: this.categorie(),
-      statut_circuit: this.statutCircuit(),
-      horizon: this.horizon(),
-      mes_fiches: this.mesFiches(),
-      tri: this.tri(),
-      page: this.page(),
-    }),
+    params: () => this.criteres(),
     stream: ({ params }) => this.service.lister(params),
   });
+
+  /** Export de toute la liste filtrée (toutes les pages), dans l'ordre de tri affiché. */
+  protected readonly exporterFiches = (): Observable<TableauExport> => {
+    const filtres = this.criteres();
+    return toutesLesPages((page) => this.service.lister({ ...filtres, page }, 100)).pipe(
+      map((fiches) => ({
+        titre: 'Registre des risques',
+        colonnes: [
+          'Référence',
+          'Intitulé',
+          'Famille',
+          'Catégorie',
+          'Structure',
+          'Horizon',
+          "Date d'identification",
+          'Statut du risque',
+          'Circuit',
+          'Auteur',
+        ],
+        lignes: fiches.map((f) => [
+          f.reference,
+          f.intitule,
+          `${f.famille.code} · ${f.famille.libelle}`,
+          f.categorie.libelle,
+          f.structure.libelle,
+          LIBELLES_HORIZON[f.horizon_temporel] ?? String(f.horizon_temporel),
+          f.date_identification,
+          LIBELLES_RISQUE[f.statut_risque],
+          LIBELLES_CIRCUIT[f.statut_circuit],
+          f.auteur,
+        ]),
+      })),
+    );
+  };
 
   protected readonly pages = computed(() => {
     const meta = this.fiches.value()?.meta;

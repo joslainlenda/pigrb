@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { probleme } from '../../api/probleme';
@@ -10,6 +10,7 @@ import type {
   TableauDonnees,
 } from '../../api/types-pigrb';
 import { HEURE_KINSHASA } from '../../noyau/demandes/libelles';
+import { Exporter } from '../../ui/exporter';
 import { Couleurs, Graphique, OptionsGraphique } from '../../ui/graphique';
 import { Icone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
@@ -36,7 +37,7 @@ export function valeurNumerique(r: ResultatCalcul | undefined): number | null {
  */
 @Component({
   selector: 'pg-donnees-page',
-  imports: [FormsModule, ReactiveFormsModule, RouterLink, Icone, Graphique],
+  imports: [FormsModule, ReactiveFormsModule, RouterLink, Exporter, Icone, Graphique],
   templateUrl: './donnees-page.html',
   styleUrl: './donnees.scss',
 })
@@ -51,6 +52,10 @@ export class DonneesPage {
   protected readonly anneesPossibles = Array.from({ length: 31 }, (_, i) => ANNEE + 5 - i);
 
   protected readonly vue = signal<Vue>('retenues');
+
+  protected readonly refTRetenues = viewChild<ElementRef<HTMLTableElement>>('tRetenues');
+  protected readonly refTIndicateurs = viewChild<ElementRef<HTMLTableElement>>('tIndicateurs');
+  protected readonly refGrIndicateurs = viewChild<Graphique>('grIndicateurs');
   protected readonly debut = signal(ANNEE - 7);
   protected readonly fin = signal(ANNEE);
   private readonly annees = computed<Annees>(() => ({

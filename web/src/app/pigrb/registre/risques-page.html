@@ -114,6 +114,11 @@
     <span class="visuellement-masque">Rechercher une fiche</span>
     <input type="search" [formControl]="recherche" placeholder="Intitulé ou référence" />
   </label>
+  <pg-exporter
+    titre="Registre des risques"
+    [charger]="exporterFiches"
+    note="Toutes les fiches de la liste filtrée, pas seulement la page affichée."
+  />
 </div>
 
 <section class="liste" aria-label="Fiches de risque">

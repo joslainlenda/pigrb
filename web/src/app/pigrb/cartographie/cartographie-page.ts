@@ -1,7 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Observable, of } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { Cartographie, ClasseCriticite, LigneCartographie } from '../../api/types-pigrb';
+import type { TableauExport } from '../../ui/export/classeur';
+import { Exporter } from '../../ui/exporter';
 import { Couleurs, Graphique, OptionsGraphique } from '../../ui/graphique';
 import { Icone, NomIcone } from '../../ui/icone';
 import { rxResource } from '../../ui/ressource';
@@ -54,7 +57,7 @@ interface Cellule {
  */
 @Component({
   selector: 'pg-cartographie-page',
-  imports: [FormsModule, RouterLink, Graphique, Icone],
+  imports: [FormsModule, RouterLink, Exporter, Graphique, Icone],
   templateUrl: './cartographie-page.html',
   styleUrls: ['../../ui/tableau-de-bord.scss', './cartographie-page.scss'],
 })
@@ -98,6 +101,41 @@ export class CartographiePage {
   protected readonly filtre = computed(() => Object.values(this.filtres()).some((v) => v !== ''));
 
   protected readonly indicateurs = computed(() => indicateurs(this.carte.value()));
+
+  // Graphiques et tableaux exportables (repérés dans le gabarit, parfois dans un bloc @if).
+  protected readonly refGrClasses = viewChild<Graphique>('grClasses');
+  protected readonly refGrFamilles = viewChild<Graphique>('grFamilles');
+  protected readonly refGrPertes = viewChild<Graphique>('grPertes');
+  protected readonly refTRepartition = viewChild<ElementRef<HTMLTableElement>>('tRepartition');
+  protected readonly refTFamilles = viewChild<ElementRef<HTMLTableElement>>('tFamilles');
+  protected readonly refTPertes = viewChild<ElementRef<HTMLTableElement>>('tPertes');
+  protected readonly refTClassement = viewChild<ElementRef<HTMLTableElement>>('tClassement');
+
+  /** Matrice à plat : une ligne par case, avec le nombre de risques de la vue affichée. */
+  protected readonly exportMatrice = (): Observable<TableauExport> =>
+    of({
+      titre: `Matrice de criticité ${this.vue() === 'brute' ? 'brute' : 'résiduelle'}`,
+      colonnes: [
+        'Probabilité',
+        'Niveau de probabilité',
+        'Impact',
+        "Niveau d'impact",
+        'Score',
+        'Classe',
+        'Risques',
+      ],
+      lignes: this.matrice()
+        .flat()
+        .map((m) => [
+          m.probabilite,
+          this.niveauProbabilite(m.probabilite),
+          m.impact,
+          this.niveauImpact(m.impact),
+          m.score,
+          m.libelle,
+          m.nombre,
+        ]),
+    });
 
   /** Lignes de la matrice, probabilité 5 en haut, impact 1 à gauche. */
   protected readonly matrice = computed<Cellule[][]>(() => {
