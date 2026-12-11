@@ -190,6 +190,31 @@ export const routes: Routes = [
         canActivate: [exigePermission('pigrb.risque.consulter')],
         loadComponent: () => import('./pigrb/alertes/alerte-page').then((m) => m.AlertePage),
       },
+      // Étape 5e : données économiques.
+      {
+        path: 'donnees',
+        title: 'Données économiques · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/donnees/donnees-page').then((m) => m.DonneesPage),
+      },
+      {
+        path: 'donnees/jeux',
+        title: 'Jeux de données · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/donnees/jeux-page').then((m) => m.JeuxPage),
+      },
+      {
+        path: 'donnees/jeux/nouveau',
+        title: 'Nouveau jeu de données · PIGRB',
+        canActivate: [exigePermission('pigrb.donnee.saisir')],
+        loadComponent: () => import('./pigrb/donnees/jeu-formulaire').then((m) => m.JeuFormulaire),
+      },
+      {
+        path: 'donnees/jeux/:uuid',
+        title: 'Jeu de données · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/donnees/jeu-page').then((m) => m.JeuPage),
+      },
       {
         path: 'mot-de-passe',
         title: 'Mon mot de passe · PIGRB',

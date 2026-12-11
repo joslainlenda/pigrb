@@ -1,0 +1,106 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/donnees"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Données économiques</a
+    >
+    <h1>Jeux de données</h1>
+    <p>Lots de valeurs publiés par une source, saisis ou importés, puis validés.</p>
+  </div>
+  @if (jeux.value()?.peut_saisir) {
+    <div class="entete__actions">
+      <a class="bouton bouton--principal" routerLink="/donnees/jeux/nouveau"
+        ><pg-icone nom="plus" />Nouveau jeu</a
+      >
+    </div>
+  }
+</div>
+
+<div class="onglets-statut" role="tablist" aria-label="Statut des jeux">
+  @for (o of onglets; track o.valeur) {
+    <button
+      type="button"
+      role="tab"
+      class="onglets-statut__onglet"
+      [class.onglets-statut__onglet--actif]="statut() === o.valeur"
+      [attr.aria-selected]="statut() === o.valeur"
+      (click)="choisir(o.valeur)"
+    >
+      {{ o.libelle }}
+    </button>
+  }
+</div>
+
+<section class="liste" aria-label="Jeux de données">
+  @if (jeux.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les jeux de données n'ont pas pu être chargés. Réessayez dans un instant.
+    </p>
+  } @else if (jeux.isLoading() && !jeux.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else if (!jeux.value()?.donnees?.length) {
+    <p class="liste__etat">Aucun jeu de données ne correspond.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Référence</th>
+          <th scope="col"><pg-icone nom="dossier" [taille]="14" />Jeu</th>
+          <th scope="col"><pg-icone nom="structures" [taille]="14" />Source</th>
+          <th scope="col"><pg-icone nom="calendrier" [taille]="14" />Publication</th>
+          <th scope="col"><pg-icone nom="tableau" [taille]="14" />Valeurs</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
+          <th scope="col"><span class="visuellement-masque">Détail</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (j of jeux.value()?.donnees ?? []; track j.uuid) {
+          <tr>
+            <td>
+              <a class="code" [routerLink]="['/donnees/jeux', j.uuid]">{{ j.reference }}</a>
+            </td>
+            <td>
+              {{ j.libelle }}
+              <span class="doux"
+                >{{ j.mode === 'IMPORT' ? 'Importé' : 'Saisi' }} par {{ j.auteur ?? '—' }}</span
+              >
+            </td>
+            <td>{{ j.source.libelle }}</td>
+            <td>{{ j.date_publication ? (j.date_publication | date: 'dd/MM/yyyy') : '—' }}</td>
+            <td class="nombre">{{ j.nombre_observations }}</td>
+            <td>
+              <span class="statut" [attr.data-statut]="j.statut"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ libellesStatut[j.statut] }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              <a class="ouvrir__bouton" [routerLink]="['/donnees/jeux', j.uuid]"
+                >Ouvrir<span class="visuellement-masque"> le jeu {{ j.reference }}</span
+                ><pg-icone nom="chevronDroite" [taille]="14"
+              /></a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <nav class="pagination" aria-label="Pagination">
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() <= 1"
+        (click)="page.set(page() - 1)"
+      >
+        <pg-icone nom="chevronGauche" [taille]="14" />Précédent
+      </button>
+      <span>Page {{ page() }} sur {{ pages() }} · {{ jeux.value()?.meta?.total ?? 0 }} jeux</span>
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() >= pages()"
+        (click)="page.set(page() + 1)"
+      >
+        Suivant<pg-icone nom="chevronDroite" [taille]="14" />
+      </button>
+    </nav>
+  }
+</section>

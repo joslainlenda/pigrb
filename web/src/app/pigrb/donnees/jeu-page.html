@@ -1,0 +1,356 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/donnees/jeux"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Jeux de données</a
+    >
+    @if (jeu.value(); as j) {
+      <h1>
+        {{ j.reference }} · {{ j.libelle }}
+        <span class="statut titre-statut" [attr.data-statut]="j.statut"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ libellesStatut[j.statut] }}</span
+        >
+      </h1>
+      <p>{{ j.source.libelle }} · {{ j.nombre_observations }} valeur(s)</p>
+    } @else {
+      <h1>Jeu de données</h1>
+    }
+  </div>
+  @if (!edition() && (circuit().length || peut('supprimer'))) {
+    <div class="entete__actions">
+      @for (x of circuit(); track x; let premier = $first) {
+        <button
+          type="button"
+          class="bouton"
+          [class.bouton--principal]="premier"
+          [class.bouton--secondaire]="!premier"
+          (click)="choisir(x)"
+          [disabled]="envoi()"
+        >
+          {{ libellesAction[x] }}
+        </button>
+      }
+      @if (peut('supprimer')) {
+        <button
+          type="button"
+          class="bouton bouton--secondaire"
+          (click)="choisir('supprimer')"
+          [disabled]="envoi()"
+        >
+          <pg-icone nom="corbeille" />Supprimer
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+
+@if (jeu.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">Ce jeu de données est introuvable.</p>
+  </div>
+} @else if (!jeu.value()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let j = jeu.value()!;
+
+  @if (action(); as x) {
+    <section class="action" [attr.aria-label]="x === 'supprimer' ? 'Supprimer' : libellesAction[x]">
+      @if (x === 'supprimer') {
+        <h2>Supprimer le jeu</h2>
+        <p class="aide">Le brouillon et ses valeurs seront supprimés définitivement.</p>
+      } @else {
+        <h2>{{ libellesAction[x] }}</h2>
+        @if (x === 'valider') {
+          <p class="aide">
+            Les valeurs validées deviennent des données retenues, d'office si aucune autre source ne
+            les contredit, sinon après arbitrage.
+          </p>
+        }
+        @if (x === 'rejeter') {
+          <div class="champ">
+            <label for="j-motif">Motif du rejet *</label>
+            <textarea id="j-motif" rows="3" maxlength="2000" [formControl]="motif"></textarea>
+          </div>
+        }
+      }
+      @if (erreur(); as e) {
+        <div class="message message--erreur" role="alert">
+          {{ e }}
+          @if (versionDepassee()) {
+            <button type="button" class="lien" (click)="recharger()">Recharger le jeu</button>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button
+          type="button"
+          class="bouton bouton--principal"
+          (click)="confirmer(j)"
+          [disabled]="envoi()"
+        >
+          Confirmer
+        </button>
+        <button type="button" class="bouton bouton--secondaire" (click)="action.set(null)">
+          Annuler
+        </button>
+      </div>
+    </section>
+  }
+
+  <div class="disposition">
+    <div class="fiche">
+      @if (j.motif && j.statut === 'REJETE') {
+        <p class="message message--avertissement">Motif du rejet : {{ j.motif }}</p>
+      }
+
+      <section class="bloc">
+        <h2>
+          <pg-icone nom="tableau" />Valeurs
+          @if (peut('modifier') && !edition()) {
+            <button type="button" class="bouton bouton--secondaire" (click)="modifierValeurs(j)">
+              Modifier les valeurs
+            </button>
+          }
+        </h2>
+        @if (edition(); as lignes) {
+          <div class="defilement">
+            <table class="tableau-donnees observations">
+              <thead>
+                <tr>
+                  <th scope="col">Variable</th>
+                  <th scope="col">Période</th>
+                  <th scope="col" class="nombre">Valeur</th>
+                  <th scope="col">Nature</th>
+                  <th scope="col">Commentaire</th>
+                  <th scope="col"><span class="visuellement-masque">Retirer</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of lignes; track $index; let i = $index) {
+                  <tr>
+                    <td>
+                      <select
+                        [ngModel]="l.variable"
+                        (ngModelChange)="changer(i, 'variable', $event)"
+                        [attr.aria-label]="'Variable, ligne ' + (i + 1)"
+                      >
+                        <option value="">Choisir</option>
+                        @for (v of catalogue.value()?.variables ?? []; track v.code) {
+                          <option [value]="v.code">{{ v.libelle }} ({{ v.unite_libelle }})</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        [ngModel]="l.periode"
+                        (ngModelChange)="changer(i, 'periode', $event)"
+                        placeholder="2025"
+                        maxlength="7"
+                        [attr.aria-label]="'Période, ligne ' + (i + 1)"
+                      />
+                    </td>
+                    <td class="nombre">
+                      <input
+                        [ngModel]="l.valeur"
+                        (ngModelChange)="changer(i, 'valeur', $event)"
+                        inputmode="decimal"
+                        [attr.aria-label]="'Valeur, ligne ' + (i + 1)"
+                      />
+                    </td>
+                    <td>
+                      <select
+                        [ngModel]="l.nature"
+                        (ngModelChange)="changer(i, 'nature', $event)"
+                        [attr.aria-label]="'Nature, ligne ' + (i + 1)"
+                      >
+                        @for (n of natures; track n) {
+                          <option [value]="n">{{ libellesNature[n] }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        [ngModel]="l.commentaire"
+                        (ngModelChange)="changer(i, 'commentaire', $event)"
+                        maxlength="500"
+                        [attr.aria-label]="'Commentaire, ligne ' + (i + 1)"
+                      />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="bouton bouton--secondaire"
+                        (click)="retirerLigne(i)"
+                        [attr.aria-label]="'Retirer la ligne ' + (i + 1)"
+                      >
+                        <pg-icone nom="fermer" [taille]="14" />
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (erreur() && !action()) {
+            <p class="message message--erreur" role="alert">{{ erreur() }}</p>
+          }
+          <div class="boutons">
+            <button type="button" class="bouton bouton--secondaire" (click)="ajouterLigne()">
+              <pg-icone nom="plus" />Ajouter une ligne
+            </button>
+            <button
+              type="button"
+              class="bouton bouton--principal"
+              (click)="enregistrerValeurs(j)"
+              [disabled]="envoi()"
+            >
+              Enregistrer les valeurs
+            </button>
+            <button type="button" class="bouton bouton--secondaire" (click)="edition.set(null)">
+              Annuler
+            </button>
+          </div>
+        } @else if (!j.observations.length) {
+          <p class="aide">Aucune valeur pour l'instant : saisissez-les ou importez un fichier.</p>
+        } @else {
+          <div class="defilement">
+            <table class="tableau-donnees">
+              <thead>
+                <tr>
+                  <th scope="col">Variable</th>
+                  <th scope="col">Période</th>
+                  <th scope="col" class="nombre">Valeur</th>
+                  <th scope="col">Nature</th>
+                  <th scope="col">Commentaire</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (o of j.observations; track o.uuid) {
+                  <tr>
+                    <td>{{ libelleVariable().get(o.variable_code) ?? o.variable_code }}</td>
+                    <td>{{ o.periode }}</td>
+                    <td class="nombre">{{ nombre(o.valeur) }}</td>
+                    <td>{{ libellesNature[o.nature] }}</td>
+                    <td>{{ o.commentaire ?? '' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      @if (peut('importer') && !edition()) {
+        <section class="bloc">
+          <h2><pg-icone nom="telecharger" />Importer un fichier</h2>
+          <p class="aide">
+            Fichier CSV (séparateur ; ou ,) ou Excel (.xlsx), 5 000 lignes au plus. Colonnes
+            obligatoires : <code>variable</code>, <code>periode</code>, <code>valeur</code> ;
+            facultatives : <code>nature</code>, <code>commentaire</code>. Le fichier n'est pas
+            conservé.
+          </p>
+          <div class="champ">
+            <label for="j-fichier">Fichier</label>
+            <input
+              id="j-fichier"
+              type="file"
+              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              (change)="choisirFichier($event)"
+            />
+          </div>
+          <label class="case">
+            <input
+              type="checkbox"
+              [ngModel]="remplacer()"
+              (ngModelChange)="remplacer.set($event)"
+            />Remplacer toutes les valeurs du jeu (sinon, fusion ligne à ligne)
+          </label>
+          @if (erreur() && !action()) {
+            <p class="message message--erreur" role="alert">{{ erreur() }}</p>
+          }
+          <div class="boutons">
+            <button
+              type="button"
+              class="bouton bouton--principal"
+              (click)="importer(j)"
+              [disabled]="envoi() || !fichier()"
+            >
+              Importer
+            </button>
+          </div>
+        </section>
+      }
+
+      @if (j.import; as b) {
+        <section class="bloc">
+          <h2><pg-icone nom="integrite" />Rapport du dernier import</h2>
+          <dl>
+            <dt>Fichier</dt>
+            <dd>{{ b.nom_fichier ?? '—' }}</dd>
+            <dt>Lignes lues</dt>
+            <dd>{{ b.lignes_lues }}</dd>
+            <dt>Acceptées</dt>
+            <dd>{{ b.lignes_acceptees }}</dd>
+            <dt>Rejetées</dt>
+            <dd>{{ b.lignes_rejetees }}</dd>
+          </dl>
+          @if (b.erreurs.length) {
+            <ul class="rapport">
+              @for (e of b.erreurs; track $index) {
+                <li>Ligne {{ e.ligne }} : {{ e.message }}</li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      <section class="bloc">
+        <h2><pg-icone nom="horloge" />Historique</h2>
+        <ol class="historique">
+          @for (h of j.historique; track $index) {
+            <li>
+              <span class="historique__quand">{{ heure(h.horodatage) }}</span>
+              <span>{{ evenement(h.action) }} · {{ h.acteur ?? '—' }}</span>
+              @if (h.commentaire) {
+                <span class="texte-long">{{ h.commentaire }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+
+    <aside class="cote">
+      <section class="carte">
+        <h2><pg-icone nom="etiquette" />En bref</h2>
+        <dl class="bref">
+          <dt>Source</dt>
+          <dd>{{ j.source.libelle }}</dd>
+          <dt>Publication</dt>
+          <dd>{{ j.date_publication ? (j.date_publication | date: 'dd/MM/yyyy') : '—' }}</dd>
+          <dt>Mode</dt>
+          <dd>{{ j.mode === 'IMPORT' ? 'Import de fichier' : 'Saisie' }}</dd>
+          <dt>Auteur</dt>
+          <dd>{{ j.auteur ?? '—' }}</dd>
+          <dt>Créé le</dt>
+          <dd>{{ heure(j.cree_le) }}</dd>
+          <dt>Soumis le</dt>
+          <dd>{{ heure(j.soumis_le) }}</dd>
+          @if (j.decide_par) {
+            <dt>Décision</dt>
+            <dd>{{ j.decide_par }} · {{ heure(j.decide_le) }}</dd>
+          }
+        </dl>
+        @if (j.description) {
+          <p class="texte-long description">{{ j.description }}</p>
+        }
+      </section>
+    </aside>
+  </div>
+}

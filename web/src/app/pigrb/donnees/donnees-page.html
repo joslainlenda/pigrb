@@ -1,0 +1,290 @@
+<div class="entete">
+  <div>
+    <h1>Données économiques</h1>
+    <p>Données retenues par variable et par année, et indicateurs qui en sont tirés.</p>
+  </div>
+  <div class="entete__actions">
+    <a class="bouton bouton--secondaire" routerLink="/donnees/jeux"
+      ><pg-icone nom="dossier" />Jeux de données</a
+    >
+  </div>
+</div>
+
+<div class="onglets-statut" role="tablist" aria-label="Vue">
+  <button
+    type="button"
+    role="tab"
+    class="onglets-statut__onglet"
+    [class.onglets-statut__onglet--actif]="vue() === 'retenues'"
+    [attr.aria-selected]="vue() === 'retenues'"
+    (click)="vue.set('retenues')"
+  >
+    Données retenues
+    @if (tableau.value()?.a_arbitrer) {
+      <span class="onglets-statut__compte onglets-statut__compte--alerte"
+        >{{ tableau.value()!.a_arbitrer }} à arbitrer</span
+      >
+    }
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="onglets-statut__onglet"
+    [class.onglets-statut__onglet--actif]="vue() === 'indicateurs'"
+    [attr.aria-selected]="vue() === 'indicateurs'"
+    (click)="vue.set('indicateurs')"
+  >
+    Indicateurs dérivés
+  </button>
+</div>
+
+<div class="filtres">
+  <label class="outil">
+    <pg-icone nom="calendrier" />De
+    <select class="tri" [ngModel]="debut()" (ngModelChange)="debut.set(+$event)">
+      @for (a of anneesPossibles; track a) {
+        <option [value]="a">{{ a }}</option>
+      }
+    </select>
+  </label>
+  <label class="outil">
+    à
+    <select class="tri" [ngModel]="fin()" (ngModelChange)="fin.set(+$event)">
+      @for (a of anneesPossibles; track a) {
+        <option [value]="a">{{ a }}</option>
+      }
+    </select>
+  </label>
+  @if (vue() === 'retenues') {
+    <span class="filtres__aide">e : estimation · p : prévision</span>
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+
+@if (vue() === 'retenues') {
+  <section class="liste" aria-label="Données retenues">
+    @if (tableau.error()) {
+      <p class="liste__etat liste__etat--erreur" role="alert">
+        Les données n'ont pas pu être chargées. Réessayez dans un instant.
+      </p>
+    } @else if (!tableau.hasValue()) {
+      <p class="liste__etat" role="status">Chargement…</p>
+    } @else {
+      @let t = tableau.value()!;
+      <div class="defilement">
+        <table class="tableau-donnees">
+          <thead>
+            <tr>
+              <th scope="col"><pg-icone nom="etiquette" [taille]="14" />Variable</th>
+              @for (p of t.periodes; track p) {
+                <th scope="col" class="nombre">{{ p }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of t.lignes; track l.variable.code) {
+              <tr>
+                <th scope="row" class="variable">
+                  {{ l.variable.libelle }}
+                  <span class="doux">{{ l.variable.unite_libelle }}</span>
+                </th>
+                @for (c of l.cellules; track c.periode) {
+                  <td class="nombre" [class.ouverte]="estOuverte(l.variable.code, c.periode)">
+                    @if (c.statut === 'AUCUNE') {
+                      <span class="vide" [title]="titreCellule(c)">—</span>
+                    } @else {
+                      <button
+                        type="button"
+                        class="valeur"
+                        [attr.data-statut]="statutCellule(c.statut)"
+                        [title]="titreCellule(c)"
+                        [attr.aria-expanded]="estOuverte(l.variable.code, c.periode)"
+                        (click)="ouvrir(l.variable.code, c)"
+                      >
+                        @if (c.statut === 'A_ARBITRER') {
+                          <pg-icone nom="notifications" [taille]="12" />À arbitrer
+                        } @else {
+                          {{ nombre(c.valeur) }}<sup>{{ c.nature ? reperes[c.nature] : '' }}</sup>
+                        }
+                        <span class="visuellement-masque"
+                          >, {{ l.variable.libelle }} {{ c.periode }}</span
+                        >
+                      </button>
+                    }
+                  </td>
+                }
+              </tr>
+              @if (ouverte()?.variable === l.variable.code) {
+                <tr class="detail ouverte">
+                  <td [attr.colspan]="t.periodes.length + 1">
+                    @if (cellule.value(); as c) {
+                      <div class="arbitrage">
+                        <h2>
+                          {{ c.variable.libelle }} {{ c.periode }} ·
+                          {{ libellesRetenue[c.statut] }}
+                        </h2>
+                        @if (c.arbitrage; as a) {
+                          <p class="doux">
+                            Arbitrage de {{ a.par ?? '—' }} le {{ heure(a.le) }} : «
+                            {{ a.justification }} »
+                          </p>
+                        }
+                        <table class="candidates">
+                          <thead>
+                            <tr>
+                              @if (c.peut_arbitrer) {
+                                <th scope="col"><span class="visuellement-masque">Choix</span></th>
+                              }
+                              <th scope="col">Source</th>
+                              <th scope="col">Jeu de données</th>
+                              <th scope="col">Nature</th>
+                              <th scope="col" class="nombre">
+                                Valeur ({{ c.variable.unite_libelle }})
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (o of c.candidates; track o.uuid) {
+                              <tr [class.retenue]="c.retenue?.uuid === o.uuid">
+                                @if (c.peut_arbitrer) {
+                                  <td>
+                                    <input
+                                      type="radio"
+                                      name="choix"
+                                      [value]="o.uuid"
+                                      [checked]="choix() === o.uuid"
+                                      (change)="choix.set(o.uuid)"
+                                      [attr.aria-label]="'Retenir la valeur de ' + o.source.libelle"
+                                    />
+                                  </td>
+                                }
+                                <td>{{ o.source.libelle }}</td>
+                                <td>
+                                  <a [routerLink]="['/donnees/jeux', o.jeu.uuid]">{{
+                                    o.jeu.reference
+                                  }}</a>
+                                </td>
+                                <td>{{ libellesNature[o.nature] }}</td>
+                                <td class="nombre">
+                                  {{ nombre(o.valeur) }}
+                                  @if (c.retenue?.uuid === o.uuid) {
+                                    <span class="puce">Retenue</span>
+                                  }
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                        @if (c.peut_arbitrer && c.candidates.length > 1) {
+                          <div class="champ">
+                            <label for="d-justification">Justification de l'arbitrage *</label>
+                            <textarea
+                              id="d-justification"
+                              rows="2"
+                              maxlength="2000"
+                              [formControl]="justification"
+                            ></textarea>
+                          </div>
+                          @if (erreur(); as e) {
+                            <p class="message message--erreur" role="alert">{{ e }}</p>
+                          }
+                          <div class="boutons">
+                            <button
+                              type="button"
+                              class="bouton bouton--principal"
+                              (click)="arbitrer(c)"
+                              [disabled]="envoi()"
+                            >
+                              Retenir cette valeur
+                            </button>
+                            <button
+                              type="button"
+                              class="bouton bouton--secondaire"
+                              (click)="ouverte.set(null)"
+                            >
+                              Fermer
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <p role="status">Chargement…</p>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+} @else {
+  <section class="liste" aria-label="Indicateurs dérivés">
+    @if (indicateurs.error()) {
+      <p class="liste__etat liste__etat--erreur" role="alert">
+        Les indicateurs n'ont pas pu être calculés. Réessayez dans un instant.
+      </p>
+    } @else if (!indicateurs.hasValue()) {
+      <p class="liste__etat" role="status">Chargement…</p>
+    } @else {
+      @let i = indicateurs.value()!;
+      @if (graphique(); as options) {
+        <div class="graphique">
+          <h2>Croissance et inflation (%)</h2>
+          <ul class="legende">
+            @for (l of legende(); track l.n) {
+              <li>
+                <span class="legende__trait" [attr.data-serie]="l.n + 1"></span>{{ l.ind!.libelle }}
+              </li>
+            }
+          </ul>
+          <pg-graphique [options]="options" [hauteur]="220" />
+        </div>
+      }
+      <div class="defilement">
+        <table class="tableau-donnees">
+          <thead>
+            <tr>
+              <th scope="col"><pg-icone nom="jauge" [taille]="14" />Indicateur</th>
+              @for (a of i.annees; track a.periode) {
+                <th scope="col" class="nombre">{{ a.periode }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (ind of i.indicateurs; track ind.code) {
+              <tr>
+                <th scope="row" class="variable" [title]="ind.formule">
+                  {{ ind.libelle }}
+                  <span class="doux">{{ ind.unite }}</span>
+                </th>
+                @for (a of i.annees; track a.periode) {
+                  @let r = valeurIndicateur(i, ind.code, a.periode);
+                  <td class="nombre">
+                    @if (r?.statut === 'CALCULE') {
+                      {{ nombre(valeurNumerique(r)) }}
+                    } @else {
+                      <span class="non-calculable" [title]="r?.raison ?? ''"
+                        >n.c.<span class="visuellement-masque"> : {{ r?.raison }}</span></span
+                      >
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="liste__pied">
+        n.c. : non calculable (survolez pour la raison). Les indicateurs ne reposent que sur les
+        données retenues ; une donnée manquante ou à arbitrer n'est jamais remplacée par zéro.
+      </p>
+    }
+  </section>
+}

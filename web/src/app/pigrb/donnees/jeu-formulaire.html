@@ -1,0 +1,79 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/donnees/jeux"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Jeux de données</a
+    >
+    <h1>Nouveau jeu de données</h1>
+    <p>
+      Un jeu regroupe les valeurs publiées par une source. Vous saisirez ou importerez les valeurs à
+      l'étape suivante. La référence est attribuée automatiquement.
+    </p>
+  </div>
+</div>
+
+@if (catalogue.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">
+      Le catalogue des sources n'a pas pu être chargé. Réessayez dans un instant.
+    </p>
+  </div>
+} @else if (catalogue.value(); as c) {
+  @if (!c.peut_saisir) {
+    <div class="page-corps">
+      <p class="message message--avertissement">
+        Vous n'avez pas la permission de saisir des données économiques.
+      </p>
+    </div>
+  } @else {
+    <div class="disposition-saisie">
+      <form class="saisie" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+        <section class="bloc">
+          <h2><pg-icone nom="dossier" />Identification du jeu</h2>
+          <div class="champ">
+            <label for="j-source">Source *</label>
+            <select id="j-source" formControlName="source_code">
+              <option value="">Choisir une source</option>
+              @for (s of c.sources; track s.code) {
+                <option [value]="s.code">{{ s.libelle }}</option>
+              }
+            </select>
+            @if (invalide('source_code')) {
+              <p class="champ__erreur">Choisissez la source des données.</p>
+            }
+          </div>
+          <div class="champ">
+            <label for="j-libelle">Libellé *</label>
+            <input
+              id="j-libelle"
+              formControlName="libelle"
+              maxlength="255"
+              placeholder="Ex. : tableau des opérations financières, édition de mars"
+            />
+            @if (invalide('libelle')) {
+              <p class="champ__erreur">Le libellé est obligatoire (3 caractères au moins).</p>
+            }
+          </div>
+          <div class="champ">
+            <label for="j-date">Date de publication par la source</label>
+            <input id="j-date" type="date" formControlName="date_publication" />
+          </div>
+          <div class="champ">
+            <label for="j-description">Description</label>
+            <textarea id="j-description" rows="3" formControlName="description"></textarea>
+          </div>
+        </section>
+        @if (erreur(); as e) {
+          <p class="message message--erreur" role="alert">{{ e }}</p>
+        }
+        <div class="boutons">
+          <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+            Créer le jeu
+          </button>
+          <a class="bouton bouton--secondaire" routerLink="/donnees/jeux">Annuler</a>
+        </div>
+      </form>
+    </div>
+  }
+} @else {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+}

@@ -681,7 +681,8 @@ textarea {
   &[data-statut='ACCEPTEE'] .statut__point {
     background: #22a84a;
   }
-  &[data-statut='REJETEE'] .statut__point {
+  &[data-statut='REJETEE'] .statut__point,
+  &[data-statut='REJETE'] .statut__point {
     background: var(--pg-danger);
   }
   /* Agents (ACTIF ci-dessus). */
