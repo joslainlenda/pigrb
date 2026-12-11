@@ -5,6 +5,7 @@ namespace App\Modules\Pigrb\Models;
 use App\Support\AvecColonnesAudit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Mesure d'atténuation prise en compte par une évaluation. Coûts en milliards de CDF.
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $evaluation_id
  * @property int $ordre
+ * @property int|null $mesure_id
  * @property string $intitule
  * @property string|null $objectif
  * @property string $description
@@ -26,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable|null $date_fin_prevue
  * @property string|null $resultat
  * @property string|null $indicateur
+ * @property-read MesureAttenuation|null $mesure
  */
 class EvaluationMesure extends Model
 {
@@ -41,4 +44,10 @@ class EvaluationMesure extends Model
         'date_debut' => 'immutable_date',
         'date_fin_prevue' => 'immutable_date',
     ];
+
+    /** @return BelongsTo<MesureAttenuation, $this> */
+    public function mesure(): BelongsTo
+    {
+        return $this->belongsTo(MesureAttenuation::class, 'mesure_id');
+    }
 }

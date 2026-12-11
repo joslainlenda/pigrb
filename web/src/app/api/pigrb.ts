@@ -972,6 +972,418 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fiches/{uuid}/mesures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Mesures d'atténuation du risque, avec leur synthèse
+         * @description Visible de tous ceux qui voient la fiche. La synthèse reprend l'effet attendu d'après la
+         *     dernière évaluation validée (variation de criticité, réduction de la perte attendue).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Mesures */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            donnees: components["schemas"]["MesureResume"][];
+                            synthese: components["schemas"]["SyntheseMesures"];
+                            /** @description Le compte peut créer et suivre des mesures sur ce risque maintenant */
+                            peut_gerer: boolean;
+                            /** @description Pourquoi le risque ne peut pas recevoir de mesure (fiche non validée, risque inactif) */
+                            obstacle: string | null;
+                        };
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        /**
+         * Créer une mesure (numérotée dans le risque, référence <fiche>-M01)
+         * @description Seulement pour un risque ACTIF dont la fiche est VALIDE (409 sinon). Une nouvelle mesure est
+         *     PLANIFIEE ou EN_COURS ; l'avancement, le coût exécuté et les autres statuts passent par les points de suivi.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MesureSaisie"];
+                };
+            };
+            responses: {
+                /** @description Mesure créée */
+                201: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mesure"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Fiche non validée ou risque inactif */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mesures/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** Détail d'une mesure, avec ses points de suivi et ses justificatifs */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Mesure */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mesure"];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier la description d'une mesure (le statut et l'exécution passent par les points de suivi) */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MesureModification"];
+                };
+            };
+            responses: {
+                /** @description Mesure modifiée */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mesure"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Fiche non validée ou risque inactif */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/mesures/{uuid}/suivis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter un point de suivi, qui met à jour le statut, l'avancement et le coût exécuté
+         * @description Date du jour ou passée, pas avant le dernier point. Un avancement ou un coût omis garde la valeur précédente.
+         *     REALISEE fixe la fin réelle à la date du point (pas avant le début) ; un autre statut l'efface.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SuiviSaisie"];
+                };
+            };
+            responses: {
+                /** @description Point ajouté ; la mesure à jour */
+                201: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mesure"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Fiche non validée ou risque inactif */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mesures/{uuid}/justificatifs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Joindre un justificatif (PDF, Word, Excel ou image, 10 Mo au plus), analysé par l'antivirus */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        libelle: string;
+                        /** Format: binary */
+                        fichier: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Justificatif joint ; la mesure à jour */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mesure"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Fiche non validée ou risque inactif */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mesures/{uuid}/justificatifs/{justificatif}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+                justificatif: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un justificatif */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                    justificatif: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Justificatif retiré */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Fiche non validée ou risque inactif */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mesures/{uuid}/justificatifs/{justificatif}/lien": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+                justificatif: string;
+            };
+            cookie?: never;
+        };
+        /** Lien signé de 5 minutes vers un justificatif, s'il est déclaré sain */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                    justificatif: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Lien */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            url: string;
+                            /** Format: date-time */
+                            expire_le: string;
+                        };
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+                /** @description Fichier en cours d'analyse antivirus ou infecté */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/methodes": {
         parameters: {
             query?: never;
@@ -1391,6 +1803,11 @@ export interface components {
         StatutMesure: "PLANIFIEE" | "EN_COURS" | "REALISEE" | "SUSPENDUE";
         /** @description Mesure d'atténuation prise en compte par l'évaluation (figée avec elle une fois validée). Coûts en milliards de CDF. */
         MesureAttenuation: {
+            /**
+             * Format: uuid
+             * @description Mesure du risque dont cette ligne est la photo (même fiche), ou null
+             */
+            mesure_uuid?: string | null;
             intitule: string;
             objectif?: string | null;
             description: string;
@@ -1408,6 +1825,163 @@ export interface components {
             date_fin_prevue?: string | null;
             resultat?: string | null;
             indicateur?: string | null;
+        };
+        /**
+         * @description Statut d'exécution d'une mesure du risque ; seuls PLANIFIEE et EN_COURS se choisissent à la création.
+         * @enum {string}
+         */
+        StatutMesureRisque: "PLANIFIEE" | "EN_COURS" | "REALISEE" | "SUSPENDUE" | "ABANDONNEE";
+        /** @description Modification partielle ; seuls les champs envoyés changent. Montants en milliards de CDF. */
+        MesureModification: {
+            intitule?: string;
+            objectif?: string | null;
+            description?: string;
+            responsable?: string | null;
+            institution?: string | null;
+            /** Format: date */
+            date_debut?: string | null;
+            /**
+             * Format: date
+             * @description Pas avant date_debut
+             */
+            date_fin_prevue?: string | null;
+            cout_estime?: number | null;
+            /** @description Période du coût : 2026, 2026-T1, 2026-S1 ou 2026-M01 */
+            periode_cout?: string | null;
+            source_cout?: string | null;
+            /** @description Indicateur de résultat */
+            indicateur?: string | null;
+            resultats?: string | null;
+            commentaire?: string | null;
+        };
+        MesureSaisie: components["schemas"]["MesureModification"] & {
+            /** @enum {string} */
+            statut: "PLANIFIEE" | "EN_COURS";
+        };
+        SuiviSaisie: {
+            /**
+             * Format: date
+             * @description Aujourd'hui ou avant, pas avant le dernier point
+             */
+            date_suivi: string;
+            /** @description En %, omis : valeur précédente */
+            avancement?: number | null;
+            /** @description Cumul exécuté, omis : valeur précédente */
+            cout_execute?: number | null;
+            statut: components["schemas"]["StatutMesureRisque"];
+            commentaire: string;
+        };
+        MesureResume: {
+            /** Format: uuid */
+            uuid: string;
+            /** @example RB-2026-0007-M02 */
+            reference: string;
+            intitule: string;
+            statut: components["schemas"]["StatutMesureRisque"];
+            responsable: string | null;
+            institution: string | null;
+            /** Format: date */
+            date_debut: string | null;
+            /** Format: date */
+            date_fin_prevue: string | null;
+            /** Format: date */
+            date_fin_reelle: string | null;
+            /** @description Fin prévue passée sans que la mesure soit réalisée ou abandonnée */
+            en_retard: boolean;
+            /** @description % */
+            avancement: number | null;
+            cout_estime: number | null;
+            cout_execute: number | null;
+            taux_execution: components["schemas"]["ResultatCalcul"];
+            /** @enum {string} */
+            unite_montant: "MDS_CDF";
+            /** Format: date */
+            dernier_suivi: string | null;
+        };
+        SuiviMesure: {
+            /** Format: date */
+            date_suivi: string;
+            avancement: number | null;
+            cout_execute: number | null;
+            statut: components["schemas"]["StatutMesureRisque"];
+            commentaire: string;
+            auteur: string | null;
+            /** Format: date-time */
+            cree_le: string;
+        };
+        JustificatifMesure: {
+            /** Format: uuid */
+            uuid: string;
+            libelle: string;
+            fichier: {
+                nom: string;
+                taille: number;
+                /** @enum {string} */
+                statut_analyse: "EN_ATTENTE" | "SAIN" | "INFECTE";
+            };
+            auteur: string | null;
+            /** Format: date-time */
+            cree_le: string;
+        };
+        Mesure: components["schemas"]["MesureResume"] & {
+            fiche: {
+                /** Format: uuid */
+                uuid: string;
+                reference: string;
+                intitule: string;
+            };
+            objectif: string | null;
+            description: string;
+            periode_cout: string | null;
+            source_cout: string | null;
+            indicateur: string | null;
+            resultats: string | null;
+            commentaire: string | null;
+            /** @description Du plus récent au plus ancien */
+            suivis: components["schemas"]["SuiviMesure"][];
+            justificatifs: components["schemas"]["JustificatifMesure"][];
+            auteur: string | null;
+            /** Format: date-time */
+            cree_le: string;
+            peut_gerer: boolean;
+            version: number;
+        };
+        /**
+         * @description Mesures abandonnées exclues de l'avancement moyen et des coûts. Le taux d'exécution porte sur
+         *     les seules mesures dont les deux coûts sont connus.
+         */
+        SyntheseMesures: {
+            nombre: number;
+            par_statut: {
+                PLANIFIEE: number;
+                EN_COURS: number;
+                REALISEE: number;
+                SUSPENDUE: number;
+                ABANDONNEE: number;
+            };
+            en_retard: number;
+            avancement_moyen: components["schemas"]["ResultatCalcul"];
+            cout_estime_total: number;
+            cout_execute_total: number;
+            mesures_sans_cout: number;
+            taux_execution: components["schemas"]["ResultatCalcul"];
+            /** @enum {string} */
+            unite_montant: "MDS_CDF";
+            /** @description Dernière évaluation validée du risque, ou null */
+            evaluation: null | {
+                /** Format: uuid */
+                uuid: string;
+                numero: number;
+                periode: string;
+                score: number | null;
+                score_residuel: number | null;
+                /** @description % */
+                variation_criticite: number | null;
+                perte_attendue: number | null;
+                perte_attendue_residuelle: number | null;
+                reduction_perte: components["schemas"]["ResultatCalcul"];
+                reduction_perte_relative: components["schemas"]["ResultatCalcul"];
+            };
         };
         /**
          * @description Saisie seule : les valeurs calculées sont refaites par l'API. Une justification est exigée avec la

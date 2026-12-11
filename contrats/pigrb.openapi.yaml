@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.6.0
+  version: 0.7.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a : registre des risques budgétaires (RRB) —
     nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
     Étape 5b : paramètres méthodologiques versionnés, évaluations versionnées (brute et résiduelle)
     calculées par l'API, comparaison des évaluations et cartographie (matrice 5 × 5, classement).
+    Étape 5c : mesures d'atténuation rattachées au risque, points de suivi d'exécution (statut,
+    avancement, coût exécuté), justificatifs, taux d'exécution et réduction de la perte attendue.
     Référence fonctionnelle : document de la DEAMB ; conception : docs/pigrb-proposition.md.
 
     Mêmes conventions que contrats/noyau.openapi.yaml : snake_case, dates ISO 8601, objets désignés
@@ -27,6 +29,8 @@ tags:
     description: Registre des risques budgétaires (RRB) et circuit de validation des fiches
   - name: Evaluation
     description: Évaluations versionnées d'un risque, calculées par l'API
+  - name: Mesures
+    description: Mesures d'atténuation d'un risque et suivi de leur exécution
   - name: Methode
     description: Versions des paramètres méthodologiques (bornes, classes, règles)
   - name: Cartographie
@@ -486,6 +490,183 @@ paths:
               schema: { type: array, items: { $ref: '#/components/schemas/EtapeEvaluation' } }
         '404': { $ref: '#/components/responses/Introuvable' }
 
+  /fiches/{uuid}/mesures:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Mesures]
+      summary: Mesures d'atténuation du risque, avec leur synthèse
+      description: |
+        Visible de tous ceux qui voient la fiche. La synthèse reprend l'effet attendu d'après la
+        dernière évaluation validée (variation de criticité, réduction de la perte attendue).
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Mesures
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [donnees, synthese, peut_gerer, obstacle]
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/MesureResume' } }
+                  synthese: { $ref: '#/components/schemas/SyntheseMesures' }
+                  peut_gerer: { type: boolean, description: Le compte peut créer et suivre des mesures sur ce risque maintenant }
+                  obstacle: { type: [string, 'null'], description: 'Pourquoi le risque ne peut pas recevoir de mesure (fiche non validée, risque inactif)' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    post:
+      tags: [Mesures]
+      summary: Créer une mesure (numérotée dans le risque, référence <fiche>-M01)
+      description: |
+        Seulement pour un risque ACTIF dont la fiche est VALIDE (409 sinon). Une nouvelle mesure est
+        PLANIFIEE ou EN_COURS ; l'avancement, le coût exécuté et les autres statuts passent par les points de suivi.
+      x-permission: pigrb.mesure.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MesureSaisie' }
+      responses:
+        '201':
+          description: Mesure créée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mesure' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Fiche non validée ou risque inactif }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /mesures/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Mesures]
+      summary: Détail d'une mesure, avec ses points de suivi et ses justificatifs
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Mesure
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mesure' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Mesures]
+      summary: Modifier la description d'une mesure (le statut et l'exécution passent par les points de suivi)
+      x-permission: pigrb.mesure.gerer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MesureModification' }
+      responses:
+        '200':
+          description: Mesure modifiée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mesure' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Fiche non validée ou risque inactif }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /mesures/{uuid}/suivis:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Mesures]
+      summary: Ajouter un point de suivi, qui met à jour le statut, l'avancement et le coût exécuté
+      description: |
+        Date du jour ou passée, pas avant le dernier point. Un avancement ou un coût omis garde la valeur précédente.
+        REALISEE fixe la fin réelle à la date du point (pas avant le début) ; un autre statut l'efface.
+      x-permission: pigrb.mesure.gerer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SuiviSaisie' }
+      responses:
+        '201':
+          description: Point ajouté ; la mesure à jour
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mesure' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Fiche non validée ou risque inactif }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /mesures/{uuid}/justificatifs:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Mesures]
+      summary: Joindre un justificatif (PDF, Word, Excel ou image, 10 Mo au plus), analysé par l'antivirus
+      x-permission: pigrb.mesure.gerer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [libelle, fichier]
+              properties:
+                libelle: { type: string, maxLength: 255 }
+                fichier: { type: string, format: binary }
+      responses:
+        '201':
+          description: Justificatif joint ; la mesure à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mesure' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Fiche non validée ou risque inactif }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /mesures/{uuid}/justificatifs/{justificatif}:
+    parameters:
+      - { $ref: '#/components/parameters/Uuid' }
+      - { name: justificatif, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [Mesures]
+      summary: Retirer un justificatif
+      x-permission: pigrb.mesure.gerer
+      responses:
+        '204': { description: Justificatif retiré }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Fiche non validée ou risque inactif }
+
+  /mesures/{uuid}/justificatifs/{justificatif}/lien:
+    parameters:
+      - { $ref: '#/components/parameters/Uuid' }
+      - { name: justificatif, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Mesures]
+      summary: Lien signé de 5 minutes vers un justificatif, s'il est déclaré sain
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Lien
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, expire_le]
+                properties:
+                  url: { type: string }
+                  expire_le: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Fichier en cours d'analyse antivirus ou infecté }
+
   /methodes:
     get:
       tags: [Methode]
@@ -911,6 +1092,7 @@ components:
       description: Mesure d'atténuation prise en compte par l'évaluation (figée avec elle une fois validée). Coûts en milliards de CDF.
       required: [intitule, description, statut]
       properties:
+        mesure_uuid: { type: [string, 'null'], format: uuid, description: 'Mesure du risque dont cette ligne est la photo (même fiche), ou null' }
         intitule: { type: string, maxLength: 255 }
         objectif: { type: [string, 'null'], maxLength: 500 }
         description: { type: string, maxLength: 5000 }
@@ -923,6 +1105,169 @@ components:
         date_fin_prevue: { type: [string, 'null'], format: date, description: 'Pas avant date_debut' }
         resultat: { type: [string, 'null'], maxLength: 5000 }
         indicateur: { type: [string, 'null'], maxLength: 5000 }
+
+    StatutMesureRisque:
+      type: string
+      description: Statut d'exécution d'une mesure du risque ; seuls PLANIFIEE et EN_COURS se choisissent à la création.
+      enum: [PLANIFIEE, EN_COURS, REALISEE, SUSPENDUE, ABANDONNEE]
+
+    MesureModification:
+      type: object
+      description: Modification partielle ; seuls les champs envoyés changent. Montants en milliards de CDF.
+      properties:
+        intitule: { type: string, maxLength: 255 }
+        objectif: { type: [string, 'null'], maxLength: 500 }
+        description: { type: string, maxLength: 5000 }
+        responsable: { type: [string, 'null'], maxLength: 255 }
+        institution: { type: [string, 'null'], maxLength: 255 }
+        date_debut: { type: [string, 'null'], format: date }
+        date_fin_prevue: { type: [string, 'null'], format: date, description: 'Pas avant date_debut' }
+        cout_estime: { type: [number, 'null'], minimum: 0 }
+        periode_cout: { type: [string, 'null'], description: 'Période du coût : 2026, 2026-T1, 2026-S1 ou 2026-M01' }
+        source_cout: { type: [string, 'null'], maxLength: 255 }
+        indicateur: { type: [string, 'null'], maxLength: 5000, description: Indicateur de résultat }
+        resultats: { type: [string, 'null'], maxLength: 10000 }
+        commentaire: { type: [string, 'null'], maxLength: 10000 }
+
+    MesureSaisie:
+      allOf:
+        - { $ref: '#/components/schemas/MesureModification' }
+        - type: object
+          required: [intitule, description, statut]
+          properties:
+            statut: { type: string, enum: [PLANIFIEE, EN_COURS] }
+
+    SuiviSaisie:
+      type: object
+      required: [date_suivi, statut, commentaire]
+      properties:
+        date_suivi: { type: string, format: date, description: 'Aujourd''hui ou avant, pas avant le dernier point' }
+        avancement: { type: [number, 'null'], minimum: 0, maximum: 100, description: 'En %, omis : valeur précédente' }
+        cout_execute: { type: [number, 'null'], minimum: 0, description: 'Cumul exécuté, omis : valeur précédente' }
+        statut: { $ref: '#/components/schemas/StatutMesureRisque' }
+        commentaire: { type: string, minLength: 3, maxLength: 5000 }
+
+    MesureResume:
+      type: object
+      required: [uuid, reference, intitule, statut, responsable, institution, date_debut, date_fin_prevue, date_fin_reelle,
+        en_retard, avancement, cout_estime, cout_execute, taux_execution, unite_montant, dernier_suivi]
+      properties:
+        uuid: { type: string, format: uuid }
+        reference: { type: string, example: RB-2026-0007-M02 }
+        intitule: { type: string }
+        statut: { $ref: '#/components/schemas/StatutMesureRisque' }
+        responsable: { type: [string, 'null'] }
+        institution: { type: [string, 'null'] }
+        date_debut: { type: [string, 'null'], format: date }
+        date_fin_prevue: { type: [string, 'null'], format: date }
+        date_fin_reelle: { type: [string, 'null'], format: date }
+        en_retard: { type: boolean, description: Fin prévue passée sans que la mesure soit réalisée ou abandonnée }
+        avancement: { type: [number, 'null'], description: '%' }
+        cout_estime: { type: [number, 'null'] }
+        cout_execute: { type: [number, 'null'] }
+        taux_execution: { $ref: '#/components/schemas/ResultatCalcul' }
+        unite_montant: { type: string, enum: [MDS_CDF] }
+        dernier_suivi: { type: [string, 'null'], format: date }
+
+    SuiviMesure:
+      type: object
+      required: [date_suivi, avancement, cout_execute, statut, commentaire, auteur, cree_le]
+      properties:
+        date_suivi: { type: string, format: date }
+        avancement: { type: [number, 'null'] }
+        cout_execute: { type: [number, 'null'] }
+        statut: { $ref: '#/components/schemas/StatutMesureRisque' }
+        commentaire: { type: string }
+        auteur: { type: [string, 'null'] }
+        cree_le: { type: string, format: date-time }
+
+    JustificatifMesure:
+      type: object
+      required: [uuid, libelle, fichier, auteur, cree_le]
+      properties:
+        uuid: { type: string, format: uuid }
+        libelle: { type: string }
+        fichier:
+          type: object
+          required: [nom, taille, statut_analyse]
+          properties:
+            nom: { type: string }
+            taille: { type: integer }
+            statut_analyse: { type: string, enum: [EN_ATTENTE, SAIN, INFECTE] }
+        auteur: { type: [string, 'null'] }
+        cree_le: { type: string, format: date-time }
+
+    Mesure:
+      allOf:
+        - { $ref: '#/components/schemas/MesureResume' }
+        - type: object
+          required: [fiche, objectif, description, periode_cout, source_cout, indicateur, resultats, commentaire,
+            suivis, justificatifs, auteur, cree_le, peut_gerer, version]
+          properties:
+            fiche:
+              type: object
+              required: [uuid, reference, intitule]
+              properties:
+                uuid: { type: string, format: uuid }
+                reference: { type: string }
+                intitule: { type: string }
+            objectif: { type: [string, 'null'] }
+            description: { type: string }
+            periode_cout: { type: [string, 'null'] }
+            source_cout: { type: [string, 'null'] }
+            indicateur: { type: [string, 'null'] }
+            resultats: { type: [string, 'null'] }
+            commentaire: { type: [string, 'null'] }
+            suivis: { type: array, description: Du plus récent au plus ancien, items: { $ref: '#/components/schemas/SuiviMesure' } }
+            justificatifs: { type: array, items: { $ref: '#/components/schemas/JustificatifMesure' } }
+            auteur: { type: [string, 'null'] }
+            cree_le: { type: string, format: date-time }
+            peut_gerer: { type: boolean }
+            version: { type: integer }
+
+    SyntheseMesures:
+      type: object
+      description: |
+        Mesures abandonnées exclues de l'avancement moyen et des coûts. Le taux d'exécution porte sur
+        les seules mesures dont les deux coûts sont connus.
+      required: [nombre, par_statut, en_retard, avancement_moyen, cout_estime_total, cout_execute_total,
+        mesures_sans_cout, taux_execution, unite_montant, evaluation]
+      properties:
+        nombre: { type: integer }
+        par_statut:
+          type: object
+          required: [PLANIFIEE, EN_COURS, REALISEE, SUSPENDUE, ABANDONNEE]
+          properties:
+            PLANIFIEE: { type: integer }
+            EN_COURS: { type: integer }
+            REALISEE: { type: integer }
+            SUSPENDUE: { type: integer }
+            ABANDONNEE: { type: integer }
+        en_retard: { type: integer }
+        avancement_moyen: { $ref: '#/components/schemas/ResultatCalcul' }
+        cout_estime_total: { type: number }
+        cout_execute_total: { type: number }
+        mesures_sans_cout: { type: integer }
+        taux_execution: { $ref: '#/components/schemas/ResultatCalcul' }
+        unite_montant: { type: string, enum: [MDS_CDF] }
+        evaluation:
+          description: Dernière évaluation validée du risque, ou null
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [uuid, numero, periode, score, score_residuel, variation_criticite, perte_attendue,
+                perte_attendue_residuelle, reduction_perte, reduction_perte_relative]
+              properties:
+                uuid: { type: string, format: uuid }
+                numero: { type: integer }
+                periode: { type: string }
+                score: { type: [integer, 'null'] }
+                score_residuel: { type: [integer, 'null'] }
+                variation_criticite: { type: [number, 'null'], description: '%' }
+                perte_attendue: { type: [number, 'null'] }
+                perte_attendue_residuelle: { type: [number, 'null'] }
+                reduction_perte: { $ref: '#/components/schemas/ResultatCalcul' }
+                reduction_perte_relative: { $ref: '#/components/schemas/ResultatCalcul' }
 
     EvaluationModification:
       type: object

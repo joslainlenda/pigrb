@@ -7,6 +7,7 @@ use App\Modules\Pigrb\Models\Evaluation;
 use App\Modules\Pigrb\Models\EvaluationMesure;
 use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\FicheSource;
+use App\Modules\Pigrb\Models\MesureAttenuation;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -95,6 +96,7 @@ final class SaisieEvaluation
             'mesures.*.date_fin_prevue' => ['nullable', 'date_format:Y-m-d'],
             'mesures.*.resultat' => $texte(5000),
             'mesures.*.indicateur' => $texte(5000),
+            'mesures.*.mesure_uuid' => ['nullable', 'uuid'],
             'sources' => ['present', 'array'],
             'sources.*' => ['uuid', 'distinct'],
         ], [
@@ -135,6 +137,7 @@ final class SaisieEvaluation
             $impacts[] = $ligne;
         }
 
+        $mesuresDuRisque = MesureAttenuation::query()->where('fiche_id', $fiche->id)->pluck('id', 'uuid');
         $mesures = [];
         foreach (is_array($valide['mesures'] ?? null) ? array_values($valide['mesures']) : [] as $rang => $mesure) {
             $ligne = [];
@@ -144,6 +147,15 @@ final class SaisieEvaluation
             }
             $ligne['cout_estime'] = self::decimal($ligne['cout_estime']);
             $ligne['cout_reel'] = self::decimal($ligne['cout_reel']);
+            $lien = is_array($mesure) ? ($mesure['mesure_uuid'] ?? null) : null;
+            $ligne['mesure_id'] = null;
+            if (is_string($lien)) {
+                $id = $mesuresDuRisque->get($lien);
+                if (! is_int($id)) {
+                    throw ValidationException::withMessages(["mesures.{$rang}.mesure_uuid" => 'Cette mesure n\'appartient pas au risque évalué.']);
+                }
+                $ligne['mesure_id'] = $id;
+            }
             if (is_string($ligne['date_debut']) && is_string($ligne['date_fin_prevue']) && $ligne['date_fin_prevue'] < $ligne['date_debut']) {
                 throw ValidationException::withMessages(["mesures.{$rang}.date_fin_prevue" => 'La fin prévue d\'une mesure ne peut pas précéder son début.']);
             }
@@ -190,12 +202,13 @@ final class SaisieEvaluation
             ->map(fn ($i) => array_intersect_key($i->getAttributes(), array_flip(self::CHAMPS_IMPACT)))
             ->map(fn (array $i) => array_merge($i, ['montant' => self::decimal($i['montant'] ?? null), 'pib' => self::decimal($i['pib'] ?? null)]))
             ->values()->all();
-        $saisie['mesures'] = $evaluation->mesures()->get()
+        $saisie['mesures'] = $evaluation->mesures()->with('mesure')->get()
             ->map(fn (EvaluationMesure $m) => array_merge(array_intersect_key($m->getAttributes(), array_flip(self::CHAMPS_MESURE)), [
                 'cout_estime' => $m->cout_estime,
                 'cout_reel' => $m->cout_reel,
                 'date_debut' => $m->date_debut?->toDateString(),
                 'date_fin_prevue' => $m->date_fin_prevue?->toDateString(),
+                'mesure_uuid' => $m->mesure?->uuid,
             ]))
             ->values()->all();
         $saisie['sources'] = $evaluation->sources()->pluck('uuid')->sort()->values()->all();

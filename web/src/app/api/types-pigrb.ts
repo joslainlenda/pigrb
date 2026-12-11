@@ -1,5 +1,5 @@
 // Types du module PIGRB tirés du contrat (pigrb.ts généré depuis contrats/pigrb.openapi.yaml, à ne pas modifier à la main).
-import type { components } from './pigrb';
+import type { components, paths } from './pigrb';
 
 type Schemas = components['schemas'];
 
@@ -27,6 +27,19 @@ export type ImpactSaisie = Schemas['ImpactSaisie'];
 export type ImpactEvaluation = Schemas['ImpactEvaluation'];
 export type StatutMesure = Schemas['StatutMesure'];
 export type MesureAttenuation = Schemas['MesureAttenuation'];
+
+// Étape 5c : mesures d'atténuation du risque et leur suivi.
+export type StatutMesureRisque = Schemas['StatutMesureRisque'];
+export type MesureResume = Schemas['MesureResume'];
+export type Mesure = Schemas['Mesure'];
+export type MesureSaisie = Schemas['MesureSaisie'];
+export type MesureModification = Schemas['MesureModification'];
+export type SuiviSaisie = Schemas['SuiviSaisie'];
+export type SuiviMesure = Schemas['SuiviMesure'];
+export type JustificatifMesure = Schemas['JustificatifMesure'];
+export type SyntheseMesures = Schemas['SyntheseMesures'];
+/** Réponse de GET /fiches/{uuid}/mesures : mesures, synthèse, droit de gérer et obstacle. */
+export type ListeMesures = paths['/fiches/{uuid}/mesures']['get']['responses']['200']['content']['application/json'];
 /** EvaluationSaisie du contrat : EvaluationModification avec ces champs obligatoires. */
 export type EvaluationSaisie = Schemas['EvaluationModification'] &
   Required<

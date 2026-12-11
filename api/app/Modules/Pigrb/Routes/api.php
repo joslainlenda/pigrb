@@ -3,6 +3,7 @@
 use App\Modules\Pigrb\Http\Controllers\CartographieController;
 use App\Modules\Pigrb\Http\Controllers\EvaluationController;
 use App\Modules\Pigrb\Http\Controllers\FicheRisqueController;
+use App\Modules\Pigrb\Http\Controllers\MesureController;
 use App\Modules\Pigrb\Http\Controllers\MethodeController;
 use App\Modules\Pigrb\Http\Controllers\NomenclatureController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,8 @@ Route::middleware(['auth:sanctum', 'compte.actif', 'permission:pigrb.risque.cons
         Route::delete('sources/{source}', [FicheRisqueController::class, 'retirerSource'])->whereUuid('source')
             ->middleware('permission:pigrb.risque.saisir')->name('sources.retirer');
         Route::get('sources/{source}/lien', [FicheRisqueController::class, 'lienSource'])->whereUuid('source')->name('sources.lien');
+        Route::get('mesures', [MesureController::class, 'index'])->name('mesures');
+        Route::post('mesures', [MesureController::class, 'store'])->middleware('permission:pigrb.mesure.gerer')->name('mesures.creer');
         Route::get('evaluations', [EvaluationController::class, 'index'])->name('evaluations');
         Route::post('evaluations', [EvaluationController::class, 'store'])->middleware('permission:pigrb.risque.evaluer')->name('evaluations.creer');
     });
@@ -43,6 +46,16 @@ Route::middleware(['auth:sanctum', 'compte.actif', 'permission:pigrb.risque.cons
         Route::post('transitions', [EvaluationController::class, 'transition'])
             ->middleware('permission:pigrb.risque.evaluer|pigrb.risque.valider')->name('transitions');
         Route::get('historique', [EvaluationController::class, 'historique'])->name('historique');
+    });
+    // Étape 5c : mesures d'atténuation et leur suivi.
+    Route::prefix('mesures/{uuid}')->whereUuid('uuid')->name('mesures.')->group(function () {
+        Route::get('', [MesureController::class, 'show'])->name('show');
+        Route::patch('', [MesureController::class, 'update'])->middleware('permission:pigrb.mesure.gerer')->name('update');
+        Route::post('suivis', [MesureController::class, 'suivre'])->middleware('permission:pigrb.mesure.gerer')->name('suivis');
+        Route::post('justificatifs', [MesureController::class, 'ajouterJustificatif'])->middleware('permission:pigrb.mesure.gerer')->name('justificatifs.ajouter');
+        Route::delete('justificatifs/{justificatif}', [MesureController::class, 'retirerJustificatif'])->whereUuid('justificatif')
+            ->middleware('permission:pigrb.mesure.gerer')->name('justificatifs.retirer');
+        Route::get('justificatifs/{justificatif}/lien', [MesureController::class, 'lienJustificatif'])->whereUuid('justificatif')->name('justificatifs.lien');
     });
     Route::get('methodes', [MethodeController::class, 'index'])->name('methodes.index');
     Route::post('methodes', [MethodeController::class, 'store'])->middleware('permission:pigrb.methode.gerer')->name('methodes.store');

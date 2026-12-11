@@ -147,6 +147,12 @@ class FicheRisque extends Model
         return $this->hasMany(FicheCommentaire::class, 'fiche_id');
     }
 
+    /** @return HasMany<MesureAttenuation, $this> */
+    public function mesures(): HasMany
+    {
+        return $this->hasMany(MesureAttenuation::class, 'fiche_id')->orderBy('numero');
+    }
+
     /** @return HasMany<Evaluation, $this> */
     public function evaluations(): HasMany
     {

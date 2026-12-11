@@ -5,7 +5,7 @@ namespace App\Modules\Pigrb\Acces;
 /**
  * Permissions et rôles du module PIGRB (docs/pigrb-proposition.md, section 5).
  * Les rôles suivent la section 15 de la référence ; la répartition est à valider par la DEAMB.
- * Les permissions des étapes suivantes (mesures, alertes, données, simulations, DRB)
+ * Les permissions des étapes suivantes (alertes, données, simulations, DRB)
  * seront ajoutées avec elles.
  */
 final class CataloguePigrb
@@ -25,6 +25,7 @@ final class CataloguePigrb
         'pigrb.risque.valider_technique' => ['Vérifier une fiche, demander une correction, valider techniquement', false, false],
         'pigrb.risque.valider' => ['Valider définitivement une fiche de risque', false, false],
         'pigrb.risque.cloturer' => ['Clôturer une fiche de risque validée', false, false],
+        'pigrb.mesure.gerer' => ['Créer, modifier et suivre les mesures d\'atténuation des risques', false, false],
         'pigrb.referentiel.gerer' => ['Gérer la nomenclature des risques', false, false],
         'pigrb.methode.gerer' => ['Publier une version des paramètres méthodologiques', false, false],
     ];
@@ -38,11 +39,11 @@ final class CataloguePigrb
         'PIGRB_LECTEUR' => ['Lecteur PIGRB', 'Consultation du registre et des tableaux de bord.', [
             'pigrb.risque.consulter',
         ]],
-        'PIGRB_SAISIE' => ['Agent de saisie PIGRB', 'Création des fiches, sources, soumission et réponse aux corrections.', [
-            'pigrb.risque.consulter', 'pigrb.risque.saisir',
+        'PIGRB_SAISIE' => ['Agent de saisie PIGRB', 'Création des fiches, sources, soumission, réponse aux corrections et suivi des mesures.', [
+            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.mesure.gerer',
         ]],
-        'PIGRB_ANALYSTE' => ['Analyste PIGRB', 'Saisie des fiches, vérification et validation technique des fiches des autres, évaluation des risques.', [
-            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.risque.valider_technique', 'pigrb.risque.evaluer',
+        'PIGRB_ANALYSTE' => ['Analyste PIGRB', 'Saisie des fiches, vérification et validation technique des fiches des autres, évaluation des risques, suivi des mesures.', [
+            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.risque.valider_technique', 'pigrb.risque.evaluer', 'pigrb.mesure.gerer',
         ]],
         'PIGRB_SUPERVISEUR' => ['Superviseur PIGRB', 'Validation finale et clôture des fiches, validation des évaluations.', [
             'pigrb.risque.consulter', 'pigrb.risque.valider', 'pigrb.risque.cloturer',

@@ -48,7 +48,7 @@ final class PresentationEvaluation
     /** @return array<string, mixed> */
     public function detail(Evaluation $e, FicheRisque $fiche, CompteUtilisateur $moi): array
     {
-        $e->loadMissing(['auteur.agent', 'validateur.agent', 'methode', 'impacts', 'mesures', 'sources.document']);
+        $e->loadMissing(['auteur.agent', 'validateur.agent', 'methode', 'impacts', 'mesures.mesure', 'sources.document']);
 
         return $this->resume($e) + [
             'fiche' => ['uuid' => $fiche->uuid, 'reference' => $fiche->reference, 'intitule' => $fiche->intitule],
@@ -99,6 +99,7 @@ final class PresentationEvaluation
                 'date_fin_prevue' => $m->date_fin_prevue?->toDateString(),
                 'resultat' => $m->resultat,
                 'indicateur' => $m->indicateur,
+                'mesure_uuid' => $m->mesure?->uuid,
             ])->values()->all(),
             'sources' => $e->sources->sortBy('id')->map(fn (FicheSource $s) => [
                 'uuid' => $s->uuid,
