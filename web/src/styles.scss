@@ -714,6 +714,10 @@ textarea {
   &[data-statut='VALIDEE'] .statut__point {
     background: #22a84a;
   }
+  /* DRB (PIGRB) : diffusée après validation. */
+  &[data-statut='DIFFUSEE'] .statut__point {
+    background: #006e9e;
+  }
   &[data-statut='CLOTURE'] .statut__point {
     background: #3f3f46;
   }
@@ -1076,4 +1080,24 @@ pg-coque {
 }
 .filtres > .filtres__droite {
   margin-left: auto;
+}
+
+/* Impression (DRB et toute page) : seule la zone principale, sans le cadre de l'application. */
+@media print {
+  .bande,
+  .menu,
+  .barre,
+  .pas-imprime {
+    display: none !important;
+  }
+  .coque,
+  .principal {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
 }

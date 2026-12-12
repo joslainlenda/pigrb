@@ -289,6 +289,49 @@ export const routes: Routes = [
         canActivate: [exigePermission('pigrb.risque.consulter')],
         loadComponent: () => import('./pigrb/passifs/passif-page').then((m) => m.PassifPage),
       },
+      // Étape 5h : tableau de bord et DRB.
+      {
+        path: 'pilotage',
+        title: 'Tableau de bord des risques · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/pilotage/pilotage-page').then((m) => m.PilotagePage),
+      },
+      {
+        path: 'drb',
+        title: 'Déclarations sur les risques budgétaires · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/drb/drb-liste').then((m) => m.DrbListe),
+      },
+      {
+        path: 'drb/criteres',
+        title: 'Critères de sélection de la DRB · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/drb/drb-criteres').then((m) => m.DrbCriteres),
+      },
+      {
+        path: 'drb/nouvelle',
+        title: 'Nouvelle DRB · PIGRB',
+        canActivate: [exigePermission('pigrb.drb.preparer')],
+        loadComponent: () => import('./pigrb/drb/drb-formulaire').then((m) => m.DrbFormulaire),
+      },
+      {
+        path: 'drb/:uuid/modifier',
+        title: 'Modifier une DRB · PIGRB',
+        canActivate: [exigePermission('pigrb.drb.preparer')],
+        loadComponent: () => import('./pigrb/drb/drb-formulaire').then((m) => m.DrbFormulaire),
+      },
+      {
+        path: 'drb/:uuid/document',
+        title: 'DRB, version imprimable · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/drb/drb-impression').then((m) => m.DrbImpression),
+      },
+      {
+        path: 'drb/:uuid',
+        title: 'DRB · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/drb/drb-page').then((m) => m.DrbPage),
+      },
       {
         path: 'mot-de-passe',
         title: 'Mon mot de passe · PIGRB',

@@ -1,0 +1,217 @@
+/* Tableau de bord des risques (PIGRB 5h). */
+@use '../../ui/criticite' as *;
+
+.pilotage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 24px 32px;
+}
+
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.carte-chiffre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--pg-ligne);
+  border-radius: 12px;
+  background: var(--pg-surface);
+  font-size: 13.5px;
+
+  &__titre {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--pg-texte);
+  }
+  &__valeur {
+    font-size: 26px;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    color: var(--pg-texte-fort);
+  }
+  &__detail {
+    color: var(--pg-texte-doux);
+  }
+  &--alerte &__valeur {
+    color: var(--pg-danger);
+  }
+}
+
+.grille-pilotage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panneau {
+  padding: 14px 16px;
+  border: 1px solid var(--pg-ligne);
+  border-radius: 12px;
+  background: var(--pg-surface);
+
+  h2 {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 15px;
+  }
+  &__tete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    h2 {
+      margin-bottom: 6px;
+    }
+  }
+}
+
+.a-traiter {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--pg-ligne);
+  }
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 36px;
+    color: var(--pg-texte);
+    font-size: 14px;
+    text-decoration: none;
+
+    &:hover span:first-child {
+      text-decoration: underline;
+    }
+  }
+  &__nombre {
+    min-width: 28px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--pg-surface-douce);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: center;
+  }
+  &--vide a {
+    color: var(--pg-texte-doux);
+  }
+  &--vide .a-traiter__nombre {
+    font-weight: 400;
+  }
+}
+
+.tableau-compact {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th,
+  td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--pg-ligne);
+    text-align: left;
+  }
+  thead th {
+    color: var(--pg-texte-doux);
+    font-weight: 500;
+  }
+  tbody th {
+    font-weight: 500;
+  }
+  .nombre {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .code {
+    margin-right: 6px;
+  }
+}
+
+.pastille-classe {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--pg-surface-douce);
+  font-size: 13px;
+  font-weight: 500;
+  @include rampe;
+}
+
+.legende {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pg-texte-doux);
+  font-size: 13px;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+.legende__plein,
+.legende__contour {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--pg-criticite-3);
+}
+.legende__contour {
+  border: 2px solid var(--pg-criticite-3);
+  background: transparent;
+}
+
+.chiffres-mesures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 10px;
+
+  div {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--pg-surface-douce);
+  }
+  dt {
+    color: var(--pg-texte-doux);
+    font-size: 13px;
+  }
+  dd {
+    margin: 2px 0 0;
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    color: var(--pg-texte-fort);
+  }
+}
+
+.defilement {
+  overflow-x: auto;
+}
+
+.aide {
+  margin: 8px 0 0;
+  color: var(--pg-texte-doux);
+  font-size: 13px;
+}

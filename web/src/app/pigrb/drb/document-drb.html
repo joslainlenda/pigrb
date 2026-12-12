@@ -1,0 +1,287 @@
+@let d = contenu();
+<article class="document" [attr.aria-label]="'Document ' + d.reference">
+  <header class="document__entete">
+    <p class="document__surtitre">
+      Ministère du Budget · Direction des Enquêtes et Analyses Macro-Budgétaires
+    </p>
+    <h2 class="document__titre">{{ d.intitule }}</h2>
+    <p class="document__meta">
+      {{ d.reference }} · exercice {{ d.exercice }} · document n° {{ d.numero_production }} produit
+      le {{ heure(d.produite_le) }} par {{ d.produite_par }}
+    </p>
+    @if (d.methode; as m) {
+      <p class="document__meta">
+        Méthode d'évaluation : {{ m.libelle }} ({{ m.code }}){{
+          m.statut === 'PROVISOIRE' ? ', provisoire, à valider par la DEAMB' : ''
+        }}. Montants en milliards de CDF.
+      </p>
+    }
+  </header>
+
+  @if (d.synthese) {
+    <section class="document__partie">
+      <h3>Synthèse</h3>
+      <p class="texte-long">{{ d.synthese }}</p>
+    </section>
+  }
+
+  <section class="document__partie">
+    <h3>Vue d'ensemble</h3>
+    <dl class="document__chiffres">
+      <div>
+        <dt>Risques retenus</dt>
+        <dd>{{ d.indicateurs.risques_retenus }}</dd>
+      </div>
+      <div>
+        <dt>Proposés par les critères</dt>
+        <dd>{{ d.indicateurs.proposes }}</dd>
+      </div>
+      <div>
+        <dt>Ajoutés hors critères</dt>
+        <dd>{{ d.indicateurs.ajoutes }}</dd>
+      </div>
+      <div>
+        <dt>Sans évaluation validée</dt>
+        <dd>{{ d.indicateurs.non_evalues }}</dd>
+      </div>
+    </dl>
+    <div class="document__colonnes">
+      <table class="tableau-donnees">
+        <caption>
+          Par classe de criticité
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Classe</th>
+            <th scope="col" class="nombre">Risques</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of d.par_classe; track c.code) {
+            <tr>
+              <td>
+                <span class="classe" [attr.data-rang]="rang(c.code)">{{ c.libelle }}</span>
+              </td>
+              <td class="nombre">{{ c.nombre }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <table class="tableau-donnees">
+        <caption>
+          Par famille
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Famille</th>
+            <th scope="col" class="nombre">Risques</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of d.par_famille; track f.code) {
+            <tr>
+              <td>{{ f.libelle }}</td>
+              <td class="nombre">{{ f.nombre }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (d.pertes_par_periode.length) {
+      <table class="tableau-donnees">
+        <caption>
+          Pertes attendues par période d'évaluation
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Période</th>
+            <th scope="col" class="nombre">Risques</th>
+            <th scope="col" class="nombre">Perte attendue brute</th>
+            <th scope="col" class="nombre">Perte attendue résiduelle</th>
+            <th scope="col" class="nombre">Non calculables</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of d.pertes_par_periode; track p.periode) {
+            <tr>
+              <td>{{ p.periode }}</td>
+              <td class="nombre">{{ p.risques }}</td>
+              <td class="nombre">
+                {{ p.perte_attendue === null ? 'n.c.' : nombre(p.perte_attendue) }}
+              </td>
+              <td class="nombre">
+                {{
+                  p.perte_attendue_residuelle === null
+                    ? 'n.c.'
+                    : nombre(p.perte_attendue_residuelle)
+                }}
+              </td>
+              <td class="nombre">{{ p.non_calculables }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="doux">
+        Les sommes ne retiennent que les pertes calculées ; « n.c. » : aucune ne l'est.
+      </p>
+    }
+  </section>
+
+  <section class="document__partie">
+    <div class="document__titre-partie">
+      <h3>Risques retenus</h3>
+      @if (refTRisques(); as t) {
+        <pg-exporter
+          class="pas-imprime"
+          [titre]="d.reference + ' risques retenus'"
+          [tableau]="t.nativeElement"
+        />
+      }
+    </div>
+    <table #tRisques class="tableau-donnees document__risques">
+      <thead>
+        <tr>
+          <th scope="col" class="nombre">Rang</th>
+          <th scope="col">Risque</th>
+          <th scope="col">Famille</th>
+          <th scope="col">Classe brute</th>
+          <th scope="col" class="nombre">Score</th>
+          <th scope="col" class="nombre">Perte attendue</th>
+          <th scope="col">Classe résiduelle</th>
+          <th scope="col">Origine</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of d.risques; track r.reference) {
+          <tr>
+            <td class="nombre">{{ r.rang }}</td>
+            <td>{{ r.reference }} · {{ r.intitule }}</td>
+            <td>{{ r.famille.libelle }}</td>
+            <td>
+              @if (r.evaluation?.classe; as k) {
+                <span class="classe" [attr.data-rang]="rang(k)">{{ libelleClasse(k) }}</span>
+              } @else {
+                <span class="doux">Non évalué</span>
+              }
+            </td>
+            <td class="nombre">{{ nombre(r.evaluation?.score) }}</td>
+            <td class="nombre">
+              {{
+                r.evaluation
+                  ? r.evaluation.perte_attendue === null
+                    ? 'n.c.'
+                    : nombre(r.evaluation.perte_attendue)
+                  : '—'
+              }}
+            </td>
+            <td>
+              {{
+                r.evaluation?.classe_residuelle
+                  ? libelleClasse(r.evaluation?.classe_residuelle)
+                  : '—'
+              }}
+            </td>
+            <td>{{ r.origine === 'AJOUT' ? 'Ajout motivé' : criteres(r.criteres) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+
+  @for (r of d.risques; track r.reference) {
+    <section class="document__risque">
+      <h4>
+        {{ r.rang }}. {{ r.intitule }}
+        <span class="doux">{{ r.reference }}</span>
+      </h4>
+      <p class="document__meta">
+        {{ r.famille.libelle }} · {{ r.categorie }} · {{ r.structure }} · horizon
+        {{ r.horizon_temporel }} an(s){{
+          r.tendance ? ' · ' + (tendances[r.tendance] ?? r.tendance) : ''
+        }}
+      </p>
+      <p class="texte-long">{{ r.description }}</p>
+      @if (r.facteurs_declencheurs) {
+        <p class="texte-long">
+          <strong>Facteurs déclencheurs.</strong> {{ r.facteurs_declencheurs }}
+        </p>
+      }
+      @if (r.canaux_transmission) {
+        <p class="texte-long">
+          <strong>Canaux de transmission.</strong> {{ r.canaux_transmission }}
+        </p>
+      }
+      @if (r.evaluation; as e) {
+        <p>
+          <strong>Évaluation n° {{ e.numero }}</strong> ({{ e.periode }}) : probabilité
+          {{ e.probabilite === null ? 'n.c.' : nombre(e.probabilite * 100) + ' %' }}, impact
+          {{ e.niveau_impact ?? 'n.c.' }}, score {{ nombre(e.score) }}, perte potentielle
+          {{ e.perte_potentielle === null ? 'n.c.' : nombre(e.perte_potentielle) }}, perte attendue
+          {{ e.perte_attendue === null ? 'n.c.' : nombre(e.perte_attendue)
+          }}{{ e.alerte_exceptionnelle ? ', alerte exceptionnelle' : '' }}.
+        </p>
+      } @else {
+        <p class="doux">Aucune évaluation validée à la date de production.</p>
+      }
+      @if (r.origine === 'AJOUT' && r.motif) {
+        <p class="doux">Retenu hors critères : {{ r.motif }}</p>
+      }
+      @if (r.mesures.length) {
+        <p><strong>Mesures d'atténuation</strong></p>
+        <ul>
+          @for (m of r.mesures; track m.reference) {
+            <li>
+              {{ m.reference }} · {{ m.intitule }} : {{ statutsMesure[m.statut] ?? m.statut
+              }}{{ m.avancement === null ? '' : ', ' + nombre(m.avancement) + ' %' }}
+            </li>
+          }
+        </ul>
+      }
+      @if (r.passifs.length) {
+        <p><strong>Passifs éventuels liés</strong></p>
+        <ul>
+          @for (p of r.passifs; track p.reference) {
+            <li>
+              {{ p.reference }} · {{ p.intitule }} : encours {{ nombre(p.encours) }}, exposition
+              {{ p.exposition.statut === 'CALCULE' ? nombre(p.exposition.valeur) : 'n.c.' }}
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  @if (d.ecartes.length) {
+    <section class="document__partie">
+      <h3>Risques proposés mais écartés</h3>
+      <ul>
+        @for (e of d.ecartes; track e.reference) {
+          <li>{{ e.reference }} · {{ e.intitule }} : {{ e.motif ?? 'sans motif' }}</li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section class="document__partie">
+    <h3>Passifs éventuels</h3>
+    <p>
+      {{ d.passifs.total.nombre }} passif(s) non éteint(s), encours
+      {{ nombre(d.passifs.total.encours) }}, exposition attendue
+      {{ nombre(d.passifs.total.exposition)
+      }}{{
+        d.passifs.total.non_calculables
+          ? ' (' + d.passifs.total.non_calculables + ' sans probabilité d’appel, non comptés)'
+          : ''
+      }}.
+    </p>
+  </section>
+
+  <section class="document__partie">
+    <h3>Critères de sélection appliqués</h3>
+    <ul>
+      @for (c of d.criteres; track c.code) {
+        <li>{{ c.libelle }}</li>
+      }
+    </ul>
+  </section>
+</article>

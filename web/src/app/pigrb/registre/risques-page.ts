@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -41,6 +41,18 @@ export class RisquesPage {
   protected readonly famille = signal('');
   protected readonly categorie = signal('');
   protected readonly statutCircuit = signal<StatutCircuit | ''>('');
+
+  /** Paramètre d'URL « statut » (liens du tableau de bord des risques) : filtre de départ. */
+  readonly statut = input<string>();
+  private readonly statutDepart = effect(() => {
+    const statut = this.statut();
+    if (statut && statut in LIBELLES_CIRCUIT) {
+      untracked(() => {
+        this.statutCircuit.set(statut as StatutCircuit);
+        this.page.set(1);
+      });
+    }
+  });
   protected readonly horizon = signal<FiltresFiches['horizon']>('');
   protected readonly mesFiches = signal(false);
   protected readonly tri = signal<FiltresFiches['tri']>('-reference');

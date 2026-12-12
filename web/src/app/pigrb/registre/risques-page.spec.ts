@@ -90,4 +90,13 @@ describe('RisquesPage', () => {
       }),
     );
   });
+
+  it('reprend le statut du circuit passé dans l’URL', () => {
+    const { fixture, service } = rendre();
+    fixture.componentRef.setInput('statut', 'SOUMIS');
+    fixture.detectChanges();
+    expect(service.lister).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statut_circuit: 'SOUMIS' }),
+    );
+  });
 });

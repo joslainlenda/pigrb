@@ -80,6 +80,7 @@ export const ICONES = {
   horloge: [cercle(12, 12, 9), 'M12 7v5l3 2'],
   actualiser: ['M20 11.5a8 8 0 1 1-2.6-5.9', 'M20 4v5h-5'],
   coche: ['m5 12.5 4.5 4.5L19 7.5'],
+  imprimer: ['M7 9V3.5h10V9', rect(3.5, 9, 17, 8, 2), rect(7, 14, 10, 6.5, 1)],
   plusDActions: ['M5.5 12h.01M12 12h.01M18.5 12h.01'],
   tableau: [rect(3.5, 4.5, 17, 15, 2), 'M3.5 10h17M9.5 10v9.5'],
   etiquette: ['M3.5 3.5h7.5l9.5 9.5-8 8-9-9z', 'M7.5 7.5h.01'],

@@ -1,0 +1,364 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/drb"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Déclarations</a
+    >
+    @if (drb.value(); as d) {
+      <h1>
+        {{ d.reference }} · {{ d.intitule }}
+        <span class="statut titre-statut" [attr.data-statut]="d.statut"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ libellesStatut[d.statut] }}</span
+        >
+      </h1>
+      <p>
+        Exercice {{ d.exercice }} · créée par {{ d.auteur ?? '—' }}
+        @if (d.produite_le) {
+          · document n° {{ d.numero_production }} du {{ heure(d.produite_le) }}
+        }
+      </p>
+    } @else {
+      <h1>Déclaration sur les risques budgétaires</h1>
+    }
+  </div>
+  @if (drb.value(); as d) {
+    <div class="entete__actions">
+      @if (d.contenu) {
+        <a class="bouton bouton--secondaire" [routerLink]="['/drb', d.uuid, 'document']"
+          ><pg-icone nom="imprimer" />Version imprimable</a
+        >
+      }
+      @if (peut('modifier')) {
+        <a class="bouton bouton--secondaire" [routerLink]="['/drb', d.uuid, 'modifier']"
+          >Modifier</a
+        >
+      }
+      @if (peut('produire')) {
+        <button
+          type="button"
+          class="bouton"
+          [class.bouton--principal]="d.a_produire"
+          [class.bouton--secondaire]="!d.a_produire"
+          (click)="produire(d)"
+          [disabled]="envoi()"
+        >
+          <pg-icone nom="actualiser" />{{ libellesAction.produire }}
+        </button>
+      }
+      @for (x of circuit(); track x; let premier = $first) {
+        <button
+          type="button"
+          class="bouton"
+          [class.bouton--principal]="premier && !d.a_produire"
+          [class.bouton--secondaire]="!premier || d.a_produire"
+          (click)="choisir(x)"
+          [disabled]="envoi()"
+        >
+          {{ libellesAction[x] }}
+        </button>
+      }
+      @if (peut('supprimer')) {
+        <button
+          type="button"
+          class="bouton bouton--secondaire"
+          (click)="choisir('supprimer')"
+          [disabled]="envoi()"
+        >
+          <pg-icone nom="corbeille" />Supprimer
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+@if (erreur() && !action()) {
+  <div class="page-corps page-corps--serre">
+    <div class="message message--erreur" role="alert">
+      {{ erreur() }}
+      @if (versionDepassee()) {
+        <button type="button" class="lien" (click)="recharger()">Recharger la déclaration</button>
+      }
+    </div>
+  </div>
+}
+
+@if (drb.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">Cette déclaration est introuvable.</p>
+  </div>
+} @else if (!drb.value()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let d = drb.value()!;
+
+  @if (action(); as x) {
+    <section class="action" [attr.aria-label]="x === 'supprimer' ? 'Supprimer' : libellesAction[x]">
+      @if (x === 'supprimer') {
+        <h2>Supprimer la déclaration</h2>
+        <p class="aide">
+          Le brouillon, sa sélection et ses productions seront supprimés définitivement.
+        </p>
+      } @else {
+        <h2>{{ libellesAction[x] }}</h2>
+        @switch (x) {
+          @case ('soumettre') {
+            <p class="aide">
+              Le document n° {{ d.numero_production }} sera soumis à validation ; une autre personne
+              que vous devra le valider.
+            </p>
+          }
+          @case ('valider') {
+            <p class="aide">
+              Vous validez le document n° {{ d.numero_production }} tel qu'il a été produit. La
+              diffusion restera une action distincte.
+            </p>
+          }
+          @case ('reprendre') {
+            <p class="aide">
+              La déclaration revient en brouillon ; il faudra la produire et la soumettre de
+              nouveau.
+            </p>
+          }
+        }
+        @if (x === 'rejeter' || x === 'diffuser') {
+          <div class="champ">
+            <label for="d-motif">{{
+              x === 'rejeter' ? 'Motif du rejet *' : 'Mention de diffusion *'
+            }}</label>
+            <textarea
+              id="d-motif"
+              rows="3"
+              maxlength="2000"
+              [formControl]="motif"
+              [placeholder]="x === 'diffuser' ? 'Ex. : transmise au Cabinet du Ministre le …' : ''"
+            ></textarea>
+            @if (x === 'diffuser') {
+              <p class="aide">
+                La plateforme n'envoie rien : cette mention enregistre la diffusion que vous avez
+                faite.
+              </p>
+            }
+          </div>
+        }
+      }
+      @if (erreur(); as e) {
+        <div class="message message--erreur" role="alert">
+          {{ e }}
+          @if (versionDepassee()) {
+            <button type="button" class="lien" (click)="recharger()">
+              Recharger la déclaration
+            </button>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button
+          type="button"
+          class="bouton bouton--principal"
+          (click)="confirmer(d)"
+          [disabled]="envoi()"
+        >
+          Confirmer
+        </button>
+        <button type="button" class="bouton bouton--secondaire" (click)="action.set(null)">
+          Annuler
+        </button>
+      </div>
+    </section>
+  }
+
+  <div class="page-corps page-corps--serre">
+    @if (d.motif && d.statut === 'REJETEE') {
+      <p class="message message--avertissement">Motif du rejet : {{ d.motif }}</p>
+    }
+    @if (d.statut === 'BROUILLON' && d.a_produire) {
+      <p class="message message--avertissement">
+        {{
+          d.numero_production
+            ? 'La sélection ou le texte ont changé depuis la dernière production : produisez de nouveau le document avant de le soumettre.'
+            : 'Document jamais produit : arrêtez la sélection puis produisez le document.'
+        }}
+      </p>
+    }
+  </div>
+
+  <div class="onglets" role="tablist" aria-label="Rubriques de la déclaration">
+    @for (o of onglets; track o.cle) {
+      <button
+        type="button"
+        role="tab"
+        class="onglets__onglet"
+        [id]="'onglet-' + o.cle"
+        [attr.aria-selected]="onglet() === o.cle"
+        [attr.aria-controls]="'panneau-' + o.cle"
+        [attr.tabindex]="onglet() === o.cle ? 0 : -1"
+        (click)="onglet.set(o.cle)"
+      >
+        {{ o.libelle }}
+      </button>
+    }
+  </div>
+
+  <div
+    class="panneau-drb"
+    role="tabpanel"
+    [id]="'panneau-' + onglet()"
+    [attr.aria-labelledby]="'onglet-' + onglet()"
+  >
+    @switch (onglet()) {
+      @case ('selection') {
+        <p class="aide">
+          @if (d.statut === 'BROUILLON') {
+            Candidats : risques actifs à fiche validée, proposés ou non par les critères actifs ;
+            s'écarter de la proposition demande un motif. {{ retenus() }} risque(s) retenu(s).
+          } @else {
+            Sélection figée au document n° {{ d.numero_production }} : {{ retenus() }} risque(s)
+            retenu(s).
+          }
+          <a class="lien" routerLink="/drb/criteres">Voir les critères</a>
+        </p>
+        <section class="liste" aria-label="Sélection des risques">
+          @if (!d.selection.length) {
+            <p class="liste__etat">Aucun risque candidat.</p>
+          } @else {
+            <table class="selection">
+              <thead>
+                <tr>
+                  <th scope="col">Risque</th>
+                  <th scope="col">Classe</th>
+                  <th scope="col" class="nombre">Perte attendue</th>
+                  <th scope="col">Critères satisfaits</th>
+                  <th scope="col">Décision</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of d.selection; track l.fiche.uuid) {
+                  <tr [class.selection__ecarte]="!l.retenu">
+                    <td>
+                      <a class="code" [routerLink]="['/risques', l.fiche.uuid]">{{
+                        l.fiche.reference
+                      }}</a>
+                      {{ l.fiche.intitule }}
+                      <span class="doux">{{ l.fiche.famille }}</span>
+                    </td>
+                    <td>
+                      @if (l.classe) {
+                        <span class="classe" [attr.data-rang]="rang(l.classe)">{{
+                          libelleClasse(l.classe)
+                        }}</span>
+                      } @else {
+                        <span class="doux">Non évalué</span>
+                      }
+                    </td>
+                    <td class="nombre">
+                      {{
+                        l.evalue
+                          ? l.perte_attendue === null
+                            ? 'n.c.'
+                            : nombre(l.perte_attendue)
+                          : '—'
+                      }}
+                    </td>
+                    <td>{{ l.criteres.length ? criteresDe(l) : '—' }}</td>
+                    <td>
+                      <span class="decision">
+                        {{ l.retenu ? 'Retenu' : 'Écarté' }}
+                        @if (l.retenu !== l.propose) {
+                          <span class="puce">{{ l.retenu ? 'Ajout' : 'Exclusion' }}</span>
+                        }
+                      </span>
+                      @if (l.motif) {
+                        <span class="doux">{{ l.motif }}</span>
+                      }
+                      @if (peut('modifier') && enDecision() !== l.fiche.uuid) {
+                        <button
+                          type="button"
+                          class="bouton bouton--secondaire bouton--petit"
+                          (click)="basculer(d, l)"
+                          [disabled]="envoi()"
+                        >
+                          {{ l.retenu ? 'Écarter' : 'Retenir'
+                          }}<span class="visuellement-masque"> {{ l.fiche.reference }}</span>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                  @if (enDecision() === l.fiche.uuid) {
+                    <tr class="selection__motif">
+                      <td colspan="5">
+                        <div class="champ">
+                          <label [for]="'m-' + l.fiche.uuid">
+                            Motif {{ l.retenu ? 'de l’exclusion' : 'de l’ajout hors critères' }} de
+                            {{ l.fiche.reference }} *
+                          </label>
+                          <textarea
+                            [id]="'m-' + l.fiche.uuid"
+                            rows="2"
+                            maxlength="2000"
+                            [formControl]="motifDecision"
+                          ></textarea>
+                        </div>
+                        @if (erreurDecision(); as e) {
+                          <p class="message message--erreur" role="alert">{{ e }}</p>
+                        }
+                        <div class="boutons">
+                          <button
+                            type="button"
+                            class="bouton bouton--principal"
+                            (click)="confirmerDecision(d, l)"
+                            [disabled]="envoi()"
+                          >
+                            {{ l.retenu ? 'Écarter' : 'Retenir' }}
+                          </button>
+                          <button
+                            type="button"
+                            class="bouton bouton--secondaire"
+                            (click)="enDecision.set(null)"
+                          >
+                            Annuler
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      }
+
+      @case ('document') {
+        @if (d.contenu; as c) {
+          <pg-document-drb [contenu]="c" />
+        } @else {
+          <p class="liste__etat">Aucun document produit pour l'instant.</p>
+        }
+      }
+
+      @case ('historique') {
+        <section class="bloc">
+          <h2><pg-icone nom="horloge" />Historique</h2>
+          <ol class="historique">
+            @for (h of d.historique; track $index) {
+              <li>
+                <span class="historique__quand">{{ heure(h.horodatage) }}</span>
+                <span
+                  ><strong>{{ h.acteur ?? '—' }}</strong> · {{ evenement(h.action) }}</span
+                >
+                @if (h.commentaire) {
+                  <span class="doux texte-long">{{ h.commentaire }}</span>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    }
+  </div>
+}

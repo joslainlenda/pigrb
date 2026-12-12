@@ -1,0 +1,114 @@
+/* DRB (PIGRB 5h) : compléments des styles des données (5e) et des fiches. */
+@use '../../ui/criticite' as *;
+
+.filtre-exercice {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+
+  input {
+    width: 96px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 6px;
+    background: var(--pg-surface);
+    color: var(--pg-texte);
+    font: inherit;
+    font-size: 14px;
+  }
+}
+
+.classe {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  @include rampe;
+}
+
+.panneau-drb {
+  padding: 16px 24px 32px;
+
+  > .aide {
+    margin: 0 0 12px;
+  }
+  .liste {
+    padding: 0;
+  }
+}
+
+.selection {
+  td {
+    vertical-align: top;
+  }
+  td .doux {
+    display: block;
+  }
+  .decision {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 8px;
+  }
+  .bouton--petit {
+    height: 26px;
+    margin-top: 4px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  &__ecarte td:not(:last-child) {
+    color: var(--pg-texte-doux);
+  }
+  &__motif td {
+    background: #fdf6e3;
+  }
+}
+
+/* Critères de sélection. */
+.criteres {
+  td {
+    vertical-align: middle;
+  }
+  td .doux {
+    display: block;
+    font-size: 12px;
+  }
+  &__explication {
+    max-width: 420px;
+    color: var(--pg-texte-doux);
+    white-space: normal;
+  }
+  select,
+  input:not([type='checkbox']) {
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 6px;
+    background: var(--pg-surface);
+    color: var(--pg-texte);
+    font: inherit;
+    font-size: 14px;
+  }
+  .seuil {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    input {
+      width: 90px;
+    }
+  }
+  &__erreur td {
+    padding-top: 0;
+  }
+}
+
+.saisie--drb {
+  max-width: 880px;
+}
+.grille--drb {
+  grid-template-columns: 160px 1fr;
+}

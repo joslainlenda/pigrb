@@ -1,0 +1,122 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/drb"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Déclarations</a
+    >
+    <h1>Critères de sélection de la DRB</h1>
+    <p>
+      Un risque actif à fiche validée est proposé s'il satisfait au moins un critère actif. Valeurs
+      provisoires, à valider par la DEAMB.
+    </p>
+  </div>
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+
+@if (criteres.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">Les critères n'ont pas pu être chargés.</p>
+  </div>
+} @else if (criteres.value(); as liste) {
+  <section class="liste" aria-label="Critères de sélection">
+    <table class="criteres">
+      <thead>
+        <tr>
+          <th scope="col">Critère</th>
+          <th scope="col">Règle</th>
+          <th scope="col">Paramètre</th>
+          <th scope="col">Actif</th>
+          @if (liste.peut_regler) {
+            <th scope="col"><span class="visuellement-masque">Enregistrer</span></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of liste.criteres; track c.code) {
+          @let e = valeur(c);
+          <tr>
+            <td>
+              {{ c.libelle }}
+              <span class="doux">{{ c.type_libelle }}</span>
+            </td>
+            <td class="criteres__explication">{{ c.explication }}</td>
+            <td>
+              @if (c.parametre === 'classe_code') {
+                @if (liste.peut_regler) {
+                  <label>
+                    <span class="visuellement-masque">Classe minimale de {{ c.libelle }}</span>
+                    <select
+                      [ngModel]="e.classe_code"
+                      (ngModelChange)="changer(c, 'classe_code', $event)"
+                    >
+                      @for (k of classes(); track k.code) {
+                        <option [value]="k.code">{{ k.libelle }} ou plus</option>
+                      }
+                    </select>
+                  </label>
+                } @else {
+                  {{ c.classe_code }} ou plus
+                }
+              } @else if (c.parametre === 'seuil') {
+                @if (liste.peut_regler) {
+                  <label class="seuil">
+                    <span class="visuellement-masque">Seuil de {{ c.libelle }}</span>
+                    <input
+                      inputmode="decimal"
+                      placeholder="À fixer"
+                      [ngModel]="e.seuil"
+                      (ngModelChange)="changer(c, 'seuil', $event)"
+                    /><span class="doux">Mds CDF</span>
+                  </label>
+                } @else {
+                  {{ c.seuil === null ? 'À fixer' : c.seuil + ' Mds CDF' }}
+                }
+              } @else {
+                <span class="doux">—</span>
+              }
+            </td>
+            <td>
+              @if (liste.peut_regler) {
+                <label class="case">
+                  <input
+                    type="checkbox"
+                    [ngModel]="e.actif"
+                    (ngModelChange)="changer(c, 'actif', $event)"
+                  />
+                  <span class="visuellement-masque">Activer {{ c.libelle }}</span>
+                </label>
+              } @else {
+                {{ c.actif ? 'Oui' : 'Non' }}
+              }
+            </td>
+            @if (liste.peut_regler) {
+              <td>
+                <button
+                  type="button"
+                  class="bouton bouton--secondaire"
+                  [disabled]="!modifie(c) || envoi() === c.code"
+                  (click)="enregistrer(c)"
+                >
+                  Enregistrer
+                </button>
+              </td>
+            }
+          </tr>
+          @if (erreurs()[c.code]; as message) {
+            <tr class="criteres__erreur">
+              <td [attr.colspan]="liste.peut_regler ? 5 : 4">
+                <p class="message message--erreur" role="alert">{{ message }}</p>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </section>
+} @else {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+}

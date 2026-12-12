@@ -1,0 +1,71 @@
+<div class="entete">
+  <div>
+    <a class="retour" [routerLink]="uuid() ? ['/drb', uuid()] : '/drb'"
+      ><pg-icone nom="chevronGauche" [taille]="14" />{{
+        uuid() ? 'Déclaration' : 'Déclarations'
+      }}</a
+    >
+    <h1>{{ titre() }}</h1>
+    <p>
+      La sélection des risques se fait ensuite sur la fiche de la déclaration ; toute modification
+      oblige à produire de nouveau le document avant de le soumettre.
+    </p>
+  </div>
+</div>
+
+@if (existante.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">Cette déclaration est introuvable.</p>
+  </div>
+} @else if (uuid() && !existante.value()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  <form class="saisie saisie--drb" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+    <section class="bloc">
+      <h2><pg-icone nom="dossier" />Déclaration</h2>
+      <div class="grille grille--drb">
+        <div class="champ">
+          <label for="d-exercice">Exercice budgétaire *</label>
+          <input id="d-exercice" type="number" min="2000" max="2100" formControlName="exercice" />
+          @if (invalide('exercice')) {
+            <p class="champ__erreur">Année attendue entre 2000 et 2100.</p>
+          }
+        </div>
+        <div class="champ">
+          <label for="d-intitule">Intitulé *</label>
+          <input
+            id="d-intitule"
+            maxlength="255"
+            formControlName="intitule"
+            placeholder="Ex. : déclaration sur les risques budgétaires 2027"
+          />
+          @if (invalide('intitule')) {
+            <p class="champ__erreur">L'intitulé est obligatoire (5 caractères au moins).</p>
+          }
+        </div>
+      </div>
+      <div class="champ">
+        <label for="d-synthese">Synthèse</label>
+        <textarea id="d-synthese" rows="8" formControlName="synthese"></textarea>
+        <p class="aide">Texte d'introduction repris en tête du document produit.</p>
+      </div>
+    </section>
+
+    @if (erreur(); as e) {
+      <div class="message message--erreur" role="alert">
+        {{ e }}
+        @if (versionDepassee()) {
+          <a class="lien" [routerLink]="['/drb', uuid()]">Revenir à la déclaration</a>
+        }
+      </div>
+    }
+    <div class="boutons">
+      <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+        {{ uuid() ? 'Enregistrer les modifications' : 'Créer la déclaration' }}
+      </button>
+      <a class="bouton bouton--secondaire" [routerLink]="uuid() ? ['/drb', uuid()] : '/drb'"
+        >Annuler</a
+      >
+    </div>
+  </form>
+}

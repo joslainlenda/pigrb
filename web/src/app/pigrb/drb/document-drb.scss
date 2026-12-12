@@ -1,0 +1,145 @@
+/* Document figé de la DRB : mise en page lisible à l'écran et à l'impression. */
+@use '../../ui/criticite' as *;
+
+:host {
+  display: block;
+}
+
+.document {
+  max-width: 920px;
+  color: var(--pg-texte);
+  font-size: 14px;
+  line-height: 1.55;
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+  h4 {
+    margin: 0 0 4px;
+    font-size: 15px;
+
+    .doux {
+      margin-left: 6px;
+      font-weight: 400;
+    }
+  }
+  ul {
+    margin: 4px 0 8px;
+    padding-left: 20px;
+  }
+  p {
+    margin: 0 0 8px;
+  }
+}
+
+.document__entete {
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--pg-texte);
+  margin-bottom: 16px;
+}
+.document__surtitre {
+  color: var(--pg-texte-doux);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.document__titre {
+  margin: 4px 0;
+  font-size: 22px;
+}
+.document__meta {
+  color: var(--pg-texte-doux);
+  font-size: 13px;
+}
+
+.document__partie,
+.document__risque {
+  margin-bottom: 20px;
+  break-inside: avoid-page;
+}
+.document__risque {
+  padding-top: 12px;
+  border-top: 1px solid var(--pg-ligne);
+}
+
+.document__titre-partie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.document__chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+
+  div {
+    padding: 8px 12px;
+    border: 1px solid var(--pg-ligne);
+    border-radius: 8px;
+  }
+  dt {
+    color: var(--pg-texte-doux);
+    font-size: 12px;
+  }
+  dd {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.document__colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.tableau-donnees {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  caption {
+    padding-bottom: 4px;
+    color: var(--pg-texte-doux);
+    font-size: 12px;
+    text-align: left;
+  }
+  th,
+  td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--pg-ligne);
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    font-weight: 600;
+  }
+  .nombre {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.classe {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  @include rampe;
+}
+
+.doux {
+  color: var(--pg-texte-doux);
+}
+.texte-long {
+  white-space: pre-line;
+}

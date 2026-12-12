@@ -1,0 +1,129 @@
+<div class="entete">
+  <div>
+    <h1>Déclarations sur les risques budgétaires</h1>
+    <p>
+      Risques proposés par des critères paramétrables, sélection motivée, document figé, puis
+      validation humaine avant toute diffusion.
+    </p>
+  </div>
+  <div class="entete__actions">
+    <a class="bouton bouton--secondaire" routerLink="/drb/criteres"
+      ><pg-icone nom="parametres" />Critères de sélection</a
+    >
+    @if (liste.value()?.peut_preparer) {
+      <a class="bouton bouton--principal" routerLink="/drb/nouvelle"
+        ><pg-icone nom="plus" />Nouvelle DRB</a
+      >
+    }
+  </div>
+</div>
+
+<div class="onglets-statut" role="tablist" aria-label="Statut des DRB">
+  @for (o of onglets; track o.valeur) {
+    <button
+      type="button"
+      role="tab"
+      class="onglets-statut__onglet"
+      [class.onglets-statut__onglet--actif]="statut() === o.valeur"
+      [attr.aria-selected]="statut() === o.valeur"
+      (click)="choisir(o.valeur)"
+    >
+      {{ o.libelle }}
+    </button>
+  }
+  <label class="filtre-exercice">
+    <span class="visuellement-masque">Exercice</span>
+    <input
+      inputmode="numeric"
+      maxlength="4"
+      placeholder="Exercice"
+      [ngModel]="exercice()"
+      (ngModelChange)="filtrerExercice($event)"
+    />
+  </label>
+</div>
+
+<section class="liste" aria-label="Déclarations">
+  @if (liste.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les déclarations n'ont pas pu être chargées. Réessayez dans un instant.
+    </p>
+  } @else if (liste.isLoading() && !liste.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else if (!liste.value()?.donnees?.length) {
+    <p class="liste__etat">Aucune déclaration ne correspond.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Référence</th>
+          <th scope="col"><pg-icone nom="dossier" [taille]="14" />Déclaration</th>
+          <th scope="col"><pg-icone nom="calendrier" [taille]="14" />Exercice</th>
+          <th scope="col" class="nombre">Risques retenus</th>
+          <th scope="col"><pg-icone nom="horloge" [taille]="14" />Dernière production</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
+          <th scope="col"><span class="visuellement-masque">Détail</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (d of liste.value()?.donnees ?? []; track d.uuid) {
+          <tr>
+            <td>
+              <a class="code" [routerLink]="['/drb', d.uuid]">{{ d.reference }}</a>
+            </td>
+            <td>
+              {{ d.intitule }}
+              <span class="doux">{{ d.auteur ?? '—' }}</span>
+            </td>
+            <td>{{ d.exercice }}</td>
+            <td class="nombre">{{ d.risques_retenus ?? '—' }}</td>
+            <td>
+              @if (d.produite_le) {
+                {{ heure(d.produite_le) }} (n° {{ d.numero_production }})
+                @if (d.a_produire) {
+                  <span class="doux">Modifiée depuis</span>
+                }
+              } @else {
+                <span class="doux">Jamais produite</span>
+              }
+            </td>
+            <td>
+              <span class="statut" [attr.data-statut]="d.statut"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ libellesStatut[d.statut] }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              <a class="ouvrir__bouton" [routerLink]="['/drb', d.uuid]"
+                >Ouvrir<span class="visuellement-masque"> la déclaration {{ d.reference }}</span
+                ><pg-icone nom="chevronDroite" [taille]="14"
+              /></a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <nav class="pagination" aria-label="Pagination">
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() <= 1"
+        (click)="page.set(page() - 1)"
+      >
+        <pg-icone nom="chevronGauche" [taille]="14" />Précédent
+      </button>
+      <span
+        >Page {{ page() }} sur {{ pages() }} ·
+        {{ liste.value()?.meta?.total ?? 0 }} déclaration(s)</span
+      >
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() >= pages()"
+        (click)="page.set(page() + 1)"
+      >
+        Suivant<pg-icone nom="chevronDroite" [taille]="14" />
+      </button>
+    </nav>
+  }
+</section>

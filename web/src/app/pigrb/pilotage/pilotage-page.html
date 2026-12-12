@@ -1,0 +1,267 @@
+<div class="entete">
+  <div>
+    <h1>Tableau de bord des risques</h1>
+    <p>
+      Registre, criticité, mesures, passifs éventuels et décisions en attente.
+      @if (tableau.value(); as t) {
+        Calculé le {{ heure(t.genere_le) }}
+        @if (t.risques.methode; as m) {
+          · méthode {{ m.libelle }}
+        }
+        .
+      }
+    </p>
+  </div>
+  <div class="entete__actions">
+    <a class="bouton bouton--secondaire" routerLink="/cartographie"
+      ><pg-icone nom="matrice" />Cartographie</a
+    >
+    <a class="bouton bouton--secondaire" routerLink="/drb"><pg-icone nom="dossier" />DRB</a>
+  </div>
+</div>
+
+@if (tableau.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">
+      Le tableau de bord n'a pas pu être chargé. Réessayez dans un instant.
+    </p>
+  </div>
+} @else if (!tableau.value()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let t = tableau.value()!;
+  <div class="pilotage">
+    <section class="cartes" aria-label="Chiffres clés">
+      @for (c of cartes(); track c.titre) {
+        <div class="carte-chiffre" [class.carte-chiffre--alerte]="c.alerte">
+          <span class="carte-chiffre__titre"
+            ><pg-icone [nom]="c.icone" [taille]="16" />{{ c.titre }}</span
+          >
+          <span class="carte-chiffre__valeur">{{ c.valeur }}</span>
+          <span class="carte-chiffre__detail">{{ c.detail }}</span>
+        </div>
+      }
+    </section>
+
+    <div class="grille-pilotage">
+      <section class="panneau" aria-labelledby="titre-a-traiter">
+        <h2 id="titre-a-traiter"><pg-icone nom="taches" />À traiter</h2>
+        <ul class="a-traiter">
+          @for (a of aTraiter(); track a.libelle) {
+            <li [class.a-traiter--vide]="!a.nombre">
+              <a [routerLink]="a.lien" [queryParams]="a.parametres ?? null">
+                <span>{{ a.libelle }}</span>
+                <span class="a-traiter__nombre">{{ a.nombre }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="panneau" aria-labelledby="titre-classes">
+        <div class="panneau__tete">
+          <h2 id="titre-classes"><pg-icone nom="matrice" />Criticité brute et résiduelle</h2>
+          <pg-exporter
+            titre="Criticité par classe"
+            [graphique]="refGrClasses()"
+            [tableau]="refTClasses()?.nativeElement"
+            [compact]="true"
+          />
+        </div>
+        @if (graphiqueClasses(); as options) {
+          <ul class="legende">
+            <li><span class="legende__plein"></span>Brute</li>
+            <li><span class="legende__contour"></span>Résiduelle</li>
+          </ul>
+          <pg-graphique #grClasses [options]="options" [hauteur]="200" />
+        }
+        <table #tClasses class="tableau-compact">
+          <thead>
+            <tr>
+              <th scope="col">Classe</th>
+              <th scope="col" class="nombre">Brute</th>
+              <th scope="col" class="nombre">Résiduelle</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (k of t.risques.par_classe; track k.code) {
+              <tr>
+                <th scope="row">
+                  <span class="pastille-classe" [attr.data-rang]="rang(k.code)">{{
+                    k.libelle
+                  }}</span>
+                </th>
+                <td class="nombre">{{ k.nombre }}</td>
+                <td class="nombre">{{ k.nombre_residuel }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="panneau" aria-labelledby="titre-premiers">
+      <div class="panneau__tete">
+        <h2 id="titre-premiers"><pg-icone nom="risques" />Premiers risques du classement</h2>
+        <pg-exporter
+          titre="Premiers risques"
+          [tableau]="refTPremiers()?.nativeElement"
+          [compact]="true"
+        />
+      </div>
+      @if (t.risques.premiers.length) {
+        <div class="defilement">
+          <table #tPremiers class="tableau-compact">
+            <thead>
+              <tr>
+                <th scope="col" class="nombre">Rang</th>
+                <th scope="col">Risque</th>
+                <th scope="col">Famille</th>
+                <th scope="col" class="nombre">Score</th>
+                <th scope="col">Classe</th>
+                <th scope="col" class="nombre">Perte attendue</th>
+                <th scope="col">Résiduelle</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of t.risques.premiers; track r.fiche.uuid) {
+                <tr>
+                  <td class="nombre">{{ r.rang }}</td>
+                  <td>
+                    <a class="code" [routerLink]="['/risques', r.fiche.uuid]">{{
+                      r.fiche.reference
+                    }}</a>
+                    {{ r.fiche.intitule }}
+                  </td>
+                  <td>{{ r.famille.libelle }}</td>
+                  <td class="nombre">{{ r.score ?? '—' }}</td>
+                  <td>
+                    <span class="pastille-classe" [attr.data-rang]="rang(r.classe)">{{
+                      libelleClasse(r.classe)
+                    }}</span>
+                  </td>
+                  <td class="nombre">
+                    {{ r.perte_attendue === null ? 'n.c.' : nombre(r.perte_attendue) }}
+                  </td>
+                  <td>
+                    @if (r.classe_residuelle) {
+                      <span class="pastille-classe" [attr.data-rang]="rang(r.classe_residuelle)">{{
+                        libelleClasse(r.classe_residuelle)
+                      }}</span>
+                    } @else {
+                      —
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="aide">Aucun risque évalué.</p>
+      }
+    </section>
+
+    <div class="grille-pilotage">
+      <section class="panneau" aria-labelledby="titre-mesures">
+        <div class="panneau__tete">
+          <h2 id="titre-mesures"><pg-icone nom="taches" />Mesures d'atténuation</h2>
+          <pg-exporter
+            titre="Mesures par statut"
+            [tableau]="refTMesures()?.nativeElement"
+            [compact]="true"
+          />
+        </div>
+        <dl class="chiffres-mesures">
+          <div>
+            <dt>Avancement moyen</dt>
+            <dd [title]="t.mesures.avancement_moyen.raison ?? t.mesures.avancement_moyen.formule">
+              {{
+                t.mesures.avancement_moyen.statut === 'CALCULE'
+                  ? nombre(t.mesures.avancement_moyen.valeur) + ' %'
+                  : 'n.c.'
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>Taux d'exécution financière</dt>
+            <dd [title]="t.mesures.taux_execution.raison ?? t.mesures.taux_execution.formule">
+              {{
+                t.mesures.taux_execution.statut === 'CALCULE'
+                  ? nombre(t.mesures.taux_execution.valeur) + ' %'
+                  : 'n.c.'
+              }}
+            </dd>
+          </div>
+        </dl>
+        <table #tMesures class="tableau-compact">
+          <thead>
+            <tr>
+              <th scope="col">Statut</th>
+              <th scope="col" class="nombre">Mesures</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of t.mesures.par_statut; track m.statut) {
+              <tr>
+                <th scope="row">{{ libellesMesure[m.statut] ?? m.statut }}</th>
+                <td class="nombre">{{ m.nombre }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="panneau" aria-labelledby="titre-pertes">
+        <div class="panneau__tete">
+          <h2 id="titre-pertes"><pg-icone nom="jauge" />Pertes attendues par période</h2>
+          <pg-exporter
+            titre="Pertes attendues par période"
+            [tableau]="refTPertes()?.nativeElement"
+            [compact]="true"
+          />
+        </div>
+        @if (t.financier.pertes_par_periode.length) {
+          <table #tPertes class="tableau-compact">
+            <thead>
+              <tr>
+                <th scope="col">Période</th>
+                <th scope="col" class="nombre">Risques</th>
+                <th scope="col" class="nombre">Brute</th>
+                <th scope="col" class="nombre">Résiduelle</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of t.financier.pertes_par_periode; track p.periode) {
+                <tr>
+                  <th scope="row">{{ p.periode }}</th>
+                  <td class="nombre">{{ p.risques }}</td>
+                  <td class="nombre">
+                    {{ p.perte_attendue === null ? 'n.c.' : nombre(p.perte_attendue) }}
+                  </td>
+                  <td class="nombre">
+                    {{
+                      p.perte_attendue_residuelle === null
+                        ? 'n.c.'
+                        : nombre(p.perte_attendue_residuelle)
+                    }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="aide">
+            Milliards de CDF ; les montants ne sont additionnés que pour une même période.
+          </p>
+        } @else {
+          <p class="aide">Aucune évaluation validée.</p>
+        }
+        <p class="aide">
+          <a routerLink="/passifs">Passifs éventuels</a> : encours
+          {{ nombre(t.financier.passifs.total.encours) }}, exposition attendue
+          {{ nombre(t.financier.passifs.total.exposition) }} Mds CDF.
+        </p>
+      </section>
+    </div>
+  </div>
+}

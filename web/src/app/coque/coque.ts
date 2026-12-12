@@ -255,6 +255,12 @@ export class Coque implements OnDestroy {
   /** Module PIGRB (lot 2) : gestion des risques budgétaires. */
   private readonly menuModules: EntreeMenu[] = [
     {
+      libelle: 'Tableau de bord des risques',
+      icone: 'tableauDeBord',
+      lien: '/pilotage',
+      permission: 'pigrb.risque.consulter',
+    },
+    {
       libelle: 'Registre des risques',
       icone: 'risques',
       lien: '/risques',
@@ -288,6 +294,12 @@ export class Coque implements OnDestroy {
       libelle: 'Passifs éventuels',
       icone: 'bouclier',
       lien: '/passifs',
+      permission: 'pigrb.risque.consulter',
+    },
+    {
+      libelle: 'Déclarations (DRB)',
+      icone: 'dossier',
+      lien: '/drb',
       permission: 'pigrb.risque.consulter',
     },
   ];
