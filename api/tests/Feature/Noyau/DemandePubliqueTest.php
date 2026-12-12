@@ -25,6 +25,16 @@ function defiResolu(TestCase $test): array
     return ['defi' => $defi['defi'], 'solution_defi' => DefiAntiRobot::resoudre($defi['defi'], $defi['difficulte'])];
 }
 
+/** Réponse dont on a vérifié qu'elle ne résout pas le défi (la difficulté de test est basse). */
+function solutionFausse(string $defi, int $difficulte): string
+{
+    for ($n = 0; ; $n++) {
+        if (! DefiAntiRobot::resolu($defi, 'faux'.$n, $difficulte)) {
+            return 'faux'.$n;
+        }
+    }
+}
+
 function soumettre(TestCase $test, array $saisie, array $champs = [], ?string $cle = null): TestResponse
 {
     return $test->post('/api/v1/noyau/public/demandes', $champs + defiResolu($test) + ['demande' => json_encode($saisie)], [
@@ -104,10 +114,11 @@ it('exige la clé d\'idempotence', function () {
 
 it('refuse un défi faux, réutilisé ou un champ piège rempli', function () {
     $defi = defiResolu($this);
+    $difficulte = (int) config('noyau.demandes.defi_difficulte');
     $envoi = fn (array $champs) => $this->post('/api/v1/noyau/public/demandes', $champs + ['demande' => json_encode(saisieDemande())],
         ['Accept' => 'application/json', 'Idempotency-Key' => (string) Str::uuid()]);
 
-    $envoi(['defi' => $defi['defi'], 'solution_defi' => 'faux'])->assertUnprocessable()->assertJsonValidationErrorFor('solution_defi', 'erreurs');
+    $envoi(['defi' => $defi['defi'], 'solution_defi' => solutionFausse($defi['defi'], $difficulte)])->assertUnprocessable()->assertJsonValidationErrorFor('solution_defi', 'erreurs');
     $envoi($defi)->assertCreated();
     $envoi($defi)->assertUnprocessable()->assertJsonValidationErrorFor('solution_defi', 'erreurs');
     $envoi(defiResolu($this) + ['champ_piege' => 'robot'])->assertUnprocessable()->assertJsonValidationErrorFor('champ_piege', 'erreurs');
