@@ -109,6 +109,55 @@ final class JeuDemonstration
         ],
     ];
 
+    /**
+     * Passifs éventuels FICTIFS (Mds CDF) ; risque : intitulé de la fiche du registre à lier.
+     * appel : montant appelé cumulé à enregistrer après création ; eteindre : passif éteint.
+     *
+     * @var list<array{intitule: string, nature: string, description: string, beneficiaire: string, institution: ?string, fondement: ?string, date_octroi: ?string, date_echeance: ?string, montant_maximal: float|int, probabilite_appel: float|int|null, justification_probabilite: ?string, risque: ?string, appel: float|int|null, eteindre: bool}>
+     */
+    public const PASSIFS = [
+        [
+            'intitule' => 'Garantie d\'un emprunt de l\'entreprise publique d\'électricité', 'nature' => 'GARANTIE',
+            'description' => 'Garantie de l\'État sur un emprunt bancaire destiné à la réhabilitation de centrales hydroélectriques.',
+            'beneficiaire' => 'Entreprise publique d\'électricité (fictive)', 'institution' => 'Banque commerciale (fictive)',
+            'fondement' => 'Convention de garantie (fictive)', 'date_octroi' => '2024-04-15', 'date_echeance' => '2027-04-15',
+            'montant_maximal' => 1450, 'probabilite_appel' => 25, 'justification_probabilite' => 'Trésorerie tendue et pertes techniques élevées (démonstration).',
+            'risque' => 'Dégradation financière d\'une entreprise publique d\'électricité', 'appel' => 180, 'eteindre' => false,
+        ],
+        [
+            'intitule' => 'Garantie des titres émis par la société de transport urbain', 'nature' => 'GARANTIE',
+            'description' => 'Garantie de l\'État sur un emprunt obligataire pour le renouvellement du parc d\'autobus.',
+            'beneficiaire' => 'Société de transport urbain (fictive)', 'institution' => 'Investisseurs institutionnels (fictifs)',
+            'fondement' => 'Arrêté de garantie (fictif)', 'date_octroi' => '2025-01-20', 'date_echeance' => '2029-01-20',
+            'montant_maximal' => 620, 'probabilite_appel' => 10, 'justification_probabilite' => 'Recettes régulières, encours modéré (démonstration).',
+            'risque' => 'Appel des garanties accordées par l\'État', 'appel' => null, 'eteindre' => false,
+        ],
+        [
+            'intitule' => 'Indemnité de résiliation du PPP de la route de contournement', 'nature' => 'PPP',
+            'description' => 'Indemnité due au partenaire privé en cas de résiliation anticipée du contrat de concession routière.',
+            'beneficiaire' => 'Concessionnaire routier (fictif)', 'institution' => null,
+            'fondement' => 'Contrat de concession, clause de résiliation (fictif)', 'date_octroi' => '2023-09-01', 'date_echeance' => '2043-09-01',
+            'montant_maximal' => 2300, 'probabilite_appel' => 8, 'justification_probabilite' => 'Trafic inférieur aux prévisions du contrat (démonstration).',
+            'risque' => 'Résiliation anticipée d\'un contrat de PPP routier', 'appel' => null, 'eteindre' => false,
+        ],
+        [
+            'intitule' => 'Litige commercial avec un fournisseur d\'équipements', 'nature' => 'CONTENTIEUX',
+            'description' => 'Réclamation d\'un fournisseur pour des livraisons contestées, pendante devant une juridiction arbitrale.',
+            'beneficiaire' => 'Fournisseur d\'équipements (fictif)', 'institution' => 'Juridiction arbitrale (fictive)',
+            'fondement' => 'Requête d\'arbitrage (fictive)', 'date_octroi' => '2025-06-10', 'date_echeance' => null,
+            'montant_maximal' => 340, 'probabilite_appel' => null, 'justification_probabilite' => null,
+            'risque' => null, 'appel' => null, 'eteindre' => false,
+        ],
+        [
+            'intitule' => 'Garantie d\'un crédit de campagne agricole', 'nature' => 'GARANTIE',
+            'description' => 'Garantie de l\'État sur un crédit de campagne, remboursé à l\'échéance par l\'emprunteur.',
+            'beneficiaire' => 'Office agricole (fictif)', 'institution' => 'Banque de développement (fictive)',
+            'fondement' => 'Convention de garantie (fictive)', 'date_octroi' => '2024-02-01', 'date_echeance' => '2026-02-01',
+            'montant_maximal' => 150, 'probabilite_appel' => 5, 'justification_probabilite' => 'Crédit remboursé (démonstration).',
+            'risque' => null, 'appel' => null, 'eteindre' => true,
+        ],
+    ];
+
     /** Données brutes ; à lire par risques(), qui en donne le type. */
     private const RISQUES = [
         [

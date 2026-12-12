@@ -8,6 +8,7 @@ use App\Modules\Pigrb\Http\Controllers\FicheRisqueController;
 use App\Modules\Pigrb\Http\Controllers\MesureController;
 use App\Modules\Pigrb\Http\Controllers\MethodeController;
 use App\Modules\Pigrb\Http\Controllers\NomenclatureController;
+use App\Modules\Pigrb\Http\Controllers\PassifController;
 use App\Modules\Pigrb\Http\Controllers\SimulationController;
 use Illuminate\Support\Facades\Route;
 
@@ -107,4 +108,13 @@ Route::middleware(['auth:sanctum', 'compte.actif', 'permission:pigrb.risque.cons
             ->middleware('permission:pigrb.simulation.executer|pigrb.simulation.valider')->name('transitions');
         Route::get('versions/{numero}', [SimulationController::class, 'version'])->whereNumber('numero')->name('versions.show');
     });
+    // Étape 5g : passifs éventuels.
+    Route::get('passifs/catalogue', [PassifController::class, 'catalogue'])->name('passifs.catalogue');
+    Route::get('passifs/synthese', [PassifController::class, 'synthese'])->name('passifs.synthese');
+    Route::get('passifs', [PassifController::class, 'index'])->name('passifs.index');
+    Route::post('passifs', [PassifController::class, 'store'])->middleware('permission:pigrb.passif.gerer')->name('passifs.store');
+    Route::get('passifs/{uuid}', [PassifController::class, 'show'])->whereUuid('uuid')->name('passifs.show');
+    Route::patch('passifs/{uuid}', [PassifController::class, 'update'])->whereUuid('uuid')->middleware('permission:pigrb.passif.gerer')->name('passifs.update');
+    Route::post('passifs/{uuid}/transitions', [PassifController::class, 'transition'])->whereUuid('uuid')
+        ->middleware('permission:pigrb.passif.gerer')->name('passifs.transitions');
 });

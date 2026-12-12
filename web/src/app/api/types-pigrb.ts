@@ -124,3 +124,15 @@ export type ListeModeles =
 /** Réponse de GET /simulations : page et droit d'exécuter. */
 export type ListeSimulations =
   paths['/simulations']['get']['responses']['200']['content']['application/json'];
+export type NaturePassif = Schemas['NaturePassif'];
+export type StatutPassif = Schemas['StatutPassif'];
+export type ActionPassif = Schemas['ActionPassif'];
+export type CataloguePassifs = Schemas['CataloguePassifs'];
+export type PassifModification = Schemas['PassifModification'];
+export type PassifSaisie = Schemas['PassifSaisie'];
+export type PassifResume = Schemas['PassifResume'];
+export type Passif = Schemas['Passif'];
+export type LigneSynthesePassifs = Schemas['LigneSynthesePassifs'];
+export type SynthesePassifs = Schemas['SynthesePassifs'];
+/** Réponse de GET /passifs : page et droit de gérer. */
+export type ListePassifs = paths['/passifs']['get']['responses']['200']['content']['application/json'];

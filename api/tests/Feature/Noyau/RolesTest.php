@@ -14,12 +14,12 @@ it('expose les rôles système du noyau et du module PIGRB, avec leurs permissio
         ->and($roles['AUDITEUR']['module'])->toBe('NOYAU');
 });
 
-it('expose le catalogue des 16 permissions du noyau et des 15 du module PIGRB', function () {
+it('expose le catalogue des 16 permissions du noyau et des 16 du module PIGRB', function () {
     $this->actingAs(compteAvecRole('GEST_UTILISATEURS'));
 
     $permissions = collect($this->getJson('/api/v1/noyau/permissions')->assertOk()->json())->keyBy('code');
 
-    expect($permissions)->toHaveCount(31)
+    expect($permissions)->toHaveCount(32)
         ->and($permissions->where('module', 'NOYAU'))->toHaveCount(16)
         ->and($permissions['pigrb.risque.valider']['module'])->toBe('PIGRB')
         ->and($permissions['noyau.agent.consulter_sensible'])->toMatchArray(['module' => 'NOYAU', 'sensible' => true, 'limitee_au_perimetre' => true])

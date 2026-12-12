@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.10.0
+  version: 0.11.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a : registre des risques budgétaires (RRB) —
     nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
@@ -16,6 +16,9 @@ info:
     Étape 5f : transmissions, simulations et tests de résistance — modèles de coefficients (élasticité,
     sensibilité, multiplicateur, coefficient direct, avec retard) sans valeur par défaut, simulations
     (chocs, hypothèses, risques liés) exécutées en versions figées, ratios au PIB, circuit de validation.
+    Étape 5g : passifs éventuels — garanties, PPP, contentieux et engagements conditionnels ; encours,
+    exposition attendue (encours × probabilité d'appel, non calculable sans probabilité), part du PIB
+    retenu, appels successifs, extinction et réactivation commentées, synthèse par nature.
     Référence fonctionnelle : document de la DEAMB ; conception : docs/pigrb-proposition.md.
 
     Mêmes conventions que contrats/noyau.openapi.yaml : snake_case, dates ISO 8601, objets désignés
@@ -44,6 +47,8 @@ tags:
     description: Données économiques, jeux de données, arbitrage et indicateurs dérivés
   - name: Simulations
     description: Modèles de transmission, simulations et tests de résistance
+  - name: Passifs
+    description: Passifs éventuels (garanties, PPP, contentieux, engagements conditionnels) et exposition attendue
   - name: Methode
     description: Versions des paramètres méthodologiques (bornes, classes, règles)
   - name: Cartographie
@@ -1378,6 +1383,153 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/VersionSimulation' }
         '404': { $ref: '#/components/responses/Introuvable' }
+
+  /passifs/catalogue:
+    get:
+      tags: [Passifs]
+      summary: Natures et statuts des passifs éventuels, droit de gestion
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Catalogue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CataloguePassifs' }
+
+  /passifs/synthese:
+    get:
+      tags: [Passifs]
+      summary: Synthèse des passifs non éteints, par nature (encours, exposition attendue, échéances proches)
+      description: |
+        L'exposition totale ne somme que les expositions calculables ; `non_calculables` donne le nombre
+        de passifs sans probabilité d'appel, pour ne jamais présenter un total partiel comme complet.
+      x-permission: pigrb.risque.consulter
+      parameters:
+        - { name: fiche, in: query, description: Passifs liés à cette fiche, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: Synthèse
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SynthesePassifs' }
+
+  /passifs:
+    get:
+      tags: [Passifs]
+      summary: Passifs éventuels (garanties, PPP, contentieux, engagements conditionnels)
+      x-permission: pigrb.risque.consulter
+      parameters:
+        - { name: nature, in: query, schema: { $ref: '#/components/schemas/NaturePassif' } }
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutPassif' } }
+        - { name: fiche, in: query, description: Passifs liés à cette fiche, schema: { type: string, format: uuid } }
+        - { name: q, in: query, description: 'Recherche dans l''intitulé, le bénéficiaire et la référence', schema: { type: string, maxLength: 100 } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/ParPage' }
+      responses:
+        '200':
+          description: Page de passifs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [donnees, meta, peut_gerer]
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/PassifResume' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+                  peut_gerer: { type: boolean }
+    post:
+      tags: [Passifs]
+      summary: Enregistrer un passif éventuel (statut ACTIF)
+      x-permission: pigrb.passif.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PassifSaisie' }
+      responses:
+        '201':
+          description: Passif créé
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Passif' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /passifs/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Passifs]
+      summary: Détail d'un passif, exposition attendue et part du PIB retenu, historique
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Passif
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Passif' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Passifs]
+      summary: Modifier un passif non éteint (le montant appelé ne change que par l'action « appeler »)
+      x-permission: pigrb.passif.gerer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PassifModification' }
+      responses:
+        '200':
+          description: Passif modifié
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Passif' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Passif éteint }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /passifs/{uuid}/transitions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Passifs]
+      summary: Enregistrer un appel (montant cumulé), éteindre ou réactiver un passif, commentaire obligatoire
+      description: |
+        « appeler » : nouveau montant appelé cumulé, supérieur au précédent et au plus égal au montant
+        maximal ; le passif passe à APPELE. « eteindre » : ACTIF ou APPELE vers ETEINT. « reactiver » :
+        ETEINT vers APPELE si un montant a été appelé, sinon ACTIF.
+      x-permission: pigrb.passif.gerer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, commentaire]
+              properties:
+                action: { $ref: '#/components/schemas/ActionPassif' }
+                commentaire: { type: string, minLength: 5, maxLength: 2000 }
+                montant_appele: { type: [number, string], description: Montant appelé cumulé (action « appeler » seulement) }
+      responses:
+        '200':
+          description: Passif à jour
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Passif' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Action impossible au statut actuel }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
 
 components:
   securitySchemes:
@@ -3056,3 +3208,134 @@ components:
               variable: { $ref: '#/components/schemas/VariableEconomique' }
               annees: { type: array, items: { $ref: '#/components/schemas/ResultatAnnuelSimulation' } }
         indicateurs: { type: array, items: { $ref: '#/components/schemas/IndicateurSimulation' } }
+
+    NaturePassif:
+      type: string
+      enum: [GARANTIE, PPP, CONTENTIEUX, ENGAGEMENT_CONDITIONNEL]
+    StatutPassif:
+      type: string
+      enum: [ACTIF, APPELE, ETEINT]
+    ActionPassif:
+      type: string
+      enum: [modifier, appeler, eteindre, reactiver]
+    CataloguePassifs:
+      type: object
+      required: [natures, statuts, peut_gerer]
+      properties:
+        natures: { type: object, additionalProperties: { type: string }, description: Code de la nature → libellé }
+        statuts: { type: object, additionalProperties: { type: string }, description: Code du statut → libellé }
+        peut_gerer: { type: boolean }
+    PassifModification:
+      type: object
+      description: Montants en milliards de CDF ; virgule décimale et espaces acceptés dans une chaîne
+      properties:
+        intitule: { type: string, minLength: 5, maxLength: 255 }
+        nature: { $ref: '#/components/schemas/NaturePassif' }
+        description: { type: string, minLength: 10, maxLength: 10000 }
+        beneficiaire: { type: string, minLength: 2, maxLength: 255 }
+        institution: { type: [string, 'null'], maxLength: 255 }
+        fondement: { type: [string, 'null'], maxLength: 500, description: Texte juridique ou contrat }
+        date_octroi: { type: [string, 'null'], format: date }
+        date_echeance: { type: [string, 'null'], format: date, description: 'Au plus tôt la date d''octroi' }
+        montant_maximal: { type: [number, string], description: Engagement maximal de l'État }
+        probabilite_appel: { type: [number, string, 'null'], minimum: 0, maximum: 100, description: 'En %, estimée par l''analyste ; absente, l''exposition n''est pas calculable' }
+        justification_probabilite: { type: [string, 'null'], maxLength: 5000 }
+        source: { type: [string, 'null'], maxLength: 500 }
+        periode_reference: { type: [string, 'null'], pattern: '^(19|20)\d{2}$', description: Année du PIB retenu pour le ratio }
+        fiche_uuid: { type: [string, 'null'], format: uuid, description: Fiche de risque liée (hors brouillon) }
+    PassifSaisie:
+      allOf:
+        - { $ref: '#/components/schemas/PassifModification' }
+        - type: object
+          required: [intitule, nature, description, beneficiaire, montant_maximal]
+          properties:
+            montant_appele: { type: [number, string, 'null'], description: 'Déjà appelé à l''enregistrement (0 par défaut), au plus le montant maximal' }
+    PassifResume:
+      type: object
+      required: [uuid, reference, intitule, nature, nature_libelle, beneficiaire, institution, date_echeance, montant_maximal,
+        montant_appele, encours, probabilite_appel, exposition, statut, fiche]
+      properties:
+        uuid: { type: string, format: uuid }
+        reference: { type: string, example: PE-2026-0001 }
+        intitule: { type: string }
+        nature: { $ref: '#/components/schemas/NaturePassif' }
+        nature_libelle: { type: string }
+        beneficiaire: { type: string }
+        institution: { type: [string, 'null'] }
+        date_echeance: { type: [string, 'null'], format: date }
+        montant_maximal: { type: number }
+        montant_appele: { type: number }
+        encours: { type: number, description: Montant maximal − montant appelé }
+        probabilite_appel: { type: [number, 'null'] }
+        exposition: { $ref: '#/components/schemas/ResultatCalcul' }
+        statut: { $ref: '#/components/schemas/StatutPassif' }
+        fiche:
+          type: [object, 'null']
+          required: [uuid, reference, intitule]
+          properties:
+            uuid: { type: string, format: uuid }
+            reference: { type: string }
+            intitule: { type: string }
+    Passif:
+      allOf:
+        - { $ref: '#/components/schemas/PassifResume' }
+        - type: object
+          required: [description, fondement, date_octroi, justification_probabilite, source, periode_reference, unite_montant,
+            pib, exposition_pib, historique, auteur, cree_le, modifie_le, actions, version]
+          properties:
+            description: { type: string }
+            fondement: { type: [string, 'null'] }
+            date_octroi: { type: [string, 'null'], format: date }
+            justification_probabilite: { type: [string, 'null'] }
+            source: { type: [string, 'null'] }
+            periode_reference: { type: [string, 'null'] }
+            unite_montant: { type: string, enum: [MDS_CDF] }
+            pib: { type: [number, 'null'], description: PIB nominal retenu de la période de référence }
+            exposition_pib: { $ref: '#/components/schemas/ResultatCalcul' }
+            historique:
+              type: array
+              items:
+                type: object
+                required: [action, statut_avant, statut_apres, commentaire, acteur, horodatage]
+                properties:
+                  action: { type: string }
+                  statut_avant: { type: [string, 'null'] }
+                  statut_apres: { type: string }
+                  commentaire: { type: [string, 'null'] }
+                  acteur: { type: [string, 'null'] }
+                  horodatage: { type: string, format: date-time }
+            auteur: { type: [string, 'null'] }
+            cree_le: { type: string, format: date-time }
+            modifie_le: { type: [string, 'null'], format: date-time }
+            actions: { type: array, items: { $ref: '#/components/schemas/ActionPassif' } }
+            version: { type: integer }
+    LigneSynthesePassifs:
+      type: object
+      required: [nombre, montant_maximal, montant_appele, encours, exposition, non_calculables]
+      properties:
+        nombre: { type: integer }
+        montant_maximal: { type: number }
+        montant_appele: { type: number }
+        encours: { type: number }
+        exposition: { type: number, description: Somme des seules expositions calculables }
+        non_calculables: { type: integer, description: Passifs sans probabilité d'appel }
+    SynthesePassifs:
+      type: object
+      required: [natures, total, eteints, echeances_proches, horizon_echeance_jours, unite_montant, formules]
+      properties:
+        natures:
+          type: array
+          items:
+            allOf:
+              - { $ref: '#/components/schemas/LigneSynthesePassifs' }
+              - type: object
+                required: [nature, libelle]
+                properties:
+                  nature: { $ref: '#/components/schemas/NaturePassif' }
+                  libelle: { type: string }
+        total: { $ref: '#/components/schemas/LigneSynthesePassifs' }
+        eteints: { type: integer }
+        echeances_proches: { type: integer, description: Passifs non éteints à échéance dans l'horizon }
+        horizon_echeance_jours: { type: integer, description: 'Valeur provisoire (365), à valider par la DEAMB' }
+        unite_montant: { type: string, enum: [MDS_CDF] }
+        formules: { type: array, items: { type: string } }

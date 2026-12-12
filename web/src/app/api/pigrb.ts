@@ -2934,6 +2934,326 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/passifs/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Natures et statuts des passifs éventuels, droit de gestion */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CataloguePassifs"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passifs/synthese": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Synthèse des passifs non éteints, par nature (encours, exposition attendue, échéances proches)
+         * @description L'exposition totale ne somme que les expositions calculables ; `non_calculables` donne le nombre
+         *     de passifs sans probabilité d'appel, pour ne jamais présenter un total partiel comme complet.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Passifs liés à cette fiche */
+                    fiche?: string;
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Synthèse */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SynthesePassifs"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passifs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Passifs éventuels (garanties, PPP, contentieux, engagements conditionnels) */
+        get: {
+            parameters: {
+                query?: {
+                    nature?: components["schemas"]["NaturePassif"];
+                    statut?: components["schemas"]["StatutPassif"];
+                    /** @description Passifs liés à cette fiche */
+                    fiche?: string;
+                    /** @description Recherche dans l'intitulé, le bénéficiaire et la référence */
+                    q?: string;
+                    page?: components["parameters"]["Page"];
+                    par_page?: components["parameters"]["ParPage"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page de passifs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            donnees: components["schemas"]["PassifResume"][];
+                            meta: components["schemas"]["MetaPagination"];
+                            peut_gerer: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Enregistrer un passif éventuel (statut ACTIF) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PassifSaisie"];
+                };
+            };
+            responses: {
+                /** @description Passif créé */
+                201: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Passif"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passifs/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** Détail d'un passif, exposition attendue et part du PIB retenu, historique */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Passif */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Passif"];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un passif non éteint (le montant appelé ne change que par l'action « appeler ») */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PassifModification"];
+                };
+            };
+            responses: {
+                /** @description Passif modifié */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Passif"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Passif éteint */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/passifs/{uuid}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enregistrer un appel (montant cumulé), éteindre ou réactiver un passif, commentaire obligatoire
+         * @description « appeler » : nouveau montant appelé cumulé, supérieur au précédent et au plus égal au montant
+         *     maximal ; le passif passe à APPELE. « eteindre » : ACTIF ou APPELE vers ETEINT. « reactiver » :
+         *     ETEINT vers APPELE si un montant a été appelé, sinon ACTIF.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        action: components["schemas"]["ActionPassif"];
+                        commentaire: string;
+                        /** @description Montant appelé cumulé (action « appeler » seulement) */
+                        montant_appele?: number | string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Passif à jour */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Passif"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Action impossible au statut actuel */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4349,6 +4669,138 @@ export interface components {
                 annees: components["schemas"]["ResultatAnnuelSimulation"][];
             }[];
             indicateurs: components["schemas"]["IndicateurSimulation"][];
+        };
+        /** @enum {string} */
+        NaturePassif: "GARANTIE" | "PPP" | "CONTENTIEUX" | "ENGAGEMENT_CONDITIONNEL";
+        /** @enum {string} */
+        StatutPassif: "ACTIF" | "APPELE" | "ETEINT";
+        /** @enum {string} */
+        ActionPassif: "modifier" | "appeler" | "eteindre" | "reactiver";
+        CataloguePassifs: {
+            /** @description Code de la nature → libellé */
+            natures: {
+                [key: string]: string;
+            };
+            /** @description Code du statut → libellé */
+            statuts: {
+                [key: string]: string;
+            };
+            peut_gerer: boolean;
+        };
+        /** @description Montants en milliards de CDF ; virgule décimale et espaces acceptés dans une chaîne */
+        PassifModification: {
+            intitule?: string;
+            nature?: components["schemas"]["NaturePassif"];
+            description?: string;
+            beneficiaire?: string;
+            institution?: string | null;
+            /** @description Texte juridique ou contrat */
+            fondement?: string | null;
+            /** Format: date */
+            date_octroi?: string | null;
+            /**
+             * Format: date
+             * @description Au plus tôt la date d'octroi
+             */
+            date_echeance?: string | null;
+            /** @description Engagement maximal de l'État */
+            montant_maximal?: number | string;
+            /** @description En %, estimée par l'analyste ; absente, l'exposition n'est pas calculable */
+            probabilite_appel?: number | string | null;
+            justification_probabilite?: string | null;
+            source?: string | null;
+            /** @description Année du PIB retenu pour le ratio */
+            periode_reference?: string | null;
+            /**
+             * Format: uuid
+             * @description Fiche de risque liée (hors brouillon)
+             */
+            fiche_uuid?: string | null;
+        };
+        PassifSaisie: components["schemas"]["PassifModification"] & {
+            /** @description Déjà appelé à l'enregistrement (0 par défaut), au plus le montant maximal */
+            montant_appele?: number | string | null;
+        };
+        PassifResume: {
+            /** Format: uuid */
+            uuid: string;
+            /** @example PE-2026-0001 */
+            reference: string;
+            intitule: string;
+            nature: components["schemas"]["NaturePassif"];
+            nature_libelle: string;
+            beneficiaire: string;
+            institution: string | null;
+            /** Format: date */
+            date_echeance: string | null;
+            montant_maximal: number;
+            montant_appele: number;
+            /** @description Montant maximal − montant appelé */
+            encours: number;
+            probabilite_appel: number | null;
+            exposition: components["schemas"]["ResultatCalcul"];
+            statut: components["schemas"]["StatutPassif"];
+            fiche: {
+                /** Format: uuid */
+                uuid: string;
+                reference: string;
+                intitule: string;
+            } | null;
+        };
+        Passif: components["schemas"]["PassifResume"] & {
+            description: string;
+            fondement: string | null;
+            /** Format: date */
+            date_octroi: string | null;
+            justification_probabilite: string | null;
+            source: string | null;
+            periode_reference: string | null;
+            /** @enum {string} */
+            unite_montant: "MDS_CDF";
+            /** @description PIB nominal retenu de la période de référence */
+            pib: number | null;
+            exposition_pib: components["schemas"]["ResultatCalcul"];
+            historique: {
+                action: string;
+                statut_avant: string | null;
+                statut_apres: string;
+                commentaire: string | null;
+                acteur: string | null;
+                /** Format: date-time */
+                horodatage: string;
+            }[];
+            auteur: string | null;
+            /** Format: date-time */
+            cree_le: string;
+            /** Format: date-time */
+            modifie_le: string | null;
+            actions: components["schemas"]["ActionPassif"][];
+            version: number;
+        };
+        LigneSynthesePassifs: {
+            nombre: number;
+            montant_maximal: number;
+            montant_appele: number;
+            encours: number;
+            /** @description Somme des seules expositions calculables */
+            exposition: number;
+            /** @description Passifs sans probabilité d'appel */
+            non_calculables: number;
+        };
+        SynthesePassifs: {
+            natures: (components["schemas"]["LigneSynthesePassifs"] & {
+                nature: components["schemas"]["NaturePassif"];
+                libelle: string;
+            })[];
+            total: components["schemas"]["LigneSynthesePassifs"];
+            eteints: number;
+            /** @description Passifs non éteints à échéance dans l'horizon */
+            echeances_proches: number;
+            /** @description Valeur provisoire (365), à valider par la DEAMB */
+            horizon_echeance_jours: number;
+            /** @enum {string} */
+            unite_montant: "MDS_CDF";
+            formules: string[];
         };
     };
     responses: {

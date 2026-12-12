@@ -18,7 +18,9 @@ use App\Modules\Pigrb\Mesures\GestionMesures;
 use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\JeuDonnees;
 use App\Modules\Pigrb\Models\ModeleSimulation;
+use App\Modules\Pigrb\Models\PassifEventuel;
 use App\Modules\Pigrb\Models\VariableEconomique;
+use App\Modules\Pigrb\Passifs\GestionPassifs;
 use App\Modules\Pigrb\Registre\CycleFiche;
 use App\Modules\Pigrb\Registre\SourcesFiche;
 use App\Modules\Pigrb\Simulations\CycleSimulation;
@@ -48,6 +50,7 @@ final class ChargementDemonstration
         private readonly DonneesRetenues $retenues,
         private readonly GestionModeles $modeles,
         private readonly CycleSimulation $simulations,
+        private readonly GestionPassifs $passifs,
     ) {}
 
     public function dejaCharge(): bool
@@ -96,10 +99,28 @@ final class ChargementDemonstration
         return $nombre;
     }
 
-    /** @return array{fiches: int, evaluations: int, mesures: int, alertes: int, jeux: int, simulations: int} */
+    /** Passifs éventuels de démonstration absents (jeu chargé avant l'étape 5g). */
+    public function passifsManquants(): bool
+    {
+        return $this->dejaCharge() && ! PassifEventuel::query()->where('intitule', JeuDemonstration::PASSIFS[0]['intitule'])->exists();
+    }
+
+    /** Charge les seuls passifs éventuels, au nom de l'agent de saisie de démonstration (créé au besoin). */
+    public function chargerPassifs(): int
+    {
+        $saisie = CompteUtilisateur::query()->whereHas('agent', fn ($q) => $q->where('email', 'saisie@'.self::DOMAINE))->first()
+            ?? $this->compte('PIGRB_SAISIE', 'Saisie', 'BUR-RB-MACRO', 'ATA1');
+        $precedent = Auth::user();
+        $nombre = DB::transaction(fn (): int => $this->passifsEventuels($saisie));
+        $precedent === null ? Auth::forgetUser() : Auth::setUser($precedent);
+
+        return $nombre;
+    }
+
+    /** @return array{fiches: int, evaluations: int, mesures: int, alertes: int, jeux: int, simulations: int, passifs: int} */
     public function charger(): array
     {
-        $bilan = ['fiches' => 0, 'evaluations' => 0, 'mesures' => 0, 'alertes' => 0, 'jeux' => 0, 'simulations' => 0];
+        $bilan = ['fiches' => 0, 'evaluations' => 0, 'mesures' => 0, 'alertes' => 0, 'jeux' => 0, 'simulations' => 0, 'passifs' => 0];
         $precedent = Auth::user();
 
         DB::transaction(function () use (&$bilan): void {
@@ -208,6 +229,7 @@ final class ChargementDemonstration
             $bilan['jeux'] = $this->donnees($saisie, $analyste, $superviseur);
             $administrateur = $this->compte('PIGRB_ADMIN', 'Administrateur', 'DIV-RB', 'CB');
             $bilan['simulations'] = $this->simulations($administrateur, $analyste, $superviseur);
+            $bilan['passifs'] = $this->passifsEventuels($saisie);
         });
 
         $bilan['alertes'] = $this->alertes->executer()['nouvelles'];
@@ -297,6 +319,40 @@ final class ChargementDemonstration
         }
 
         return count(JeuDemonstration::SIMULATIONS);
+    }
+
+    /** Passifs éventuels fictifs : garanties, PPP et contentieux, dont un appelé en partie et un éteint. */
+    private function passifsEventuels(CompteUtilisateur $saisie): int
+    {
+        Auth::setUser($saisie);
+        foreach (JeuDemonstration::PASSIFS as $p) {
+            $fiche = $p['risque'] === null ? null
+                : FicheRisque::query()->where('intitule', $p['risque'])->where('statut_circuit', '!=', 'BROUILLON')->value('uuid');
+            $passif = $this->passifs->creer($saisie, [
+                'intitule' => $p['intitule'],
+                'nature' => $p['nature'],
+                'description' => $p['description'].' Données de démonstration fictives.',
+                'beneficiaire' => $p['beneficiaire'],
+                'institution' => $p['institution'],
+                'fondement' => $p['fondement'],
+                'date_octroi' => $p['date_octroi'],
+                'date_echeance' => $p['date_echeance'],
+                'montant_maximal' => $p['montant_maximal'],
+                'probabilite_appel' => $p['probabilite_appel'],
+                'justification_probabilite' => $p['justification_probabilite'],
+                'source' => 'Valeurs inventées pour la démonstration',
+                'periode_reference' => JeuDemonstration::PERIODE,
+                'fiche_uuid' => $fiche,
+            ]);
+            if ($p['appel'] !== null) {
+                $this->passifs->transition($saisie, $passif->refresh(), 'appeler', 'Premier appel partiel de la garantie (démonstration).', $p['appel']);
+            }
+            if ($p['eteindre']) {
+                $this->passifs->transition($saisie, $passif->refresh(), 'eteindre', 'Crédit remboursé à l\'échéance (démonstration).', null);
+            }
+        }
+
+        return count(JeuDemonstration::PASSIFS);
     }
 
     /** Compte de démonstration titulaire de $role sur toute la DEAMB. */

@@ -6,6 +6,7 @@ use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\JeuDonnees;
 use App\Modules\Pigrb\Models\MesureAttenuation;
 use App\Modules\Pigrb\Models\ModeleSimulation;
+use App\Modules\Pigrb\Models\PassifEventuel;
 use App\Modules\Pigrb\Models\Simulation;
 
 /*
@@ -51,6 +52,20 @@ it('charge les 20 risques de démonstration, une seule fois', function () {
         ->and($detail->json('resultats.non_calculables'))->toBe(0)
         ->and($detail->json('risques.0.intitule'))->toBe('Baisse des cours du cuivre et du cobalt');
 
+    // Passifs éventuels : cinq, dont un appelé en partie, un éteint et un contentieux sans probabilité.
+    expect(PassifEventuel::query()->count())->toBe(5)
+        ->and(PassifEventuel::query()->where('statut', 'APPELE')->count())->toBe(1)
+        ->and(PassifEventuel::query()->where('statut', 'ETEINT')->count())->toBe(1);
+    $synthese = $this->getJson('/api/v1/pigrb/passifs/synthese')->assertOk();
+    expect($synthese->json('total.nombre'))->toBe(4)
+        ->and($synthese->json('total.non_calculables'))->toBe(1)
+        ->and($synthese->json('total.exposition'))->toEqual(563.5);
+    $garantie = PassifEventuel::query()->where('statut', 'APPELE')->firstOrFail();
+    $passif = $this->getJson("/api/v1/pigrb/passifs/{$garantie->uuid}")->assertOk();
+    expect($passif->json('exposition.valeur'))->toEqual(317.5)
+        ->and($passif->json('exposition_pib.statut'))->toBe('CALCULE')
+        ->and($passif->json('fiche'))->not->toBeNull();
+
     $this->artisan('pigrb:demonstration')->expectsOutput('Le jeu de démonstration est déjà chargé.')->assertSuccessful();
     expect(FicheRisque::query()->count())->toBe(20);
 });
@@ -63,4 +78,13 @@ it('ajoute les seules simulations à un jeu de démonstration chargé avant l\'�
     $this->artisan('pigrb:demonstration')->expectsOutput('Modèle et simulations de démonstration ajoutés : 2 simulations.')->assertSuccessful();
     expect(Simulation::query()->count())->toBe(2)
         ->and(FicheRisque::query()->count())->toBe(20);
+});
+
+it('ajoute les seuls passifs éventuels à un jeu de démonstration chargé avant l\'étape 5g', function () {
+    $this->artisan('pigrb:demonstration')->assertSuccessful();
+    PassifEventuel::query()->each(fn (PassifEventuel $p) => $p->historique()->delete());
+    PassifEventuel::query()->delete();
+
+    $this->artisan('pigrb:demonstration')->expectsOutput('Passifs éventuels de démonstration ajoutés : 5 passifs.')->assertSuccessful();
+    expect(PassifEventuel::query()->count())->toBe(5);
 });

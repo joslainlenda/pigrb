@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 /**
  * Charge le jeu de démonstration FICTIF du module PIGRB (20 risques, évaluations, mesures,
- * alertes, données économiques, simulations). Refusé en production ; ne charge qu'une fois.
+ * alertes, données économiques, simulations, passifs éventuels). Refusé en production ; ne charge qu'une fois.
  */
 class ChargerDemonstration extends Command
 {
@@ -33,6 +33,10 @@ class ChargerDemonstration extends Command
                 $this->info(sprintf('Modèle et simulations de démonstration ajoutés : %d simulations.', $chargement->chargerSimulations()));
                 $ajout = true;
             }
+            if ($chargement->passifsManquants()) {
+                $this->info(sprintf('Passifs éventuels de démonstration ajoutés : %d passifs.', $chargement->chargerPassifs()));
+                $ajout = true;
+            }
             if (! $ajout) {
                 $this->info('Le jeu de démonstration est déjà chargé.');
             }
@@ -40,8 +44,8 @@ class ChargerDemonstration extends Command
             return self::SUCCESS;
         }
         $bilan = $chargement->charger();
-        $this->info(sprintf('Jeu de démonstration chargé : %d fiches, %d évaluations, %d mesures, %d alertes, %d jeux de données économiques, %d simulations.',
-            $bilan['fiches'], $bilan['evaluations'], $bilan['mesures'], $bilan['alertes'], $bilan['jeux'], $bilan['simulations']));
+        $this->info(sprintf('Jeu de démonstration chargé : %d fiches, %d évaluations, %d mesures, %d alertes, %d jeux de données économiques, %d simulations, %d passifs éventuels.',
+            $bilan['fiches'], $bilan['evaluations'], $bilan['mesures'], $bilan['alertes'], $bilan['jeux'], $bilan['simulations'], $bilan['passifs']));
 
         return self::SUCCESS;
     }
