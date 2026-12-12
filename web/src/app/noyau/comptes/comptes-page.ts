@@ -6,11 +6,18 @@ import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, map } from 'rxjs';
 import { veilleDe, veilleKinshasa } from '../../api/dates';
 import { probleme, statut } from '../../api/probleme';
-import type { Attribution, Compte, StatutCompte } from '../../api/types';
+import type {
+  Attribution,
+  Compte,
+  CompteAvecLien,
+  LienActivation,
+  StatutCompte,
+} from '../../api/types';
 import { SessionService } from '../../auth/session.service';
 import { ACTIONS_PAR_STATUT, ActionCompte, ComptesService } from './comptes.service';
 import { AttributionForm } from './attribution-form';
 import { CreationCompte } from './creation-compte';
+import { LienQr } from './lien-qr';
 import { Avatar } from '../../ui/avatar';
 import { Icone } from '../../ui/icone';
 
@@ -34,7 +41,7 @@ export const LIBELLES_ACTION: Record<
   reinitialiser: {
     bouton: 'Envoyer un nouveau lien',
     confirmation: 'Envoyer le lien',
-    succes: 'Nouveau lien envoyé (valable 24 heures) ; le compte est déverrouillé.',
+    succes: 'Nouveau lien émis (valable 24 heures) ; le compte est déverrouillé.',
   },
   revoquer: {
     bouton: 'Révoquer',
@@ -56,6 +63,7 @@ const HEURE_KINSHASA = new Intl.DateTimeFormat('fr-FR', {
     ReactiveFormsModule,
     FormsModule,
     CreationCompte,
+    LienQr,
     AttributionForm,
     Icone,
     Avatar,
@@ -121,6 +129,13 @@ export class ComptesPage {
   // Ligne dépliée et action en cours de saisie.
   protected readonly ouvert = signal<string | null>(null);
   protected readonly actionEnCours = signal<ActionCompte | null>(null);
+  /** Lien d'activation à remettre en code QR, montré une seule fois. */
+  protected readonly lienRemis = signal<{
+    lien: LienActivation;
+    identifiant: string;
+    nom: string;
+    titre: string;
+  } | null>(null);
   protected readonly motif = signal('');
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
@@ -251,10 +266,11 @@ export class ComptesPage {
 
     this.envoi.set(true);
     this.service.agir(compte.uuid, action, motif).subscribe({
-      next: () => {
+      next: (resultat) => {
         this.envoi.set(false);
         this.preparer(null);
         this.annonce.set(LIBELLES_ACTION[action].succes);
+        this.remettre(resultat, 'Remettre le nouveau lien');
         this.comptes.reload();
       },
       error: (e: unknown) => {
@@ -270,12 +286,24 @@ export class ComptesPage {
     });
   }
 
-  protected compteCree(compte: Compte): void {
+  protected compteCree(compte: CompteAvecLien): void {
     this.creationOuverte.set(false);
     this.annonce.set(
-      `Compte ${compte.identifiant} créé : le lien d'activation a été envoyé à l'agent.`,
+      `Compte ${compte.identifiant} créé : remettez le lien d'activation à l'agent.`,
     );
+    this.remettre(compte, 'Remettre le lien d’activation');
     this.comptes.reload();
+  }
+
+  private remettre(compte: CompteAvecLien, titre: string): void {
+    if (compte.lien_activation) {
+      this.lienRemis.set({
+        lien: compte.lien_activation,
+        identifiant: compte.identifiant ?? '',
+        nom: compte.agent?.nom_complet ?? '',
+        titre,
+      });
+    }
   }
 
   protected date(valeur: string | null | undefined): string {

@@ -20,6 +20,8 @@ export class SessionService {
   readonly session = this.etat.asReadonly();
   readonly connecte = computed(() => !!this.etat());
   readonly compte = computed(() => this.etat()?.compte ?? null);
+  /** Sa propre photo une fois déclarée saine ; null : silhouette par défaut. */
+  readonly photo = computed(() => this.etat()?.photo_url ?? null);
   private readonly codes = computed(
     () => new Set((this.etat()?.permissions ?? []).map((p) => p.code)),
   );
@@ -53,6 +55,18 @@ export class SessionService {
       catchError((e: unknown) => (statut(e) === 401 ? of(null) : throwError(() => e))),
       tap((session) => this.etat.set(session)),
     );
+  }
+
+  /** Relit la session (après un changement de sa propre photo, par exemple). */
+  actualiser(): void {
+    this.http
+      .get<Session>(`${API}/auth/moi`)
+      .pipe(catchError(() => of(null)))
+      .subscribe((session) => {
+        if (session) {
+          this.etat.set(session);
+        }
+      });
   }
 
   connecter(identifiant: string, motDePasse: string): Observable<Session> {

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
-  version: 0.10.0
+  version: 0.11.0
   description: |
     Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
     d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
@@ -224,6 +224,24 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /auth/moi/photo:
+    get:
+      tags: [Authentification]
+      summary: Sa propre photo, pour l'avatar du menu
+      description: Servie seulement si l'antivirus l'a déclarée saine. Le paramètre v change avec la photo.
+      parameters:
+        - name: v
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Image
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
 
   /auth/activation:
     post:
@@ -849,13 +867,13 @@ paths:
                   description: Réservé. Un agent n'a qu'un compte non révoqué ; un second compte est refusé (409).
       responses:
         '201':
-          description: Compte créé au statut EN_ATTENTE_ACTIVATION
+          description: Compte créé au statut EN_ATTENTE_ACTIVATION, avec le lien à remettre en code QR
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Compte' }
+              schema: { $ref: '#/components/schemas/CompteAvecLien' }
         '404': { $ref: '#/components/responses/Introuvable' }
         '409': { description: "L'agent a déjà un compte non révoqué, ou n'est pas ACTIF" }
-        '422': { description: "Données invalides, agent sans adresse électronique, ou attribution refusée (voir POST /comptes/{uuid}/attributions)", content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } } }
+        '422': { description: "Données invalides, ou attribution refusée (voir POST /comptes/{uuid}/attributions)", content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } } }
 
   /comptes/{uuid}:
     parameters: [ { $ref: '#/components/parameters/Uuid' } ]
@@ -878,7 +896,7 @@ paths:
       description: |
         activer : DESACTIVE → ACTIF (ou EN_ATTENTE_ACTIVATION si aucun mot de passe n'a été défini).
         desactiver : ACTIF ou EN_ATTENTE_ACTIVATION → DESACTIVE.
-        reinitialiser : envoie un nouveau lien de 24 heures, invalide les précédents et lève le verrouillage ; statut inchangé.
+        reinitialiser : émet un nouveau lien de 24 heures (courriel si l'agent en a un, et code QR rendu dans la réponse), invalide les précédents et lève le verrouillage ; statut inchangé.
         revoquer : tout statut → REVOQUE (définitif) ; les attributions en cours prennent fin la veille.
         desactiver et revoquer ferment les sessions ouvertes et invalident les liens. Interdit sur son propre compte.
       x-permission: noyau.compte.gerer
@@ -894,10 +912,10 @@ paths:
                 motif: { type: string }
       responses:
         '200':
-          description: Action effectuée
+          description: Action effectuée ; lien_activation seulement pour reinitialiser
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Compte' }
+              schema: { $ref: '#/components/schemas/CompteAvecLien' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
         '409': { description: Action impossible depuis le statut actuel }
@@ -1868,6 +1886,26 @@ components:
         sensible: { type: boolean }
         limitee_au_perimetre: { type: boolean }
 
+    CompteAvecLien:
+      allOf:
+        - { $ref: '#/components/schemas/Compte' }
+        - type: object
+          properties:
+            lien_activation: { $ref: '#/components/schemas/LienActivation' }
+
+    LienActivation:
+      type: object
+      description: |
+        Lien d'activation (ou de réinitialisation) remis au gestionnaire qui vient de l'émettre, à faire
+        scanner par l'agent sur son écran. Montré une seule fois (seule l'empreinte du jeton est gardée),
+        valable 24 heures, à usage unique ; chaque remise est journalisée (noyau.compte.lien_qr).
+      required: [url, qr_code, expire_le, envoye_par_courriel]
+      properties:
+        url: { type: string }
+        qr_code: { type: string, description: "Image SVG du code QR en adresse data: (dessinée par l'API, aucun service externe)" }
+        expire_le: { type: string, format: date-time }
+        envoye_par_courriel: { type: boolean, description: "Faux si l'agent n'a pas d'adresse électronique : le code QR est alors le seul moyen de remise" }
+
     Session:
       type: object
       properties:
@@ -1882,6 +1920,9 @@ components:
             properties:
               code: { type: string }
               perimetres: { type: array, items: { type: string, format: uuid } }
+        photo_url:
+          type: [string, 'null']
+          description: Lien relatif de sa propre photo (GET /auth/moi/photo), présent seulement une fois la photo déclarée saine ; sinon la silhouette par défaut.
 
     Connexion:
       type: object

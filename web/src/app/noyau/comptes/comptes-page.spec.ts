@@ -179,6 +179,38 @@ describe('ComptesPage', () => {
     expect(element.querySelector('[role="status"]')?.textContent).toContain('Compte désactivé');
   });
 
+  it('montre le nouveau lien en code QR après une réinitialisation', async () => {
+    const lien = {
+      url: 'http://localhost:4200/activation?jeton=fictif',
+      qr_code: 'data:image/svg+xml;base64,PHN2Zy8+',
+      expire_le: '2026-12-13T10:00:00Z',
+      envoye_par_courriel: false,
+    };
+    const { fixture, element } = rendre({ agir: () => of({ ...AUTRE, lien_activation: lien }) });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    deplier(element, 1);
+    fixture.detectChanges();
+
+    bouton(element, 'Envoyer un nouveau lien').click();
+    fixture.detectChanges();
+    const motif = element.querySelector<HTMLInputElement>('#motif-autre')!;
+    motif.value = 'Mot de passe oublié';
+    motif.dispatchEvent(new Event('input'));
+    bouton(element, 'Envoyer le lien').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const fenetre = element.querySelector('pg-lien-qr dialog')!;
+    expect(fenetre.querySelector('img')?.getAttribute('src')).toBe(lien.qr_code);
+    expect(fenetre.textContent).toContain('seul moyen');
+    expect(fenetre.textContent).toContain(lien.url);
+
+    bouton(element, 'Terminé').click();
+    fixture.detectChanges();
+    expect(element.querySelector('pg-lien-qr')).toBeNull();
+  });
+
   it("affiche le refus de l'API (409)", async () => {
     const refus = new HttpErrorResponse({
       status: 409,

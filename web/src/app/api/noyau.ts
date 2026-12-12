@@ -403,6 +403,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/moi/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sa propre photo, pour l'avatar du menu
+         * @description Servie seulement si l'antivirus l'a déclarée saine. Le paramètre v change avec la photo.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    v?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                    };
+                };
+                401: components["responses"]["NonAuthentifie"];
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/activation": {
         parameters: {
             query?: never;
@@ -1818,13 +1862,13 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Compte créé au statut EN_ATTENTE_ACTIVATION */
+                /** @description Compte créé au statut EN_ATTENTE_ACTIVATION, avec le lien à remettre en code QR */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Compte"];
+                        "application/json": components["schemas"]["CompteAvecLien"];
                     };
                 };
                 404: components["responses"]["Introuvable"];
@@ -1835,7 +1879,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Données invalides, agent sans adresse électronique, ou attribution refusée (voir POST /comptes/{uuid}/attributions) */
+                /** @description Données invalides, ou attribution refusée (voir POST /comptes/{uuid}/attributions) */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -1907,7 +1951,7 @@ export interface paths {
          * Activer, désactiver, réinitialiser ou révoquer
          * @description activer : DESACTIVE → ACTIF (ou EN_ATTENTE_ACTIVATION si aucun mot de passe n'a été défini).
          *     desactiver : ACTIF ou EN_ATTENTE_ACTIVATION → DESACTIVE.
-         *     reinitialiser : envoie un nouveau lien de 24 heures, invalide les précédents et lève le verrouillage ; statut inchangé.
+         *     reinitialiser : émet un nouveau lien de 24 heures (courriel si l'agent en a un, et code QR rendu dans la réponse), invalide les précédents et lève le verrouillage ; statut inchangé.
          *     revoquer : tout statut → REVOQUE (définitif) ; les attributions en cours prennent fin la veille.
          *     desactiver et revoquer ferment les sessions ouvertes et invalident les liens. Interdit sur son propre compte.
          */
@@ -1930,13 +1974,13 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Action effectuée */
+                /** @description Action effectuée ; lien_activation seulement pour reinitialiser */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Compte"];
+                        "application/json": components["schemas"]["CompteAvecLien"];
                     };
                 };
                 403: components["responses"]["Interdit"];
@@ -3305,6 +3349,23 @@ export interface components {
             sensible?: boolean;
             limitee_au_perimetre?: boolean;
         };
+        CompteAvecLien: components["schemas"]["Compte"] & {
+            lien_activation?: components["schemas"]["LienActivation"];
+        };
+        /**
+         * @description Lien d'activation (ou de réinitialisation) remis au gestionnaire qui vient de l'émettre, à faire
+         *     scanner par l'agent sur son écran. Montré une seule fois (seule l'empreinte du jeton est gardée),
+         *     valable 24 heures, à usage unique ; chaque remise est journalisée (noyau.compte.lien_qr).
+         */
+        LienActivation: {
+            url: string;
+            /** @description Image SVG du code QR en adresse data: (dessinée par l'API, aucun service externe) */
+            qr_code: string;
+            /** Format: date-time */
+            expire_le: string;
+            /** @description Faux si l'agent n'a pas d'adresse électronique : le code QR est alors le seul moyen de remise */
+            envoye_par_courriel: boolean;
+        };
         Session: {
             compte?: components["schemas"]["Compte"];
             doit_changer_mot_de_passe?: boolean;
@@ -3314,6 +3375,8 @@ export interface components {
                 code?: string;
                 perimetres?: string[];
             }[];
+            /** @description Lien relatif de sa propre photo (GET /auth/moi/photo), présent seulement une fois la photo déclarée saine ; sinon la silhouette par défaut. */
+            photo_url?: string | null;
         };
         Connexion: {
             /** Format: date-time */

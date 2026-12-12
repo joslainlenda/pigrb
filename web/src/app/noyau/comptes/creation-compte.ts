@@ -4,7 +4,7 @@ import { rxResource } from '../../ui/ressource';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, map, of } from 'rxjs';
 import { probleme, statut } from '../../api/probleme';
-import type { AgentResume, Compte } from '../../api/types';
+import type { AgentResume, CompteAvecLien } from '../../api/types';
 import { ComptesService } from './comptes.service';
 
 /** Message pour un refus de POST /comptes. */
@@ -33,8 +33,8 @@ export function messageCreation(erreur: unknown): string {
     <section class="creation" aria-labelledby="creation-titre">
       <h2 id="creation-titre">Créer un compte</h2>
       <p class="aide">
-        L'agent reçoit par courriel un lien d'activation valable 24 heures. Aucun mot de passe n'est
-        envoyé.
+        Le lien d'activation, valable 24 heures, s'affiche en code QR à faire scanner par l'agent ;
+        il lui est aussi envoyé par courriel s'il en a un. Aucun mot de passe n'est envoyé.
       </p>
 
       <div class="champ">
@@ -131,7 +131,7 @@ export function messageCreation(erreur: unknown): string {
 export class CreationCompte {
   private readonly service = inject(ComptesService);
 
-  readonly cree = output<Compte>();
+  readonly cree = output<CompteAvecLien>();
   readonly fermer = output<void>();
 
   protected readonly recherche = new FormControl('', { nonNullable: true });

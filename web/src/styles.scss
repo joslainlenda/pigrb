@@ -28,6 +28,8 @@
   --pg-bordure-forte: #d4d6da;
   --pg-selection: #fdf6e3;
   --pg-surface: #ffffff;
+  /* Fond du code QR : blanc dans les deux thèmes, pour que le téléphone le lise. */
+  --pg-fond-qr: #ffffff;
   --pg-surface-douce: #fafafa;
   --pg-bordure: #e4e5e8;
   --pg-ligne: #ecedef;
@@ -87,6 +89,7 @@
   --pg-bordure-forte: #4a4a50;
   --pg-selection: #2e2a1c;
   --pg-surface: #1c1c1f;
+  --pg-fond-qr: #ffffff;
   --pg-surface-douce: #1a1a1d;
   --pg-bordure: #323237;
   --pg-ligne: #2a2a2e;

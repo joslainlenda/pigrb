@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
-import { exigeModule, exigePermission } from './auth/permission.guard';
+import { accueilGuard, exigeModule, exigePermission } from './auth/permission.guard';
 
 export const routes: Routes = [
   // Écrans publics, sans le cadre de l'application.
@@ -35,6 +35,7 @@ export const routes: Routes = [
       {
         path: 'tableau-de-bord',
         title: 'Tableau de bord · PIGRB',
+        canActivate: [accueilGuard],
         loadComponent: () =>
           import('./noyau/tableau-de-bord/tableau-de-bord').then((m) => m.TableauDeBord),
       },

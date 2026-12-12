@@ -5,7 +5,7 @@ import { SessionService } from '../auth/session.service';
 import { NotificationService } from '../noyau/notifications/notification.service';
 import { Coque } from './coque';
 
-function menu(permissions: string[]): string[] {
+function menu(permissions: string[], photo: string | null = null): string[] {
   TestBed.configureTestingModule({
     imports: [Coque],
     providers: [
@@ -16,6 +16,7 @@ function menu(permissions: string[]): string[] {
         useValue: {
           possede: (p: string) => permissions.includes(p),
           possedeModule: (prefixe: string) => permissions.some((p) => p.startsWith(prefixe)),
+          photo: () => photo,
           compte: () => ({
             identifiant: '1234567',
             agent: { nom_complet: 'MUKENDI KAPINGA Jean' },
@@ -53,6 +54,7 @@ describe('Coque', () => {
       'Passifs éventuels',
       'Déclarations (DRB)',
       'Tableau de bord des risques',
+      'Tableau de bord',
       'Structures',
       'Référentiels',
     ]) {
@@ -78,6 +80,18 @@ describe('Coque', () => {
         .querySelector('.compte__avatar img')
         ?.getAttribute('src'),
     ).toBe('/images/avatar-defaut.png');
+  });
+
+  it("affiche sa photo à la place de l'avatar par défaut quand elle existe", () => {
+    menu([], '/api/v1/noyau/auth/moi/photo?v=abc');
+    const fixture = TestBed.createComponent(Coque);
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('.compte__avatar img')
+        ?.getAttribute('src'),
+    ).toBe('/api/v1/noyau/auth/moi/photo?v=abc');
   });
 
   it('bascule le thème sombre sur <html> et le retire en quittant la coque', () => {

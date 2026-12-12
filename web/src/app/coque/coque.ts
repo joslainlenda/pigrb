@@ -74,7 +74,7 @@ function normaliser(texte: string): string {
   },
 })
 export class Coque implements OnDestroy {
-  private readonly session = inject(SessionService);
+  protected readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
@@ -220,7 +220,12 @@ export class Coque implements OnDestroy {
   }
 
   private readonly menuPrincipal: EntreeMenu[] = [
-    { libelle: 'Tableau de bord', icone: 'tableauDeBord', lien: '/tableau-de-bord' },
+    {
+      libelle: 'Tableau de bord',
+      icone: 'tableauDeBord',
+      lien: '/tableau-de-bord',
+      module: 'noyau.',
+    },
     {
       libelle: "Demandes d'enregistrement",
       icone: 'demandes',

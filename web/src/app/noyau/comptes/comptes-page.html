@@ -17,6 +17,16 @@
 
 <pg-bandeau-statistiques rubrique="comptes" titre="Comptes utilisateurs" />
 
+@if (lienRemis(); as r) {
+  <pg-lien-qr
+    [lien]="r.lien"
+    [identifiant]="r.identifiant"
+    [nom]="r.nom"
+    [titre]="r.titre"
+    (fermer)="lienRemis.set(null)"
+  />
+}
+
 @if (creationOuverte()) {
   <div class="page-corps">
     <pg-creation-compte (cree)="compteCree($event)" (fermer)="creationOuverte.set(false)" />

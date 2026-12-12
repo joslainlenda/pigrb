@@ -214,3 +214,22 @@ it('exporte la liste du périmètre en CSV et en classeur, sans données sensibl
     $this->actingAs(compteAvecRole('GEST_UTILISATEURS'));
     $this->get(AGENTS.'/export', ['Accept' => 'application/json'])->assertForbidden();
 });
+
+it('sert sa propre photo pour l\'avatar du menu, seulement une fois saine', function () {
+    Storage::fake('local');
+    $gestionnaire = compteAvecRole('GEST_AGENTS');
+    $this->actingAs($gestionnaire);
+    $this->getJson('/api/v1/noyau/auth/moi')->assertOk()->assertJsonPath('photo_url', null);
+    $this->get('/api/v1/noyau/auth/moi/photo', ['Accept' => 'application/json'])->assertNotFound();
+
+    $this->put(AGENTS."/{$gestionnaire->agent->uuid}/photo", ['photo' => UploadedFile::fake()->image('photo.jpg', 400, 500)], ['Accept' => 'application/json'])
+        ->assertNoContent();
+    // En quarantaine : toujours la silhouette par défaut.
+    $this->getJson('/api/v1/noyau/auth/moi')->assertJsonPath('photo_url', null);
+
+    $document = $gestionnaire->agent->refresh()->photo;
+    $document->update(['statut_analyse' => 'SAIN']);
+    $url = $this->getJson('/api/v1/noyau/auth/moi')->json('photo_url');
+    expect($url)->toBe("/api/v1/noyau/auth/moi/photo?v={$document->uuid}");
+    $this->get($url)->assertOk()->assertHeader('Content-Type', $document->type_mime);
+});

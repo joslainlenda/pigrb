@@ -10,7 +10,7 @@
         aria-controls="menu-compte"
         [attr.title]="replie() ? nomComplet() : null"
       >
-        <pg-avatar class="compte__avatar" [taille]="24" />
+        <pg-avatar class="compte__avatar" [photo]="session.photo()" [taille]="24" />
         <span class="compte__nom menu__texte">{{ nomComplet() }}</span>
         <pg-icone class="compte__chevron" nom="chevronBas" [taille]="14" />
       </button>

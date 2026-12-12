@@ -44,6 +44,7 @@ Route::middleware('throttle:noyau-auth')->group(function () {
 Route::middleware(['auth:sanctum', 'compte.actif'])->group(function () {
     Route::post('auth/deconnexion', [AuthController::class, 'deconnexion'])->name('auth.deconnexion');
     Route::get('auth/moi', [AuthController::class, 'moi'])->name('auth.moi');
+    Route::get('auth/moi/photo', [AuthController::class, 'maPhoto'])->name('auth.moi.photo');
     Route::put('auth/mot-de-passe', [AuthController::class, 'motDePasse'])->name('auth.mot-de-passe');
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');

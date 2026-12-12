@@ -6,6 +6,7 @@ import type {
   Attribution,
   AttributionSaisie,
   Compte,
+  CompteAvecLien,
   Page,
   Role,
   StatutCompte,
@@ -52,13 +53,13 @@ export class ComptesService {
   }
 
   /** POST /comptes/{uuid}/actions : motif obligatoire, jamais sur son propre compte. */
-  agir(uuid: string, action: ActionCompte, motif: string): Observable<Compte> {
-    return this.http.post<Compte>(`${API}/comptes/${uuid}/actions`, { action, motif });
+  agir(uuid: string, action: ActionCompte, motif: string): Observable<CompteAvecLien> {
+    return this.http.post<CompteAvecLien>(`${API}/comptes/${uuid}/actions`, { action, motif });
   }
 
-  /** POST /comptes : crée le compte et envoie le lien d'activation (24 heures). */
-  creer(agentUuid: string): Observable<Compte> {
-    return this.http.post<Compte>(`${API}/comptes`, { agent_uuid: agentUuid });
+  /** POST /comptes : crée le compte ; le lien (24 heures) revient aussi en code QR. */
+  creer(agentUuid: string): Observable<CompteAvecLien> {
+    return this.http.post<CompteAvecLien>(`${API}/comptes`, { agent_uuid: agentUuid });
   }
 
   /** Agents actifs encore sans compte, pour la création (GET /agents). */

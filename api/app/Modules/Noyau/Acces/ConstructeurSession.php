@@ -37,6 +37,11 @@ final class ConstructeurSession
             'mfa_requise' => false,
             'modules' => array_keys($modules),
             'permissions' => $permissions,
+            // Photo de l'agent connecté, servie par /auth/moi/photo une fois déclarée saine ;
+            // le paramètre v change avec la photo pour que le navigateur ne garde pas l'ancienne.
+            'photo_url' => ($photo = $compte->agent->photo) !== null && $photo->statut_analyse === 'SAIN'
+                ? route('noyau.auth.moi.photo', ['v' => $photo->uuid], absolute: false)
+                : null,
         ];
     }
 }

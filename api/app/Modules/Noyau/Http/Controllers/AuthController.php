@@ -13,15 +13,18 @@ use App\Modules\Noyau\Models\Connexion;
 use App\Modules\Noyau\Models\JetonCompte;
 use App\Modules\Noyau\Support\Matricule;
 use App\Support\Probleme;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class AuthController extends Controller
 {
@@ -106,6 +109,31 @@ class AuthController extends Controller
         $compte = $request->user();
 
         return response()->json($this->session->construire($compte, $request));
+    }
+
+    /**
+     * GET /auth/moi/photo : sa propre photo (avatar du menu), seulement si l'antivirus l'a
+     * déclarée saine ; 404 sinon, et l'écran garde la silhouette par défaut.
+     */
+    public function maPhoto(Request $request): SymfonyResponse
+    {
+        /** @var CompteUtilisateur $compte */
+        $compte = $request->user();
+        $document = $compte->agent->photo;
+        if ($document === null || $document->statut_analyse !== 'SAIN') {
+            throw new ModelNotFoundException;
+        }
+        $disque = Storage::disk($document->disque);
+        if (! $disque->exists($document->chemin)) {
+            throw new ModelNotFoundException;
+        }
+
+        return $disque->response($document->chemin, null, [
+            'Content-Type' => $document->type_mime,
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'",
+        ], 'inline');
     }
 
     /** POST /auth/activation : jeton valable 24 heures, à usage unique. */

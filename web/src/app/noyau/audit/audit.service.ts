@@ -25,6 +25,7 @@ export const LIBELLES_ACTION_AUDIT: Record<string, string> = {
   'noyau.compte.activer': 'Compte réactivé',
   'noyau.compte.desactiver': 'Compte désactivé',
   'noyau.compte.reinitialiser': 'Nouveau lien envoyé',
+  'noyau.compte.lien_qr': 'Lien remis en code QR',
   'noyau.compte.reinitialisation_mot_de_passe': 'Mot de passe redéfini par lien',
   'noyau.compte.changement_mot_de_passe': 'Mot de passe changé',
   'noyau.compte.revoquer': 'Compte révoqué',

@@ -221,7 +221,13 @@ export class AgentPage {
     this.action.executer(
       this.service.remplacerPhoto(a.uuid!, fichier, fichier.name || 'photo.jpg'),
       'Photo reçue : elle s’affichera après l’analyse antivirus.',
-      () => this.lecture.reload(),
+      () => {
+        this.lecture.reload();
+        // Sa propre photo : l'avatar du menu suit dès que la photo est déclarée saine.
+        if (a.uuid === this.session.compte()?.agent?.uuid) {
+          this.session.actualiser();
+        }
+      },
     );
   }
 

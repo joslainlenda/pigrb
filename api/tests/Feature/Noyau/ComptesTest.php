@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Noyau\Enums\StatutCompte;
+use App\Modules\Noyau\Models\EvenementAudit;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Mail;
 
@@ -138,3 +139,39 @@ it('compte au plus un compte non révoqué par agent', function () {
     expect(creerCompte($agent)->statut)->toBe(StatutCompte::Actif);
     creerCompte($agent);
 })->throws(UniqueConstraintViolationException::class);
+
+it('remet le lien d\'activation en code QR, même à un agent sans courriel, et le journalise', function () {
+    $this->actingAs(compteAvecRole('ADMIN_GENERAL'));
+    $agent = creerAgent('BUR-AMB-FIN', 'ATA1', ['email' => null]);
+
+    $reponse = $this->postJson('/api/v1/noyau/comptes', ['agent_uuid' => $agent->uuid])->assertCreated();
+
+    $lien = $reponse->json('lien_activation');
+    expect($lien['url'])->toContain('/activation?jeton=')
+        ->and($lien['qr_code'])->toStartWith('data:image/svg+xml;base64,')
+        ->and(base64_decode(substr($lien['qr_code'], 26)))->toContain('<svg')
+        ->and($lien['envoye_par_courriel'])->toBeFalse()
+        ->and(EvenementAudit::query()->where('action', 'noyau.compte.lien_qr')->count())->toBe(1);
+    Mail::assertNothingSent();
+
+    // Le lien remis fonctionne : il active le compte.
+    $jeton = explode('jeton=', $lien['url'])[1];
+    auth()->forgetGuards();
+    $this->postJson('/api/v1/noyau/auth/activation', ['jeton' => $jeton, 'mot_de_passe' => 'Fictif-Secret-2026'])
+        ->assertSuccessful();
+});
+
+it('remet un nouveau code QR à la réinitialisation, l\'ancien lien ne valant plus', function () {
+    $this->actingAs(compteAvecRole('ADMIN_GENERAL'));
+    $cible = creerCompte();
+
+    $premier = $this->postJson("/api/v1/noyau/comptes/{$cible->uuid}/actions", ['action' => 'reinitialiser', 'motif' => 'Oubli'])
+        ->assertOk()->json('lien_activation');
+    $second = $this->postJson("/api/v1/noyau/comptes/{$cible->uuid}/actions", ['action' => 'reinitialiser', 'motif' => 'Oubli'])
+        ->assertOk()->json('lien_activation');
+
+    expect($second['url'])->not->toBe($premier['url'])
+        ->and($second['envoye_par_courriel'])->toBe($cible->agent->email !== null);
+    $this->postJson("/api/v1/noyau/comptes/{$cible->uuid}/actions", ['action' => 'desactiver', 'motif' => 'Départ'])
+        ->assertOk()->assertJsonMissingPath('lien_activation');
+});

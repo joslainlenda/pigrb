@@ -27,7 +27,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class CompteController extends Controller
 {
@@ -98,9 +97,7 @@ class CompteController extends Controller
         if ($agent->compte()->exists()) {
             return Probleme::reponse(409, 'compte-existant', 'Conflit avec l\'état actuel', 'L\'agent a déjà un compte.');
         }
-        if ($agent->email === null) {
-            throw ValidationException::withMessages(['agent_uuid' => 'L\'agent n\'a pas d\'adresse électronique pour recevoir le lien d\'activation.']);
-        }
+        // Sans adresse électronique, le lien n'est remis qu'en code QR (12/12/2026).
 
         /** @var list<array{role_code: string, perimetre_uuid: string, inclut_sous_structures?: bool, date_debut: string, date_fin?: string|null, motif?: string|null}> $attributions */
         $attributions = $donnees['attributions'] ?? [];
@@ -125,9 +122,12 @@ class CompteController extends Controller
             return $compte;
         });
 
-        $this->gestion->envoyerLien($compte, TypeJeton::Activation);
+        $lien = $this->gestion->emettre($compte, TypeJeton::Activation);
 
-        return response()->json((new CompteResource($compte))->resolve($request), 201);
+        return response()->json([
+            ...(new CompteResource($compte))->resolve($request),
+            'lien_activation' => $this->remettre($compte, $lien),
+        ], 201);
     }
 
     public function show(Request $request, string $uuid): JsonResponse
@@ -194,11 +194,35 @@ class CompteController extends Controller
                 ['statut' => $avant->value], ['statut' => $nouveau->value, 'motif' => $motif]);
         });
 
+        $corps = (new CompteResource($compte->refresh()))->resolve($request);
         if ($action === 'reinitialiser') {
-            $this->gestion->envoyerLien($compte, $compte->mot_de_passe === null ? TypeJeton::Activation : TypeJeton::Reinitialisation);
+            $lien = $this->gestion->emettre($compte, $compte->mot_de_passe === null ? TypeJeton::Activation : TypeJeton::Reinitialisation);
+            $corps['lien_activation'] = $this->remettre($compte, $lien);
         }
 
-        return response()->json((new CompteResource($compte->refresh()))->resolve($request));
+        return response()->json($corps);
+    }
+
+    /**
+     * Schéma LienActivation : le code QR n'est montré qu'une fois, au gestionnaire qui vient
+     * d'émettre le lien ; seule son empreinte est gardée. La remise est journalisée.
+     *
+     * @param  array{url: string, qr: string, expire_le: string, courriel: bool}  $lien
+     * @return array{url: string, qr_code: string, expire_le: string, envoye_par_courriel: bool}
+     */
+    private function remettre(CompteUtilisateur $compte, array $lien): array
+    {
+        $this->journal->enregistrer('noyau.compte.lien_qr', 'compte', $compte->uuid, null, [
+            'expire_le' => $lien['expire_le'],
+            'courriel' => $lien['courriel'],
+        ]);
+
+        return [
+            'url' => $lien['url'],
+            'qr_code' => $lien['qr'],
+            'expire_le' => $lien['expire_le'],
+            'envoye_par_courriel' => $lien['courriel'],
+        ];
     }
 
     public function connexions(Request $request, string $uuid): JsonResponse
