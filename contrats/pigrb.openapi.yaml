@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.12.0
+  version: 0.13.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a : registre des risques budgétaires (RRB) —
     nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
@@ -739,7 +739,7 @@ paths:
         Chaque risque est pris avec sa dernière évaluation validée (de la période demandée, le cas échéant).
         Le filtre de cellule (probabilite, impact) ne restreint que la liste `risques`, dont le rang reste
         celui du classement complet. Les pertes ne sont additionnées que par période.
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       parameters:
         - { name: famille, in: query, schema: { type: string } }
         - { name: structure, in: query, description: 'Structure et ses sous-structures', schema: { type: string, format: uuid } }
@@ -763,7 +763,7 @@ paths:
       description: |
         Les compteurs par statut tiennent compte des filtres fiche, regle et niveau, mais pas du filtre de statut.
         OUVERTES regroupe NOUVELLE et PRISE_EN_CHARGE.
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       parameters:
         - { name: statut, in: query, schema: { type: string, enum: [NOUVELLE, PRISE_EN_CHARGE, RESOLUE, IGNOREE, LEVEE, OUVERTES] } }
         - { name: niveau, in: query, schema: { $ref: '#/components/schemas/NiveauAlerte' } }
@@ -817,7 +817,7 @@ paths:
     get:
       tags: [Alertes]
       summary: Détail d'une alerte, avec son historique et les actions permises
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Alerte
@@ -863,7 +863,7 @@ paths:
     get:
       tags: [Alertes]
       summary: Règles d'alerte (valeurs provisoires, à valider par la DEAMB)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Règles, dans l'ordre d'affichage
@@ -904,7 +904,7 @@ paths:
     get:
       tags: [Donnees]
       summary: Catalogue des variables et des sources de données (liste provisoire, à valider par la DEAMB)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Catalogue
@@ -916,7 +916,7 @@ paths:
     get:
       tags: [Donnees]
       summary: Tableau annuel des données retenues (8 dernières années par défaut, 31 au plus)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       parameters:
         - { name: debut, in: query, schema: { type: integer, minimum: 1990, maximum: 2100 } }
         - { name: fin, in: query, schema: { type: integer, minimum: 1990, maximum: 2100 } }
@@ -936,7 +936,7 @@ paths:
     get:
       tags: [Donnees]
       summary: Valeurs validées d'une variable pour une période, et donnée retenue
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Cellule
@@ -977,7 +977,7 @@ paths:
     get:
       tags: [Donnees]
       summary: Indicateurs dérivés des données retenues, par année (valeur ou non calculable avec la raison)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       parameters:
         - { name: debut, in: query, schema: { type: integer, minimum: 1990, maximum: 2100 } }
         - { name: fin, in: query, schema: { type: integer, minimum: 1990, maximum: 2100 } }
@@ -993,7 +993,7 @@ paths:
     get:
       tags: [Donnees]
       summary: Jeux de données (un brouillon n'est visible que de son auteur)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       parameters:
         - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutJeu' } }
         - { name: source, in: query, schema: { type: string } }
@@ -1035,7 +1035,7 @@ paths:
     get:
       tags: [Donnees]
       summary: Détail d'un jeu, avec ses observations, son dernier import et son historique
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Jeu
@@ -1147,7 +1147,7 @@ paths:
     get:
       tags: [Simulations]
       summary: Modèles actifs, variables, types de coefficient, modes, profils et droits de l'utilisateur
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Catalogue
@@ -1159,7 +1159,7 @@ paths:
     get:
       tags: [Simulations]
       summary: Modèles de transmission (actifs et archivés)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Modèles
@@ -1196,7 +1196,7 @@ paths:
     get:
       tags: [Simulations]
       summary: Détail d'un modèle avec ses coefficients
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Modèle
@@ -1233,7 +1233,7 @@ paths:
     get:
       tags: [Simulations]
       summary: Simulations (un brouillon n'est visible que de son auteur)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       parameters:
         - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutSimulation' } }
         - { name: type, in: query, schema: { $ref: '#/components/schemas/TypeSimulation' } }
@@ -1276,7 +1276,7 @@ paths:
     get:
       tags: [Simulations]
       summary: Détail d'une simulation, avec les résultats de la version validée (sinon de la dernière)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Simulation
@@ -1382,7 +1382,7 @@ paths:
     get:
       tags: [Simulations]
       summary: Une version figée (paramètres copiés, résultats, ratios)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Version
@@ -1395,7 +1395,7 @@ paths:
     get:
       tags: [Passifs]
       summary: Natures et statuts des passifs éventuels, droit de gestion
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Catalogue
@@ -1410,7 +1410,7 @@ paths:
       description: |
         L'exposition totale ne somme que les expositions calculables ; `non_calculables` donne le nombre
         de passifs sans probabilité d'appel, pour ne jamais présenter un total partiel comme complet.
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       parameters:
         - { name: fiche, in: query, description: Passifs liés à cette fiche, schema: { type: string, format: uuid } }
         - { name: q, in: query, schema: { type: string, maxLength: 100 } }
@@ -1425,7 +1425,7 @@ paths:
     get:
       tags: [Passifs]
       summary: Passifs éventuels (garanties, PPP, contentieux, engagements conditionnels)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       parameters:
         - { name: nature, in: query, schema: { $ref: '#/components/schemas/NaturePassif' } }
         - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutPassif' } }
@@ -1469,7 +1469,7 @@ paths:
     get:
       tags: [Passifs]
       summary: Détail d'un passif, exposition attendue et part du PIB retenu, historique
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Passif
@@ -1546,7 +1546,7 @@ paths:
         Les indicateurs de risques reprennent la cartographie (risques actifs à fiche validée,
         dernière évaluation validée). Les pertes ne sont additionnées que par période ; une valeur
         manquante n'est jamais comptée pour zéro.
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Tableau de bord
@@ -1558,7 +1558,7 @@ paths:
     get:
       tags: [Drb]
       summary: Critères de sélection des risques pour la DRB (valeurs provisoires) et droits
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: Critères
@@ -1596,7 +1596,7 @@ paths:
     get:
       tags: [Drb]
       summary: Déclarations sur les risques budgétaires
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       parameters:
         - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutDrb' } }
         - { name: exercice, in: query, schema: { type: integer, minimum: 2000, maximum: 2100 } }
@@ -1638,7 +1638,7 @@ paths:
     get:
       tags: [Drb]
       summary: Détail d'une DRB (sélection, document produit, historique, actions)
-      x-permission: pigrb.risque.consulter
+      x-permission: pigrb.analyse.consulter
       responses:
         '200':
           description: DRB

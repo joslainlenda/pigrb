@@ -138,6 +138,10 @@ describe('RisquePage', () => {
     expect(element.querySelector('h1')?.textContent).toContain('Baisse des cours du cuivre');
     expect(element.textContent).toContain('RB-2026-0007');
     expect(element.textContent).toContain('Court terme (1 an)');
+    const identification = Array.from(element.querySelectorAll('.bloc')).find((b) =>
+      b.textContent?.includes('Identification'),
+    );
+    expect(identification?.textContent).toContain('Auteur de la saisie');
     expect(element.querySelector('a[href="/risques/f1/modifier"]')).not.toBeNull();
     expect(bouton(element, 'Soumettre')).toBeDefined();
     expect(element.querySelector('.frise [data-etat="courant"]')?.textContent).toContain(

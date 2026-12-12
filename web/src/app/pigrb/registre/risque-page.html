@@ -173,6 +173,14 @@
               <dd>{{ f.structure.code }} · {{ f.structure.libelle }}</dd>
               <dt>Responsable</dt>
               <dd>{{ f.responsable?.nom_complet ?? '—' }}</dd>
+              <dt>Auteur de la saisie</dt>
+              <dd>
+                {{ f.auteur ?? '—' }}
+                @if (f.est_auteur) {
+                  <span class="doux">(vous)</span>
+                }
+                <span class="doux"> · le {{ heure(f.cree_le) }}</span>
+              </dd>
             </dl>
           </section>
 

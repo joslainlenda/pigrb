@@ -6,3 +6,8 @@ import { SessionService } from './session.service';
 export function exigePermission(permission: string): CanActivateFn {
   return () => inject(SessionService).possede(permission) || inject(Router).createUrlTree(['/']);
 }
+
+/** Écran réservé aux titulaires d'un rôle du module (une permission au moins de ce préfixe). */
+export function exigeModule(prefixe: string): CanActivateFn {
+  return () => inject(SessionService).possedeModule(prefixe) || inject(Router).createUrlTree(['/']);
+}

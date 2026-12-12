@@ -71,7 +71,7 @@ final class ChargementDemonstration
     public function chargerDonnees(): int
     {
         $comptes = [];
-        foreach (['saisie', 'analyste', 'superviseur'] as $prenom) {
+        foreach (['analyste', 'superviseur'] as $prenom) {
             $comptes[] = CompteUtilisateur::query()->whereHas('agent', fn ($q) => $q->where('email', $prenom.'@'.self::DOMAINE))->firstOrFail();
         }
         $precedent = Auth::user();
@@ -108,13 +108,13 @@ final class ChargementDemonstration
         return $this->dejaCharge() && ! PassifEventuel::query()->where('intitule', JeuDemonstration::PASSIFS[0]['intitule'])->exists();
     }
 
-    /** Charge les seuls passifs éventuels, au nom de l'agent de saisie de démonstration (créé au besoin). */
+    /** Charge les seuls passifs éventuels, au nom de l'analyste de démonstration (créé au besoin). */
     public function chargerPassifs(): int
     {
-        $saisie = CompteUtilisateur::query()->whereHas('agent', fn ($q) => $q->where('email', 'saisie@'.self::DOMAINE))->first()
-            ?? $this->compte('PIGRB_SAISIE', 'Saisie', 'BUR-RB-MACRO', 'ATA1');
+        $analyste = CompteUtilisateur::query()->whereHas('agent', fn ($q) => $q->where('email', 'analyste@'.self::DOMAINE))->first()
+            ?? $this->compte('PIGRB_ANALYSTE', 'Analyste', 'BUR-RB-SPEC', 'CB');
         $precedent = Auth::user();
-        $nombre = DB::transaction(fn (): int => $this->passifsEventuels($saisie));
+        $nombre = DB::transaction(fn (): int => $this->passifsEventuels($analyste));
         $precedent === null ? Auth::forgetUser() : Auth::setUser($precedent);
 
         return $nombre;
@@ -250,10 +250,11 @@ final class ChargementDemonstration
                 }
             }
 
-            $bilan['jeux'] = $this->donnees($saisie, $analyste, $superviseur);
+            // L'agent de saisie est limité au registre : jeux et passifs sont saisis par l'analyste.
+            $bilan['jeux'] = $this->donnees($analyste, $superviseur);
             $administrateur = $this->compte('PIGRB_ADMIN', 'Administrateur', 'DIV-RB', 'CB');
             $bilan['simulations'] = $this->simulations($administrateur, $analyste, $superviseur);
-            $bilan['passifs'] = $this->passifsEventuels($saisie);
+            $bilan['passifs'] = $this->passifsEventuels($analyste);
             $bilan['drb'] = $this->declaration($analyste, $superviseur);
         });
 
@@ -264,7 +265,7 @@ final class ChargementDemonstration
     }
 
     /** Données économiques : deux jeux validés (dont un divergent, arbitré en partie) et un soumis. */
-    private function donnees(CompteUtilisateur $saisie, CompteUtilisateur $analyste, CompteUtilisateur $superviseur): int
+    private function donnees(CompteUtilisateur $analyste, CompteUtilisateur $superviseur): int
     {
         $jeux = [
             ['MIN_BUDGET', 'Cadrage macroéconomique et TOFE (démonstration)', JeuDemonstration::SERIES, true],
@@ -281,16 +282,16 @@ final class ChargementDemonstration
                     ];
                 }
             }
-            Auth::setUser($saisie);
-            $jeu = $this->jeux->creer($saisie, [
+            Auth::setUser($analyste);
+            $jeu = $this->jeux->creer($analyste, [
                 'source_code' => $source, 'libelle' => $libelle, 'date_publication' => '2026-10-15',
                 'description' => 'Valeurs inventées pour la démonstration ; elles ne proviennent pas de la source citée.',
                 'observations' => $observations,
             ]);
-            $this->jeux->transition($saisie, $jeu, 'soumettre', null);
+            $this->jeux->transition($analyste, $jeu, 'soumettre', null);
             if ($valider) {
-                Auth::setUser($analyste);
-                $this->jeux->transition($analyste, $jeu->refresh(), 'valider', null);
+                Auth::setUser($superviseur);
+                $this->jeux->transition($superviseur, $jeu->refresh(), 'valider', null);
             }
         }
 
@@ -347,13 +348,13 @@ final class ChargementDemonstration
     }
 
     /** Passifs éventuels fictifs : garanties, PPP et contentieux, dont un appelé en partie et un éteint. */
-    private function passifsEventuels(CompteUtilisateur $saisie): int
+    private function passifsEventuels(CompteUtilisateur $auteur): int
     {
-        Auth::setUser($saisie);
+        Auth::setUser($auteur);
         foreach (JeuDemonstration::PASSIFS as $p) {
             $fiche = $p['risque'] === null ? null
                 : FicheRisque::query()->where('intitule', $p['risque'])->where('statut_circuit', '!=', 'BROUILLON')->value('uuid');
-            $passif = $this->passifs->creer($saisie, [
+            $passif = $this->passifs->creer($auteur, [
                 'intitule' => $p['intitule'],
                 'nature' => $p['nature'],
                 'description' => $p['description'].' Données de démonstration fictives.',
@@ -370,10 +371,10 @@ final class ChargementDemonstration
                 'fiche_uuid' => $fiche,
             ]);
             if ($p['appel'] !== null) {
-                $this->passifs->transition($saisie, $passif->refresh(), 'appeler', 'Premier appel partiel de la garantie (démonstration).', $p['appel']);
+                $this->passifs->transition($auteur, $passif->refresh(), 'appeler', 'Premier appel partiel de la garantie (démonstration).', $p['appel']);
             }
             if ($p['eteindre']) {
-                $this->passifs->transition($saisie, $passif->refresh(), 'eteindre', 'Crédit remboursé à l\'échéance (démonstration).', null);
+                $this->passifs->transition($auteur, $passif->refresh(), 'eteindre', 'Crédit remboursé à l\'échéance (démonstration).', null);
             }
         }
 

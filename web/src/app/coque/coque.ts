@@ -25,6 +25,8 @@ interface EntreeMenu {
   lien: string | null;
   /** Permission requise pour voir l'entrée (x-permission du contrat). */
   permission?: string;
+  /** Rôle requis dans un module (préfixe de permission), quand l'écran n'a pas de permission propre. */
+  module?: string;
 }
 
 export type Theme = 'clair' | 'sombre';
@@ -241,8 +243,9 @@ export class Coque implements OnDestroy {
   ];
 
   private readonly menuAdministration: EntreeMenu[] = [
-    { libelle: 'Structures', icone: 'structures', lien: '/structures' },
-    { libelle: 'Référentiels', icone: 'referentiels', lien: '/referentiels' },
+    // Réservés aux rôles du noyau : un agent de saisie PIGRB ne les voit pas (12/12/2026).
+    { libelle: 'Structures', icone: 'structures', lien: '/structures', module: 'noyau.' },
+    { libelle: 'Référentiels', icone: 'referentiels', lien: '/referentiels', module: 'noyau.' },
     {
       libelle: "Journal d'audit",
       icone: 'audit',
@@ -258,7 +261,7 @@ export class Coque implements OnDestroy {
       libelle: 'Tableau de bord des risques',
       icone: 'tableauDeBord',
       lien: '/pilotage',
-      permission: 'pigrb.risque.consulter',
+      permission: 'pigrb.analyse.consulter',
     },
     {
       libelle: 'Registre des risques',
@@ -270,37 +273,37 @@ export class Coque implements OnDestroy {
       libelle: 'Cartographie',
       icone: 'matrice',
       lien: '/cartographie',
-      permission: 'pigrb.risque.consulter',
+      permission: 'pigrb.analyse.consulter',
     },
     {
       libelle: 'Alertes',
       icone: 'notifications',
       lien: '/alertes',
-      permission: 'pigrb.risque.consulter',
+      permission: 'pigrb.analyse.consulter',
     },
     {
       libelle: 'Données économiques',
       icone: 'jauge',
       lien: '/donnees',
-      permission: 'pigrb.risque.consulter',
+      permission: 'pigrb.analyse.consulter',
     },
     {
       libelle: 'Simulations',
       icone: 'courbe',
       lien: '/simulations',
-      permission: 'pigrb.risque.consulter',
+      permission: 'pigrb.analyse.consulter',
     },
     {
       libelle: 'Passifs éventuels',
       icone: 'bouclier',
       lien: '/passifs',
-      permission: 'pigrb.risque.consulter',
+      permission: 'pigrb.analyse.consulter',
     },
     {
       libelle: 'Déclarations (DRB)',
       icone: 'dossier',
       lien: '/drb',
-      permission: 'pigrb.risque.consulter',
+      permission: 'pigrb.analyse.consulter',
     },
   ];
 
@@ -310,6 +313,10 @@ export class Coque implements OnDestroy {
   protected readonly modules = computed(() => this.visibles(this.menuModules));
 
   private visibles(entrees: EntreeMenu[]): EntreeMenu[] {
-    return entrees.filter((e) => !e.permission || this.session.possede(e.permission));
+    return entrees.filter(
+      (e) =>
+        (!e.permission || this.session.possede(e.permission)) &&
+        (!e.module || this.session.possedeModule(e.module)),
+    );
   }
 }

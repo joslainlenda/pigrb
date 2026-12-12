@@ -28,6 +28,16 @@ export class SessionService {
     return this.codes().has(permission);
   }
 
+  /** Au moins une permission du module (préfixe « noyau. », « pigrb. »…) : un rôle de ce module. */
+  possedeModule(prefixe: string): boolean {
+    for (const code of this.codes()) {
+      if (code?.startsWith(prefixe)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Structures (uuid) sur lesquelles le compte exerce la permission, sous-structures comprises. */
   perimetres(permission: string): string[] {
     return this.etat()?.permissions?.find((p) => p.code === permission)?.perimetres ?? [];

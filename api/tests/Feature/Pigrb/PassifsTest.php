@@ -30,7 +30,7 @@ function saisiePassif(array $remplacements = []): array
 
 function creerPassif(TestCase $test, array $remplacements = [], ?CompteUtilisateur $auteur = null): TestResponse
 {
-    $test->actingAs($auteur ?? compteAvecRole('PIGRB_SAISIE', 'DEAMB'));
+    $test->actingAs($auteur ?? compteAvecRole('PIGRB_ANALYSTE', 'DEAMB'));
 
     return $test->postJson('/api/v1/pigrb/passifs', saisiePassif($remplacements));
 }

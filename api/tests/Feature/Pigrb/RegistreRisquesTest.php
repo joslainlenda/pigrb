@@ -295,3 +295,15 @@ it('laisse l\'analyste saisir une fiche, que seul un autre analyste vérifie', f
     transitionFiche($this, $analyste, $fiche, 'valider_technique')->assertForbidden();
     transitionFiche($this, $collegue, $fiche, 'valider_technique')->assertOk()->assertJsonPath('statut_circuit', 'VALIDE_TECHNIQUE');
 });
+
+it('limite l\'agent de saisie au registre des risques', function () {
+    $this->actingAs(compteAvecRole('PIGRB_SAISIE', 'DEAMB'));
+    $this->getJson(FICHES)->assertOk();
+    foreach (['cartographie', 'alertes', 'donnees', 'jeux-donnees', 'simulations', 'passifs', 'drb', 'tableau-de-bord'] as $chemin) {
+        $this->getJson("/api/v1/pigrb/{$chemin}")->assertForbidden();
+    }
+
+    $this->actingAs(compteAvecRole('PIGRB_LECTEUR', 'DEAMB'));
+    $this->getJson('/api/v1/pigrb/cartographie')->assertOk();
+    $this->getJson('/api/v1/pigrb/tableau-de-bord')->assertOk();
+});

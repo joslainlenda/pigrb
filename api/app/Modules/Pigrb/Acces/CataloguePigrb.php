@@ -20,6 +20,7 @@ final class CataloguePigrb
      */
     public const PERMISSIONS = [
         'pigrb.risque.consulter' => ['Consulter le registre des risques', false, false],
+        'pigrb.analyse.consulter' => ['Consulter la cartographie, les alertes, les données économiques, les simulations, les passifs éventuels, la DRB et le tableau de bord des risques', false, false],
         'pigrb.risque.saisir' => ['Créer et modifier ses fiches de risque, ajouter des sources, soumettre', false, false],
         'pigrb.risque.evaluer' => ['Évaluer un risque validé : probabilité, impacts, criticité et pertes', false, false],
         'pigrb.risque.valider_technique' => ['Vérifier une fiche, demander une correction, valider techniquement', false, false],
@@ -46,21 +47,22 @@ final class CataloguePigrb
      */
     public const ROLES = [
         'PIGRB_LECTEUR' => ['Lecteur PIGRB', 'Consultation du registre et des tableaux de bord.', [
-            'pigrb.risque.consulter',
+            'pigrb.risque.consulter', 'pigrb.analyse.consulter',
         ]],
-        'PIGRB_SAISIE' => ['Agent de saisie PIGRB', 'Création des fiches, sources, soumission, réponse aux corrections, suivi des mesures, saisie des données économiques et des passifs éventuels.', [
-            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.mesure.gerer', 'pigrb.donnee.saisir', 'pigrb.passif.gerer',
+        // Registre seulement (12/12/2026) : ni cartographie, ni alertes, ni données, simulations, passifs, DRB ou tableau de bord.
+        'PIGRB_SAISIE' => ['Agent de saisie PIGRB', 'Registre des risques seulement : création des fiches, sources, soumission, réponse aux corrections, suivi des mesures.', [
+            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.mesure.gerer',
         ]],
         'PIGRB_ANALYSTE' => ['Analyste PIGRB', 'Saisie des fiches, vérification et validation technique des fiches des autres, évaluation des risques, suivi des mesures, traitement des alertes, saisie, validation et arbitrage des données économiques, simulations, passifs éventuels, préparation de la DRB.', [
-            'pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.risque.valider_technique', 'pigrb.risque.evaluer', 'pigrb.mesure.gerer', 'pigrb.alerte.traiter',
+            'pigrb.risque.consulter', 'pigrb.analyse.consulter', 'pigrb.risque.saisir', 'pigrb.risque.valider_technique', 'pigrb.risque.evaluer', 'pigrb.mesure.gerer', 'pigrb.alerte.traiter',
             'pigrb.donnee.saisir', 'pigrb.donnee.valider', 'pigrb.simulation.executer', 'pigrb.passif.gerer', 'pigrb.drb.preparer',
         ]],
         'PIGRB_SUPERVISEUR' => ['Superviseur PIGRB', 'Validation finale et clôture des fiches, validation des évaluations, traitement des alertes, validation et arbitrage des données économiques, validation des simulations, validation et diffusion de la DRB.', [
-            'pigrb.risque.consulter', 'pigrb.risque.valider', 'pigrb.risque.cloturer', 'pigrb.alerte.traiter', 'pigrb.donnee.valider', 'pigrb.simulation.valider',
+            'pigrb.risque.consulter', 'pigrb.analyse.consulter', 'pigrb.risque.valider', 'pigrb.risque.cloturer', 'pigrb.alerte.traiter', 'pigrb.donnee.valider', 'pigrb.simulation.valider',
             'pigrb.drb.valider',
         ]],
         'PIGRB_ADMIN' => ['Administrateur PIGRB', 'Nomenclature des risques, paramètres méthodologiques, règles d\'alerte, modèles de transmission des simulations et critères de sélection de la DRB.', [
-            'pigrb.risque.consulter', 'pigrb.referentiel.gerer', 'pigrb.methode.gerer', 'pigrb.alerte.parametrer',
+            'pigrb.risque.consulter', 'pigrb.analyse.consulter', 'pigrb.referentiel.gerer', 'pigrb.methode.gerer', 'pigrb.alerte.parametrer',
         ]],
     ];
 }

@@ -35,7 +35,7 @@ function actionJeu(TestCase $test, CompteUtilisateur $acteur, string $uuid, stri
 /** Jeu saisi par un agent de saisie et validé par un analyste. */
 function jeuValide(TestCase $test, array $observations, string $source = 'INS'): string
 {
-    $saisie = compteAvecRole('PIGRB_SAISIE', 'DEAMB');
+    $saisie = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
     $uuid = creerJeu($test, $saisie, $observations, $source)->assertCreated()->json('uuid');
     actionJeu($test, $saisie, $uuid, 'soumettre')->assertOk();
     actionJeu($test, compteAvecRole('PIGRB_ANALYSTE', 'DEAMB'), $uuid, 'valider')->assertOk();
@@ -60,7 +60,7 @@ it('publie le catalogue provisoire des variables et des sources', function () {
 });
 
 it('fait saisir un jeu par son auteur, brouillon invisible des autres, sous If-Match', function () {
-    $saisie = compteAvecRole('PIGRB_SAISIE', 'DEAMB');
+    $saisie = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
     $cree = creerJeu($this, $saisie, [obs('PIB_NOMINAL', '2025', '150 000,5'), obs('pib_reel', '2025', 9000, 'ESTIMATION')])->assertCreated();
     expect($cree->json('reference'))->toBe('JD-2026-0001')
         ->and($cree->json('statut'))->toBe('BROUILLON')
@@ -85,7 +85,7 @@ it('fait saisir un jeu par son auteur, brouillon invisible des autres, sous If-M
 });
 
 it('fait valider ou rejeter un jeu par une autre personne, motif exigé pour le rejet', function () {
-    $saisie = compteAvecRole('PIGRB_SAISIE', 'DEAMB');
+    $saisie = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
     $analyste = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
     $vide = creerJeu($this, $saisie, [])->assertCreated()->json('uuid');
     actionJeu($this, $saisie, $vide, 'soumettre')->assertUnprocessable()->assertJsonValidationErrors(['observations'], 'erreurs');
@@ -109,7 +109,7 @@ it('fait valider ou rejeter un jeu par une autre personne, motif exigé pour le 
 });
 
 it('importe un fichier CSV ou Excel avec un rapport des lignes rejetées', function () {
-    $saisie = compteAvecRole('PIGRB_SAISIE', 'DEAMB');
+    $saisie = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
     $uuid = creerJeu($this, $saisie, [obs('PIB_NOMINAL', '2025', 1)])->json('uuid');
     $csv = "\u{FEFF}Variable;Période;Valeur;Nature;Commentaire\n"
         ."PIB_NOMINAL;2025;150 000,5;Réalisation;Révisé\n"
@@ -187,7 +187,7 @@ it('calcule les indicateurs dérivés, ou dit pourquoi ils ne le sont pas', func
 });
 
 it('prévient les validateurs d\'un jeu soumis et l\'auteur de son rejet', function () {
-    $saisie = compteAvecRole('PIGRB_SAISIE', 'DEAMB');
+    $saisie = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
     $analyste = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
     $uuid = creerJeu($this, $saisie, [obs('PIB_NOMINAL', '2025', '100000')])->assertCreated()->json('uuid');
     actionJeu($this, $saisie, $uuid, 'soumettre')->assertOk();

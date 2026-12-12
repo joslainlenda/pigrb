@@ -15,6 +15,7 @@ function menu(permissions: string[]): string[] {
         provide: SessionService,
         useValue: {
           possede: (p: string) => permissions.includes(p),
+          possedeModule: (prefixe: string) => permissions.some((p) => p.startsWith(prefixe)),
           compte: () => ({
             identifiant: '1234567',
             agent: { nom_complet: 'MUKENDI KAPINGA Jean' },
@@ -38,6 +39,33 @@ describe('Coque', () => {
     expect(entrees).toContain('Référentiels');
     expect(entrees).not.toContain("Journal d'audit");
     expect(entrees).not.toContain('Agents');
+  });
+
+  it("limite l'agent de saisie PIGRB au registre des risques", () => {
+    const entrees = menu(['pigrb.risque.consulter', 'pigrb.risque.saisir', 'pigrb.mesure.gerer']);
+
+    expect(entrees).toContain('Registre des risques');
+    for (const cache of [
+      'Cartographie',
+      'Alertes',
+      'Données économiques',
+      'Simulations',
+      'Passifs éventuels',
+      'Déclarations (DRB)',
+      'Tableau de bord des risques',
+      'Structures',
+      'Référentiels',
+    ]) {
+      expect(entrees).not.toContain(cache);
+    }
+  });
+
+  it('montre les écrans d’analyse à qui peut les consulter', () => {
+    const entrees = menu(['pigrb.risque.consulter', 'pigrb.analyse.consulter']);
+
+    expect(entrees).toContain('Cartographie');
+    expect(entrees).toContain('Déclarations (DRB)');
+    expect(entrees).not.toContain('Structures');
   });
 
   it("affiche l'avatar par défaut quand l'agent n'a pas de photo", () => {

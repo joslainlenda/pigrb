@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
-import { exigePermission } from './auth/permission.guard';
+import { exigeModule, exigePermission } from './auth/permission.guard';
 
 export const routes: Routes = [
   // Écrans publics, sans le cadre de l'application.
@@ -41,6 +41,7 @@ export const routes: Routes = [
       {
         path: 'structures',
         title: 'Structures · PIGRB',
+        canActivate: [exigeModule('noyau.')],
         loadComponent: () =>
           import('./noyau/structures/structures-page').then((m) => m.StructuresPage),
       },
@@ -49,6 +50,7 @@ export const routes: Routes = [
       {
         path: 'referentiels/:table',
         title: 'Référentiels · PIGRB',
+        canActivate: [exigeModule('noyau.')],
         loadComponent: () =>
           import('./noyau/referentiels/referentiels-page').then((m) => m.ReferentielsPage),
       },
@@ -167,7 +169,7 @@ export const routes: Routes = [
       {
         path: 'cartographie',
         title: 'Cartographie des risques · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () =>
           import('./pigrb/cartographie/cartographie-page').then((m) => m.CartographiePage),
       },
@@ -175,32 +177,32 @@ export const routes: Routes = [
       {
         path: 'alertes',
         title: 'Alertes sur les risques · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/alertes/alertes-page').then((m) => m.AlertesPage),
       },
       {
         path: 'alertes/regles',
         title: 'Règles d’alerte · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/alertes/regles-page').then((m) => m.ReglesPage),
       },
       {
         path: 'alertes/:uuid',
         title: 'Alerte · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/alertes/alerte-page').then((m) => m.AlertePage),
       },
       // Étape 5e : données économiques.
       {
         path: 'donnees',
         title: 'Données économiques · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/donnees/donnees-page').then((m) => m.DonneesPage),
       },
       {
         path: 'donnees/jeux',
         title: 'Jeux de données · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/donnees/jeux-page').then((m) => m.JeuxPage),
       },
       {
@@ -212,14 +214,14 @@ export const routes: Routes = [
       {
         path: 'donnees/jeux/:uuid',
         title: 'Jeu de données · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/donnees/jeu-page').then((m) => m.JeuPage),
       },
       // Étape 5f : simulations et modèles de transmission.
       {
         path: 'simulations',
         title: 'Simulations · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () =>
           import('./pigrb/simulations/simulations-page').then((m) => m.SimulationsPage),
       },
@@ -233,7 +235,7 @@ export const routes: Routes = [
       {
         path: 'simulations/modeles',
         title: 'Modèles de transmission · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/simulations/modeles-page').then((m) => m.ModelesPage),
       },
       {
@@ -245,7 +247,7 @@ export const routes: Routes = [
       {
         path: 'simulations/modeles/:uuid',
         title: 'Modèle de transmission · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/simulations/modele-page').then((m) => m.ModelePage),
       },
       {
@@ -258,7 +260,7 @@ export const routes: Routes = [
       {
         path: 'simulations/:uuid',
         title: 'Simulation · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () =>
           import('./pigrb/simulations/simulation-page').then((m) => m.SimulationPage),
       },
@@ -266,7 +268,7 @@ export const routes: Routes = [
       {
         path: 'passifs',
         title: 'Passifs éventuels · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/passifs/passifs-page').then((m) => m.PassifsPage),
       },
       {
@@ -286,26 +288,26 @@ export const routes: Routes = [
       {
         path: 'passifs/:uuid',
         title: 'Passif éventuel · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/passifs/passif-page').then((m) => m.PassifPage),
       },
       // Étape 5h : tableau de bord et DRB.
       {
         path: 'pilotage',
         title: 'Tableau de bord des risques · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/pilotage/pilotage-page').then((m) => m.PilotagePage),
       },
       {
         path: 'drb',
         title: 'Déclarations sur les risques budgétaires · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/drb/drb-liste').then((m) => m.DrbListe),
       },
       {
         path: 'drb/criteres',
         title: 'Critères de sélection de la DRB · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/drb/drb-criteres').then((m) => m.DrbCriteres),
       },
       {
@@ -323,13 +325,13 @@ export const routes: Routes = [
       {
         path: 'drb/:uuid/document',
         title: 'DRB, version imprimable · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/drb/drb-impression').then((m) => m.DrbImpression),
       },
       {
         path: 'drb/:uuid',
         title: 'DRB · PIGRB',
-        canActivate: [exigePermission('pigrb.risque.consulter')],
+        canActivate: [exigePermission('pigrb.analyse.consulter')],
         loadComponent: () => import('./pigrb/drb/drb-page').then((m) => m.DrbPage),
       },
       {
