@@ -13,8 +13,10 @@ use App\Modules\Noyau\Models\ValeurReferentiel;
 use App\Modules\Pigrb\Alertes\ControleAlertes;
 use App\Modules\Pigrb\Donnees\CycleJeu;
 use App\Modules\Pigrb\Donnees\DonneesRetenues;
+use App\Modules\Pigrb\Drb\CycleDrb;
 use App\Modules\Pigrb\Evaluation\CycleEvaluation;
 use App\Modules\Pigrb\Mesures\GestionMesures;
+use App\Modules\Pigrb\Models\Drb;
 use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\JeuDonnees;
 use App\Modules\Pigrb\Models\ModeleSimulation;
@@ -51,6 +53,7 @@ final class ChargementDemonstration
         private readonly GestionModeles $modeles,
         private readonly CycleSimulation $simulations,
         private readonly GestionPassifs $passifs,
+        private readonly CycleDrb $drb,
     ) {}
 
     public function dejaCharge(): bool
@@ -117,10 +120,31 @@ final class ChargementDemonstration
         return $nombre;
     }
 
-    /** @return array{fiches: int, evaluations: int, mesures: int, alertes: int, jeux: int, simulations: int, passifs: int} */
+    /** DRB de démonstration absente (jeu chargé avant l'étape 5h). */
+    public function drbManquante(): bool
+    {
+        return $this->dejaCharge() && ! Drb::query()->where('intitule', JeuDemonstration::DRB['intitule'])->exists();
+    }
+
+    /** Charge la seule DRB, au nom de l'analyste et du superviseur de démonstration (créés au besoin). */
+    public function chargerDrb(): string
+    {
+        $comptes = [];
+        foreach ([['PIGRB_ANALYSTE', 'Analyste', 'BUR-RB-SPEC', 'CB'], ['PIGRB_SUPERVISEUR', 'Superviseur', 'DIV-RB', 'CD']] as [$role, $prenom, $structure, $grade]) {
+            $comptes[] = CompteUtilisateur::query()->whereHas('agent', fn ($q) => $q->where('email', strtolower($prenom).'@'.self::DOMAINE))->first()
+                ?? $this->compte($role, $prenom, $structure, $grade);
+        }
+        $precedent = Auth::user();
+        $reference = DB::transaction(fn (): string => $this->declaration(...$comptes));
+        $precedent === null ? Auth::forgetUser() : Auth::setUser($precedent);
+
+        return $reference;
+    }
+
+    /** @return array{fiches: int, evaluations: int, mesures: int, alertes: int, jeux: int, simulations: int, passifs: int, drb: string} */
     public function charger(): array
     {
-        $bilan = ['fiches' => 0, 'evaluations' => 0, 'mesures' => 0, 'alertes' => 0, 'jeux' => 0, 'simulations' => 0, 'passifs' => 0];
+        $bilan = ['fiches' => 0, 'evaluations' => 0, 'mesures' => 0, 'alertes' => 0, 'jeux' => 0, 'simulations' => 0, 'passifs' => 0, 'drb' => ''];
         $precedent = Auth::user();
 
         DB::transaction(function () use (&$bilan): void {
@@ -230,6 +254,7 @@ final class ChargementDemonstration
             $administrateur = $this->compte('PIGRB_ADMIN', 'Administrateur', 'DIV-RB', 'CB');
             $bilan['simulations'] = $this->simulations($administrateur, $analyste, $superviseur);
             $bilan['passifs'] = $this->passifsEventuels($saisie);
+            $bilan['drb'] = $this->declaration($analyste, $superviseur);
         });
 
         $bilan['alertes'] = $this->alertes->executer()['nouvelles'];
@@ -353,6 +378,27 @@ final class ChargementDemonstration
         }
 
         return count(JeuDemonstration::PASSIFS);
+    }
+
+    /** DRB fictive : sélection des critères plus un ajout motivé, produite, soumise et validée. */
+    private function declaration(CompteUtilisateur $analyste, CompteUtilisateur $superviseur): string
+    {
+        Auth::setUser($analyste);
+        $drb = $this->drb->creer($analyste, [
+            'exercice' => JeuDemonstration::DRB['exercice'],
+            'intitule' => JeuDemonstration::DRB['intitule'],
+            'synthese' => JeuDemonstration::DRB['synthese'],
+        ]);
+        $ajout = FicheRisque::query()->where('intitule', JeuDemonstration::DRB['ajout'])->where('statut_circuit', 'VALIDE')->value('uuid');
+        if (is_string($ajout)) {
+            $this->drb->decider($analyste, $drb, $ajout, true, JeuDemonstration::DRB['motif_ajout']);
+        }
+        $this->drb->produire($analyste, $drb->refresh());
+        $this->drb->transition($analyste, $drb->refresh(), 'soumettre', null);
+        Auth::setUser($superviseur);
+        $this->drb->transition($superviseur, $drb->refresh(), 'valider', null);
+
+        return $drb->reference;
     }
 
     /** Compte de démonstration titulaire de $role sur toute la DEAMB. */

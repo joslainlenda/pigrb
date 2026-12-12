@@ -8,8 +8,10 @@ use App\Modules\Noyau\Models\Role;
 use App\Modules\Pigrb\Acces\CataloguePigrb;
 use App\Modules\Pigrb\Alertes\TypesAlerte;
 use App\Modules\Pigrb\Donnees\CatalogueDonnees;
+use App\Modules\Pigrb\Drb\CatalogueDrb;
 use App\Modules\Pigrb\Evaluation\Methode;
 use App\Modules\Pigrb\Models\CategorieRisque;
+use App\Modules\Pigrb\Models\CritereDrb;
 use App\Modules\Pigrb\Models\FamilleRisque;
 use App\Modules\Pigrb\Models\MethodeEvaluation;
 use App\Modules\Pigrb\Models\NatureRisque;
@@ -162,6 +164,21 @@ class PigrbSeeder extends Seeder
                 'classe_code' => $classe,
                 'seuil' => $seuil,
                 'delai_jours' => $delai,
+                'ordre' => ++$ordre,
+            ]);
+        }
+
+        // Étape 5h : critères de sélection de la DRB, valeurs provisoires à valider par la DEAMB.
+        // Un critère existant n'est jamais réécrit.
+        $ordre = 0;
+        foreach (CatalogueDrb::CRITERES_INITIAUX as $code => [$type, $libelle, $actif, $classe, $seuil]) {
+            CritereDrb::query()->firstOrCreate(['code' => $code], [
+                'uuid' => (string) Str::uuid(),
+                'type' => $type,
+                'libelle' => $libelle,
+                'actif' => $actif,
+                'classe_code' => $classe,
+                'seuil' => $seuil,
                 'ordre' => ++$ordre,
             ]);
         }

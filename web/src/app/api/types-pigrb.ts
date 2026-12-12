@@ -137,3 +137,19 @@ export type SynthesePassifs = Schemas['SynthesePassifs'];
 /** Réponse de GET /passifs : page et droit de gérer. */
 export type ListePassifs =
   paths['/passifs']['get']['responses']['200']['content']['application/json'];
+export type TableauDeBordPigrb = Schemas['TableauDeBordPigrb'];
+export type TypeCritereDrb = Schemas['TypeCritereDrb'];
+export type StatutDrb = Schemas['StatutDrb'];
+export type ActionDrb = Schemas['ActionDrb'];
+export type CritereDrb = Schemas['CritereDrb'];
+export type CritereDrbModification = Schemas['CritereDrbModification'];
+export type CriteresDrb = Schemas['CriteresDrb'];
+export type DrbModification = Schemas['DrbModification'];
+export type DrbSaisie = Schemas['DrbSaisie'];
+export type DrbResume = Schemas['DrbResume'];
+export type LigneSelectionDrb = Schemas['LigneSelectionDrb'];
+export type RisqueDocumentDrb = Schemas['RisqueDocumentDrb'];
+export type DocumentDrb = Schemas['DocumentDrb'];
+export type Drb = Schemas['Drb'];
+/** Réponse de GET /drb : page et droit de préparer. */
+export type ListeDrb = paths['/drb']['get']['responses']['200']['content']['application/json'];

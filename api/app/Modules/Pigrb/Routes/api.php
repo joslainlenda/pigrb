@@ -3,6 +3,7 @@
 use App\Modules\Pigrb\Http\Controllers\AlerteController;
 use App\Modules\Pigrb\Http\Controllers\CartographieController;
 use App\Modules\Pigrb\Http\Controllers\DonneeController;
+use App\Modules\Pigrb\Http\Controllers\DrbController;
 use App\Modules\Pigrb\Http\Controllers\EvaluationController;
 use App\Modules\Pigrb\Http\Controllers\FicheRisqueController;
 use App\Modules\Pigrb\Http\Controllers\MesureController;
@@ -10,6 +11,7 @@ use App\Modules\Pigrb\Http\Controllers\MethodeController;
 use App\Modules\Pigrb\Http\Controllers\NomenclatureController;
 use App\Modules\Pigrb\Http\Controllers\PassifController;
 use App\Modules\Pigrb\Http\Controllers\SimulationController;
+use App\Modules\Pigrb\Http\Controllers\TableauDeBordController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -117,4 +119,20 @@ Route::middleware(['auth:sanctum', 'compte.actif', 'permission:pigrb.risque.cons
     Route::patch('passifs/{uuid}', [PassifController::class, 'update'])->whereUuid('uuid')->middleware('permission:pigrb.passif.gerer')->name('passifs.update');
     Route::post('passifs/{uuid}/transitions', [PassifController::class, 'transition'])->whereUuid('uuid')
         ->middleware('permission:pigrb.passif.gerer')->name('passifs.transitions');
+    // Étape 5h : tableau de bord et déclaration sur les risques budgétaires (DRB).
+    Route::get('tableau-de-bord', TableauDeBordController::class)->name('tableau-de-bord');
+    Route::get('drb/criteres', [DrbController::class, 'criteres'])->name('drb.criteres');
+    Route::patch('drb/criteres/{code}', [DrbController::class, 'reglerCritere'])->where('code', '[A-Z0-9_]{1,30}')
+        ->middleware('permission:pigrb.methode.gerer')->name('drb.criteres.update');
+    Route::get('drb', [DrbController::class, 'index'])->name('drb.index');
+    Route::post('drb', [DrbController::class, 'store'])->middleware('permission:pigrb.drb.preparer')->name('drb.store');
+    Route::prefix('drb/{uuid}')->whereUuid('uuid')->name('drb.')->group(function (): void {
+        Route::get('/', [DrbController::class, 'show'])->name('show');
+        Route::patch('/', [DrbController::class, 'update'])->middleware('permission:pigrb.drb.preparer')->name('update');
+        Route::delete('/', [DrbController::class, 'destroy'])->middleware('permission:pigrb.drb.preparer')->name('destroy');
+        Route::post('selection', [DrbController::class, 'selection'])->middleware('permission:pigrb.drb.preparer')->name('selection');
+        Route::post('productions', [DrbController::class, 'produire'])->middleware('permission:pigrb.drb.preparer')->name('productions');
+        Route::post('transitions', [DrbController::class, 'transition'])
+            ->middleware('permission:pigrb.drb.preparer|pigrb.drb.valider')->name('transitions');
+    });
 });

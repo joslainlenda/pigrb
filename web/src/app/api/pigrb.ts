@@ -3254,6 +3254,531 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tableau-de-bord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Indicateurs généraux, financiers, de mesures et de circuit du module PIGRB
+         * @description Les indicateurs de risques reprennent la cartographie (risques actifs à fiche validée,
+         *     dernière évaluation validée). Les pertes ne sont additionnées que par période ; une valeur
+         *     manquante n'est jamais comptée pour zéro.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tableau de bord */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TableauDeBordPigrb"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drb/criteres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Critères de sélection des risques pour la DRB (valeurs provisoires) et droits */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Critères */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CriteresDrb"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drb/criteres/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Régler un critère (paramètre, activation) ; un critère de seuil ne s'active pas sans valeur */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CritereDrbModification"];
+                };
+            };
+            responses: {
+                /** @description Critère réglé */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CritereDrb"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/drb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Déclarations sur les risques budgétaires */
+        get: {
+            parameters: {
+                query?: {
+                    statut?: components["schemas"]["StatutDrb"];
+                    exercice?: number;
+                    page?: components["parameters"]["Page"];
+                    par_page?: components["parameters"]["ParPage"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page de DRB */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            donnees: components["schemas"]["DrbResume"][];
+                            meta: components["schemas"]["MetaPagination"];
+                            peut_preparer: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Créer une DRB en brouillon (référence DRB-AAAA-NN, AAAA = exercice) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DrbSaisie"];
+                };
+            };
+            responses: {
+                /** @description DRB créée */
+                201: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Drb"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drb/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** Détail d'une DRB (sélection, document produit, historique, actions) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description DRB */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Drb"];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Supprimer un brouillon jamais soumis (son auteur seulement) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description DRB supprimée */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Interdit"];
+                /** @description Suppression impossible */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Modifier l'intitulé ou la synthèse d'une DRB en brouillon (à produire de nouveau) */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DrbModification"];
+                };
+            };
+            responses: {
+                /** @description DRB modifiée */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Drb"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                /** @description DRB hors brouillon */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/drb/{uuid}/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retenir ou écarter un risque candidat (motif obligatoire pour s'écarter des critères) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        fiche: string;
+                        retenu: boolean;
+                        motif?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description DRB à jour */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Drb"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                /** @description DRB hors brouillon */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drb/{uuid}/productions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Produire le document (sélection du moment enregistrée, contenu figé) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description DRB produite */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Drb"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                /** @description DRB hors brouillon */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drb/{uuid}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Soumettre, valider, rejeter (motif), reprendre ou diffuser (mention obligatoire) une DRB
+         * @description Soumission après une production à jour. La validation et le rejet sont faits par une personne
+         *     qui n'a ni créé, ni produit, ni soumis la DRB. La diffusion est une action humaine explicite,
+         *     jamais automatique, après la validation.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "soumettre" | "valider" | "rejeter" | "reprendre" | "diffuser";
+                        motif?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description DRB à jour */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Drb"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                /** @description Action impossible au statut actuel */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4801,6 +5326,282 @@ export interface components {
             /** @enum {string} */
             unite_montant: "MDS_CDF";
             formules: string[];
+        };
+        TableauDeBordPigrb: {
+            /** Format: date-time */
+            genere_le: string;
+            /** @enum {string} */
+            unite_montant: "MDS_CDF";
+            risques: {
+                indicateurs: components["schemas"]["Cartographie"]["indicateurs"];
+                methode: components["schemas"]["Cartographie"]["methode"];
+                par_classe: components["schemas"]["Cartographie"]["par_classe"];
+                par_famille: components["schemas"]["Cartographie"]["par_famille"];
+                /** @description Cinq premiers risques du classement multicritère */
+                premiers: components["schemas"]["LigneCartographie"][];
+            };
+            financier: {
+                pertes_par_periode: components["schemas"]["Cartographie"]["pertes_par_periode"];
+                passifs: components["schemas"]["SynthesePassifs"];
+            };
+            mesures: {
+                total: number;
+                par_statut: {
+                    statut: components["schemas"]["StatutMesureRisque"];
+                    nombre: number;
+                }[];
+                en_retard: number;
+                avancement_moyen: components["schemas"]["ResultatCalcul"];
+                taux_execution: components["schemas"]["ResultatCalcul"];
+            };
+            circuit: {
+                fiches: {
+                    statut: components["schemas"]["StatutCircuit"];
+                    nombre: number;
+                }[];
+                evaluations_soumises: number;
+                evaluations_a_corriger: number;
+                jeux_soumis: number;
+                simulations_soumises: number;
+                drb_soumises: number;
+                drb_validees_non_diffusees: number;
+            };
+            alertes: {
+                ouvertes: number;
+                par_niveau: {
+                    niveau: components["schemas"]["NiveauAlerte"];
+                    nombre: number;
+                }[];
+            };
+        };
+        /** @enum {string} */
+        TypeCritereDrb: "CLASSE_MINIMALE" | "ALERTE_EXCEPTIONNELLE" | "PERTE_ATTENDUE_MINIMALE" | "PASSIF_LIE" | "TENDANCE_HAUSSE";
+        /** @enum {string} */
+        StatutDrb: "BROUILLON" | "SOUMISE" | "VALIDEE" | "REJETEE" | "DIFFUSEE";
+        /** @enum {string} */
+        ActionDrb: "modifier" | "produire" | "soumettre" | "supprimer" | "valider" | "rejeter" | "diffuser" | "reprendre";
+        CritereDrb: {
+            /** Format: uuid */
+            uuid: string;
+            code: string;
+            type: components["schemas"]["TypeCritereDrb"];
+            type_libelle: string;
+            explication: string;
+            /** @enum {string|null} */
+            parametre: "classe_code" | "seuil" | null;
+            libelle: string;
+            description: string | null;
+            classe_code: string | null;
+            /** @description Milliards de CDF */
+            seuil: number | null;
+            actif: boolean;
+            version: number;
+        };
+        CritereDrbModification: {
+            libelle?: string;
+            description?: string | null;
+            actif?: boolean;
+            /** @description CLASSE_MINIMALE seulement */
+            classe_code?: string;
+            /** @description PERTE_ATTENDUE_MINIMALE seulement */
+            seuil?: number | string | null;
+        };
+        CriteresDrb: {
+            criteres: components["schemas"]["CritereDrb"][];
+            types: {
+                [key: string]: {
+                    libelle: string;
+                    parametre: string | null;
+                    explication: string;
+                };
+            };
+            statuts: {
+                [key: string]: string;
+            };
+            peut_regler: boolean;
+            peut_preparer: boolean;
+            peut_valider: boolean;
+        };
+        DrbModification: {
+            intitule?: string;
+            synthese?: string | null;
+        };
+        DrbSaisie: components["schemas"]["DrbModification"] & {
+            exercice: number;
+        };
+        DrbResume: {
+            /** Format: uuid */
+            uuid: string;
+            /** @example DRB-2027-01 */
+            reference: string;
+            exercice: number;
+            intitule: string;
+            statut: components["schemas"]["StatutDrb"];
+            numero_production: number;
+            /** @description Sélection ou texte modifiés depuis la dernière production */
+            a_produire: boolean;
+            /** @description Selon le dernier document produit */
+            risques_retenus: number | null;
+            /** Format: date-time */
+            produite_le: string | null;
+            /** Format: date-time */
+            diffusee_le: string | null;
+            auteur: string | null;
+            /** Format: date-time */
+            cree_le: string;
+        };
+        LigneSelectionDrb: {
+            fiche: {
+                /** Format: uuid */
+                uuid: string;
+                reference: string;
+                intitule: string;
+                famille: string;
+            };
+            classe: string | null;
+            score: number | null;
+            perte_attendue: number | null;
+            evalue: boolean | null;
+            /** @description Codes des critères satisfaits */
+            criteres: string[];
+            propose: boolean;
+            retenu: boolean;
+            motif: string | null;
+        };
+        RisqueDocumentDrb: {
+            rang: number;
+            reference: string;
+            intitule: string;
+            famille: {
+                code: string;
+                libelle: string;
+            };
+            categorie: string;
+            structure: string;
+            description: string;
+            facteurs_declencheurs: string | null;
+            canaux_transmission: string | null;
+            horizon_temporel: number;
+            tendance: string | null;
+            /** @enum {string} */
+            origine: "CRITERE" | "AJOUT";
+            criteres: string[];
+            motif: string | null;
+            evaluation: {
+                numero: number;
+                periode: string;
+                /** Format: date */
+                date_evaluation: string;
+                probabilite: number | null;
+                niveau_probabilite: number | null;
+                niveau_impact: number | null;
+                score: number | null;
+                classe: string | null;
+                alerte_exceptionnelle: boolean;
+                perte_potentielle: number | null;
+                perte_attendue: number | null;
+                classe_residuelle: string | null;
+                perte_attendue_residuelle: number | null;
+            } | null;
+            mesures: {
+                reference: string;
+                intitule: string;
+                statut: components["schemas"]["StatutMesureRisque"];
+                avancement: number | null;
+                /** Format: date */
+                date_fin_prevue: string | null;
+            }[];
+            passifs: {
+                reference: string;
+                intitule: string;
+                nature: string;
+                encours: number;
+                exposition: components["schemas"]["ResultatCalcul"];
+            }[];
+        };
+        /** @description Contenu figé à la production ; c'est ce document qui est soumis, validé et diffusé */
+        DocumentDrb: {
+            reference: string;
+            exercice: number;
+            intitule: string;
+            synthese: string | null;
+            numero_production: number;
+            /** Format: date-time */
+            produite_le: string;
+            produite_par: string;
+            /** @enum {string} */
+            unite_montant: "MDS_CDF";
+            methode: {
+                code: string;
+                libelle: string;
+                statut: string;
+            } | null;
+            criteres: {
+                code: string;
+                type: components["schemas"]["TypeCritereDrb"];
+                libelle: string;
+                classe_code: string | null;
+                seuil: number | null;
+            }[];
+            indicateurs: {
+                risques_retenus: number;
+                proposes: number;
+                ajoutes: number;
+                non_evalues: number;
+            };
+            par_classe: {
+                code: string;
+                libelle: string;
+                nombre: number;
+            }[];
+            par_famille: {
+                code: string;
+                libelle: string;
+                nombre: number;
+            }[];
+            pertes_par_periode: {
+                periode: string;
+                risques: number;
+                /** @description Somme des seules pertes calculées */
+                perte_attendue: number | null;
+                perte_attendue_residuelle: number | null;
+                non_calculables: number;
+            }[];
+            risques: components["schemas"]["RisqueDocumentDrb"][];
+            /** @description Risques proposés par les critères mais écartés, avec le motif */
+            ecartes: {
+                reference: string;
+                intitule: string;
+                criteres: string[];
+                motif: string | null;
+            }[];
+            passifs: components["schemas"]["SynthesePassifs"];
+        };
+        Drb: components["schemas"]["DrbResume"] & {
+            synthese: string | null;
+            /** @description Motif du dernier rejet */
+            motif: string | null;
+            producteur: string | null;
+            /** Format: date-time */
+            soumise_le: string | null;
+            /** Format: date-time */
+            decidee_le: string | null;
+            decideur: string | null;
+            diffuseur: string | null;
+            /** @description En brouillon, tous les candidats avec les critères du moment ; ensuite, la sélection de la dernière production */
+            selection: components["schemas"]["LigneSelectionDrb"][];
+            contenu: components["schemas"]["DocumentDrb"] | null;
+            historique: {
+                action: string;
+                statut_avant: string | null;
+                statut_apres: string;
+                commentaire: string | null;
+                acteur: string | null;
+                /** Format: date-time */
+                horodatage: string;
+            }[];
+            actions: components["schemas"]["ActionDrb"][];
+            version: number;
         };
     };
     responses: {

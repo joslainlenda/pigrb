@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Pigrb\Models\Alerte;
+use App\Modules\Pigrb\Models\Drb;
 use App\Modules\Pigrb\Models\Evaluation;
 use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\JeuDonnees;
@@ -66,6 +67,16 @@ it('charge les 20 risques de démonstration, une seule fois', function () {
         ->and($passif->json('exposition_pib.statut'))->toBe('CALCULE')
         ->and($passif->json('fiche'))->not->toBeNull();
 
+    // DRB : validée, non diffusée ; un risque ajouté à la main avec son motif.
+    $drb = Drb::query()->firstOrFail();
+    expect($drb->statut)->toBe('VALIDEE')
+        ->and($drb->diffusee_le)->toBeNull()
+        ->and($drb->reference)->toBe('DRB-2027-01');
+    $contenu = $this->getJson("/api/v1/pigrb/drb/{$drb->uuid}")->assertOk()->json('contenu');
+    expect($contenu['indicateurs']['ajoutes'])->toBe(1)
+        ->and($contenu['indicateurs']['risques_retenus'])->toBeGreaterThan(3)
+        ->and(collect($contenu['risques'])->firstWhere('origine', 'AJOUT')['intitule'])->toBe('Difficultés de refinancement des titres publics');
+
     $this->artisan('pigrb:demonstration')->expectsOutput('Le jeu de démonstration est déjà chargé.')->assertSuccessful();
     expect(FicheRisque::query()->count())->toBe(20);
 });
@@ -87,4 +98,12 @@ it('ajoute les seuls passifs éventuels à un jeu de démonstration chargé avan
 
     $this->artisan('pigrb:demonstration')->expectsOutput('Passifs éventuels de démonstration ajoutés : 5 passifs.')->assertSuccessful();
     expect(PassifEventuel::query()->count())->toBe(5);
+});
+
+it('ajoute la seule DRB à un jeu de démonstration chargé avant l\'étape 5h', function () {
+    $this->artisan('pigrb:demonstration')->assertSuccessful();
+    Drb::query()->delete();
+
+    $this->artisan('pigrb:demonstration')->expectsOutput('DRB de démonstration ajoutée : DRB-2027-01.')->assertSuccessful();
+    expect(Drb::query()->where('statut', 'VALIDEE')->count())->toBe(1);
 });

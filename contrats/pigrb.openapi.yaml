@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.11.0
+  version: 0.12.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a : registre des risques budgétaires (RRB) —
     nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
@@ -19,6 +19,9 @@ info:
     Étape 5g : passifs éventuels — garanties, PPP, contentieux et engagements conditionnels ; encours,
     exposition attendue (encours × probabilité d'appel, non calculable sans probabilité), part du PIB
     retenu, appels successifs, extinction et réactivation commentées, synthèse par nature.
+    Étape 5h : tableau de bord du module (indicateurs généraux, financiers, de mesures et de circuit) et
+    déclaration sur les risques budgétaires (DRB) — critères de sélection paramétrables, sélection corrigée
+    à la main avec motif, document produit et figé, validation par une autre personne, diffusion explicite.
     Référence fonctionnelle : document de la DEAMB ; conception : docs/pigrb-proposition.md.
 
     Mêmes conventions que contrats/noyau.openapi.yaml : snake_case, dates ISO 8601, objets désignés
@@ -49,6 +52,10 @@ tags:
     description: Modèles de transmission, simulations et tests de résistance
   - name: Passifs
     description: Passifs éventuels (garanties, PPP, contentieux, engagements conditionnels) et exposition attendue
+  - name: TableauDeBord
+    description: Indicateurs du module PIGRB
+  - name: Drb
+    description: Déclaration sur les risques budgétaires (critères, sélection, production, validation, diffusion)
   - name: Methode
     description: Versions des paramètres méthodologiques (bornes, classes, règles)
   - name: Cartographie
@@ -1526,6 +1533,231 @@ paths:
               schema: { $ref: '#/components/schemas/Passif' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Action impossible au statut actuel }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /tableau-de-bord:
+    get:
+      tags: [TableauDeBord]
+      summary: Indicateurs généraux, financiers, de mesures et de circuit du module PIGRB
+      description: |
+        Les indicateurs de risques reprennent la cartographie (risques actifs à fiche validée,
+        dernière évaluation validée). Les pertes ne sont additionnées que par période ; une valeur
+        manquante n'est jamais comptée pour zéro.
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Tableau de bord
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TableauDeBordPigrb' }
+
+  /drb/criteres:
+    get:
+      tags: [Drb]
+      summary: Critères de sélection des risques pour la DRB (valeurs provisoires) et droits
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Critères
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CriteresDrb' }
+
+  /drb/criteres/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string, pattern: '^[A-Z0-9_]{1,30}$' } }
+    patch:
+      tags: [Drb]
+      summary: Régler un critère (paramètre, activation) ; un critère de seuil ne s'active pas sans valeur
+      x-permission: pigrb.methode.gerer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CritereDrbModification' }
+      responses:
+        '200':
+          description: Critère réglé
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CritereDrb' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /drb:
+    get:
+      tags: [Drb]
+      summary: Déclarations sur les risques budgétaires
+      x-permission: pigrb.risque.consulter
+      parameters:
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutDrb' } }
+        - { name: exercice, in: query, schema: { type: integer, minimum: 2000, maximum: 2100 } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/ParPage' }
+      responses:
+        '200':
+          description: Page de DRB
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [donnees, meta, peut_preparer]
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/DrbResume' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+                  peut_preparer: { type: boolean }
+    post:
+      tags: [Drb]
+      summary: Créer une DRB en brouillon (référence DRB-AAAA-NN, AAAA = exercice)
+      x-permission: pigrb.drb.preparer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DrbSaisie' }
+      responses:
+        '201':
+          description: DRB créée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Drb' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /drb/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Drb]
+      summary: Détail d'une DRB (sélection, document produit, historique, actions)
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: DRB
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Drb' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Drb]
+      summary: Modifier l'intitulé ou la synthèse d'une DRB en brouillon (à produire de nouveau)
+      x-permission: pigrb.drb.preparer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DrbModification' }
+      responses:
+        '200':
+          description: DRB modifiée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Drb' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { description: DRB hors brouillon }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+    delete:
+      tags: [Drb]
+      summary: Supprimer un brouillon jamais soumis (son auteur seulement)
+      x-permission: pigrb.drb.preparer
+      responses:
+        '204': { description: DRB supprimée }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { description: Suppression impossible }
+
+  /drb/{uuid}/selection:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Drb]
+      summary: Retenir ou écarter un risque candidat (motif obligatoire pour s'écarter des critères)
+      x-permission: pigrb.drb.preparer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fiche, retenu]
+              properties:
+                fiche: { type: string, format: uuid }
+                retenu: { type: boolean }
+                motif: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: DRB à jour
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Drb' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { description: DRB hors brouillon }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /drb/{uuid}/productions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Drb]
+      summary: Produire le document (sélection du moment enregistrée, contenu figé)
+      x-permission: pigrb.drb.preparer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      responses:
+        '200':
+          description: DRB produite
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Drb' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { description: DRB hors brouillon }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /drb/{uuid}/transitions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Drb]
+      summary: Soumettre, valider, rejeter (motif), reprendre ou diffuser (mention obligatoire) une DRB
+      description: |
+        Soumission après une production à jour. La validation et le rejet sont faits par une personne
+        qui n'a ni créé, ni produit, ni soumis la DRB. La diffusion est une action humaine explicite,
+        jamais automatique, après la validation.
+      x-permission: pigrb.drb.preparer | pigrb.drb.valider
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [soumettre, valider, rejeter, reprendre, diffuser] }
+                motif: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: DRB à jour
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Drb' }
+        '403': { $ref: '#/components/responses/Interdit' }
         '409': { description: Action impossible au statut actuel }
         '412': { $ref: '#/components/responses/VersionDepassee' }
         '422': { $ref: '#/components/responses/Validation' }
@@ -3339,3 +3571,311 @@ components:
         horizon_echeance_jours: { type: integer, description: 'Valeur provisoire (365), à valider par la DEAMB' }
         unite_montant: { type: string, enum: [MDS_CDF] }
         formules: { type: array, items: { type: string } }
+
+    TableauDeBordPigrb:
+      type: object
+      required: [genere_le, unite_montant, risques, financier, mesures, circuit, alertes]
+      properties:
+        genere_le: { type: string, format: date-time }
+        unite_montant: { type: string, enum: [MDS_CDF] }
+        risques:
+          type: object
+          required: [indicateurs, methode, par_classe, par_famille, premiers]
+          properties:
+            indicateurs: { $ref: '#/components/schemas/Cartographie/properties/indicateurs' }
+            methode: { $ref: '#/components/schemas/Cartographie/properties/methode' }
+            par_classe: { $ref: '#/components/schemas/Cartographie/properties/par_classe' }
+            par_famille: { $ref: '#/components/schemas/Cartographie/properties/par_famille' }
+            premiers: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/LigneCartographie' }, description: Cinq premiers risques du classement multicritère }
+        financier:
+          type: object
+          required: [pertes_par_periode, passifs]
+          properties:
+            pertes_par_periode: { $ref: '#/components/schemas/Cartographie/properties/pertes_par_periode' }
+            passifs: { $ref: '#/components/schemas/SynthesePassifs' }
+        mesures:
+          type: object
+          required: [total, par_statut, en_retard, avancement_moyen, taux_execution]
+          properties:
+            total: { type: integer }
+            par_statut: { type: array, items: { type: object, required: [statut, nombre], properties: { statut: { $ref: '#/components/schemas/StatutMesureRisque' }, nombre: { type: integer } } } }
+            en_retard: { type: integer }
+            avancement_moyen: { $ref: '#/components/schemas/ResultatCalcul' }
+            taux_execution: { $ref: '#/components/schemas/ResultatCalcul' }
+        circuit:
+          type: object
+          required: [fiches, evaluations_soumises, evaluations_a_corriger, jeux_soumis, simulations_soumises, drb_soumises, drb_validees_non_diffusees]
+          properties:
+            fiches: { type: array, items: { type: object, required: [statut, nombre], properties: { statut: { $ref: '#/components/schemas/StatutCircuit' }, nombre: { type: integer } } } }
+            evaluations_soumises: { type: integer }
+            evaluations_a_corriger: { type: integer }
+            jeux_soumis: { type: integer }
+            simulations_soumises: { type: integer }
+            drb_soumises: { type: integer }
+            drb_validees_non_diffusees: { type: integer }
+        alertes:
+          type: object
+          required: [ouvertes, par_niveau]
+          properties:
+            ouvertes: { type: integer }
+            par_niveau: { type: array, items: { type: object, required: [niveau, nombre], properties: { niveau: { $ref: '#/components/schemas/NiveauAlerte' }, nombre: { type: integer } } } }
+
+    TypeCritereDrb:
+      type: string
+      enum: [CLASSE_MINIMALE, ALERTE_EXCEPTIONNELLE, PERTE_ATTENDUE_MINIMALE, PASSIF_LIE, TENDANCE_HAUSSE]
+    StatutDrb:
+      type: string
+      enum: [BROUILLON, SOUMISE, VALIDEE, REJETEE, DIFFUSEE]
+    ActionDrb:
+      type: string
+      enum: [modifier, produire, soumettre, supprimer, valider, rejeter, diffuser, reprendre]
+    CritereDrb:
+      type: object
+      required: [uuid, code, type, type_libelle, explication, parametre, libelle, description, classe_code, seuil, actif, version]
+      properties:
+        uuid: { type: string, format: uuid }
+        code: { type: string }
+        type: { $ref: '#/components/schemas/TypeCritereDrb' }
+        type_libelle: { type: string }
+        explication: { type: string }
+        parametre: { type: [string, 'null'], enum: [classe_code, seuil, null] }
+        libelle: { type: string }
+        description: { type: [string, 'null'] }
+        classe_code: { type: [string, 'null'] }
+        seuil: { type: [number, 'null'], description: Milliards de CDF }
+        actif: { type: boolean }
+        version: { type: integer }
+    CritereDrbModification:
+      type: object
+      properties:
+        libelle: { type: string, minLength: 3, maxLength: 150 }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        actif: { type: boolean }
+        classe_code: { type: string, description: CLASSE_MINIMALE seulement }
+        seuil: { type: [number, string, 'null'], description: PERTE_ATTENDUE_MINIMALE seulement }
+    CriteresDrb:
+      type: object
+      required: [criteres, types, statuts, peut_regler, peut_preparer, peut_valider]
+      properties:
+        criteres: { type: array, items: { $ref: '#/components/schemas/CritereDrb' } }
+        types:
+          type: object
+          additionalProperties:
+            type: object
+            required: [libelle, parametre, explication]
+            properties:
+              libelle: { type: string }
+              parametre: { type: [string, 'null'] }
+              explication: { type: string }
+        statuts: { type: object, additionalProperties: { type: string } }
+        peut_regler: { type: boolean }
+        peut_preparer: { type: boolean }
+        peut_valider: { type: boolean }
+    DrbModification:
+      type: object
+      properties:
+        intitule: { type: string, minLength: 5, maxLength: 255 }
+        synthese: { type: [string, 'null'], maxLength: 20000 }
+    DrbSaisie:
+      allOf:
+        - { $ref: '#/components/schemas/DrbModification' }
+        - type: object
+          required: [exercice, intitule]
+          properties:
+            exercice: { type: integer, minimum: 2000, maximum: 2100 }
+    DrbResume:
+      type: object
+      required: [uuid, reference, exercice, intitule, statut, numero_production, a_produire, risques_retenus, produite_le, diffusee_le, auteur, cree_le]
+      properties:
+        uuid: { type: string, format: uuid }
+        reference: { type: string, example: DRB-2027-01 }
+        exercice: { type: integer }
+        intitule: { type: string }
+        statut: { $ref: '#/components/schemas/StatutDrb' }
+        numero_production: { type: integer }
+        a_produire: { type: boolean, description: Sélection ou texte modifiés depuis la dernière production }
+        risques_retenus: { type: [integer, 'null'], description: Selon le dernier document produit }
+        produite_le: { type: [string, 'null'], format: date-time }
+        diffusee_le: { type: [string, 'null'], format: date-time }
+        auteur: { type: [string, 'null'] }
+        cree_le: { type: string, format: date-time }
+    LigneSelectionDrb:
+      type: object
+      required: [fiche, classe, score, perte_attendue, evalue, criteres, propose, retenu, motif]
+      properties:
+        fiche:
+          type: object
+          required: [uuid, reference, intitule, famille]
+          properties:
+            uuid: { type: string, format: uuid }
+            reference: { type: string }
+            intitule: { type: string }
+            famille: { type: string }
+        classe: { type: [string, 'null'] }
+        score: { type: [integer, 'null'] }
+        perte_attendue: { type: [number, 'null'] }
+        evalue: { type: [boolean, 'null'] }
+        criteres: { type: array, items: { type: string }, description: Codes des critères satisfaits }
+        propose: { type: boolean }
+        retenu: { type: boolean }
+        motif: { type: [string, 'null'] }
+    RisqueDocumentDrb:
+      type: object
+      required: [rang, reference, intitule, famille, categorie, structure, description, facteurs_declencheurs, canaux_transmission,
+        horizon_temporel, tendance, origine, criteres, motif, evaluation, mesures, passifs]
+      properties:
+        rang: { type: integer }
+        reference: { type: string }
+        intitule: { type: string }
+        famille: { type: object, required: [code, libelle], properties: { code: { type: string }, libelle: { type: string } } }
+        categorie: { type: string }
+        structure: { type: string }
+        description: { type: string }
+        facteurs_declencheurs: { type: [string, 'null'] }
+        canaux_transmission: { type: [string, 'null'] }
+        horizon_temporel: { type: integer }
+        tendance: { type: [string, 'null'] }
+        origine: { type: string, enum: [CRITERE, AJOUT] }
+        criteres: { type: array, items: { type: string } }
+        motif: { type: [string, 'null'] }
+        evaluation:
+          type: [object, 'null']
+          required: [numero, periode, date_evaluation, probabilite, niveau_probabilite, niveau_impact, score, classe,
+            alerte_exceptionnelle, perte_potentielle, perte_attendue, classe_residuelle, perte_attendue_residuelle]
+          properties:
+            numero: { type: integer }
+            periode: { type: string }
+            date_evaluation: { type: string, format: date }
+            probabilite: { type: [number, 'null'] }
+            niveau_probabilite: { type: [integer, 'null'] }
+            niveau_impact: { type: [integer, 'null'] }
+            score: { type: [integer, 'null'] }
+            classe: { type: [string, 'null'] }
+            alerte_exceptionnelle: { type: boolean }
+            perte_potentielle: { type: [number, 'null'] }
+            perte_attendue: { type: [number, 'null'] }
+            classe_residuelle: { type: [string, 'null'] }
+            perte_attendue_residuelle: { type: [number, 'null'] }
+        mesures:
+          type: array
+          items:
+            type: object
+            required: [reference, intitule, statut, avancement, date_fin_prevue]
+            properties:
+              reference: { type: string }
+              intitule: { type: string }
+              statut: { $ref: '#/components/schemas/StatutMesureRisque' }
+              avancement: { type: [number, 'null'] }
+              date_fin_prevue: { type: [string, 'null'], format: date }
+        passifs:
+          type: array
+          items:
+            type: object
+            required: [reference, intitule, nature, encours, exposition]
+            properties:
+              reference: { type: string }
+              intitule: { type: string }
+              nature: { type: string }
+              encours: { type: number }
+              exposition: { $ref: '#/components/schemas/ResultatCalcul' }
+    DocumentDrb:
+      type: object
+      description: Contenu figé à la production ; c'est ce document qui est soumis, validé et diffusé
+      required: [reference, exercice, intitule, synthese, numero_production, produite_le, produite_par, unite_montant, methode, criteres,
+        indicateurs, par_classe, par_famille, pertes_par_periode, risques, ecartes, passifs]
+      properties:
+        reference: { type: string }
+        exercice: { type: integer }
+        intitule: { type: string }
+        synthese: { type: [string, 'null'] }
+        numero_production: { type: integer }
+        produite_le: { type: string, format: date-time }
+        produite_par: { type: string }
+        unite_montant: { type: string, enum: [MDS_CDF] }
+        methode:
+          type: [object, 'null']
+          required: [code, libelle, statut]
+          properties:
+            code: { type: string }
+            libelle: { type: string }
+            statut: { type: string }
+        criteres:
+          type: array
+          items:
+            type: object
+            required: [code, type, libelle, classe_code, seuil]
+            properties:
+              code: { type: string }
+              type: { $ref: '#/components/schemas/TypeCritereDrb' }
+              libelle: { type: string }
+              classe_code: { type: [string, 'null'] }
+              seuil: { type: [number, 'null'] }
+        indicateurs:
+          type: object
+          required: [risques_retenus, proposes, ajoutes, non_evalues]
+          properties:
+            risques_retenus: { type: integer }
+            proposes: { type: integer }
+            ajoutes: { type: integer }
+            non_evalues: { type: integer }
+        par_classe: { type: array, items: { type: object, required: [code, libelle, nombre], properties: { code: { type: string }, libelle: { type: string }, nombre: { type: integer } } } }
+        par_famille: { type: array, items: { type: object, required: [code, libelle, nombre], properties: { code: { type: string }, libelle: { type: string }, nombre: { type: integer } } } }
+        pertes_par_periode:
+          type: array
+          items:
+            type: object
+            required: [periode, risques, perte_attendue, perte_attendue_residuelle, non_calculables]
+            properties:
+              periode: { type: string }
+              risques: { type: integer }
+              perte_attendue: { type: [number, 'null'], description: Somme des seules pertes calculées }
+              perte_attendue_residuelle: { type: [number, 'null'] }
+              non_calculables: { type: integer }
+        risques: { type: array, items: { $ref: '#/components/schemas/RisqueDocumentDrb' } }
+        ecartes:
+          type: array
+          description: Risques proposés par les critères mais écartés, avec le motif
+          items:
+            type: object
+            required: [reference, intitule, criteres, motif]
+            properties:
+              reference: { type: string }
+              intitule: { type: string }
+              criteres: { type: array, items: { type: string } }
+              motif: { type: [string, 'null'] }
+        passifs: { $ref: '#/components/schemas/SynthesePassifs' }
+    Drb:
+      allOf:
+        - { $ref: '#/components/schemas/DrbResume' }
+        - type: object
+          required: [synthese, motif, producteur, soumise_le, decidee_le, decideur, diffuseur, selection, contenu, historique, actions, version]
+          properties:
+            synthese: { type: [string, 'null'] }
+            motif: { type: [string, 'null'], description: Motif du dernier rejet }
+            producteur: { type: [string, 'null'] }
+            soumise_le: { type: [string, 'null'], format: date-time }
+            decidee_le: { type: [string, 'null'], format: date-time }
+            decideur: { type: [string, 'null'] }
+            diffuseur: { type: [string, 'null'] }
+            selection:
+              type: array
+              description: En brouillon, tous les candidats avec les critères du moment ; ensuite, la sélection de la dernière production
+              items: { $ref: '#/components/schemas/LigneSelectionDrb' }
+            contenu:
+              oneOf:
+                - { $ref: '#/components/schemas/DocumentDrb' }
+                - { type: 'null' }
+            historique:
+              type: array
+              items:
+                type: object
+                required: [action, statut_avant, statut_apres, commentaire, acteur, horodatage]
+                properties:
+                  action: { type: string }
+                  statut_avant: { type: [string, 'null'] }
+                  statut_apres: { type: string }
+                  commentaire: { type: [string, 'null'] }
+                  acteur: { type: [string, 'null'] }
+                  horodatage: { type: string, format: date-time }
+            actions: { type: array, items: { $ref: '#/components/schemas/ActionDrb' } }
+            version: { type: integer }

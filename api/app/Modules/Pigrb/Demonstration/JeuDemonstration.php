@@ -158,6 +158,17 @@ final class JeuDemonstration
         ],
     ];
 
+    /** DRB FICTIVE : produite, soumise par l'analyste et validée par le superviseur, non diffusée. */
+    public const DRB = [
+        'exercice' => 2027,
+        'intitule' => 'Déclaration sur les risques budgétaires 2027 (démonstration)',
+        'synthese' => 'Document de démonstration : les risques, montants et appréciations sont inventés. '
+            .'Les risques retenus sont ceux que les critères provisoires proposent (criticité élevée ou critique, '
+            .'alerte exceptionnelle, passif éventuel lié), plus un risque ajouté à la main.',
+        'ajout' => 'Difficultés de refinancement des titres publics',
+        'motif_ajout' => 'Risque suivi de près par le cabinet malgré une criticité modérée (démonstration).',
+    ];
+
     /** Données brutes ; à lire par risques(), qui en donne le type. */
     private const RISQUES = [
         [
