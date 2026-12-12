@@ -1,0 +1,131 @@
+<div class="entete">
+  <div>
+    <h1>Simulations</h1>
+    <p>
+      Scénarios et tests de résistance : chocs sur des variables économiques, transmis au budget par
+      un modèle de coefficients.
+    </p>
+  </div>
+  <div class="entete__actions">
+    <a class="bouton bouton--secondaire" routerLink="/simulations/modeles"
+      ><pg-icone nom="parametres" />Modèles de transmission</a
+    >
+    <pg-exporter titre="Simulations" [charger]="exporterSimulations" />
+    @if (simulations.value()?.peut_executer) {
+      <a class="bouton bouton--principal" routerLink="/simulations/nouvelle"
+        ><pg-icone nom="plus" />Nouvelle simulation</a
+      >
+    }
+  </div>
+</div>
+
+<div class="onglets-statut" role="tablist" aria-label="Statut des simulations">
+  @for (o of onglets; track o.valeur) {
+    <button
+      type="button"
+      role="tab"
+      class="onglets-statut__onglet"
+      [class.onglets-statut__onglet--actif]="statut() === o.valeur"
+      [attr.aria-selected]="statut() === o.valeur"
+      (click)="choisir(o.valeur)"
+    >
+      {{ o.libelle }}
+    </button>
+  }
+  <label class="onglets-statut__filtre">
+    <span class="visuellement-masque">Type de simulation</span>
+    <select [ngModel]="type()" (ngModelChange)="filtrerType($event)">
+      <option value="">Tous les types</option>
+      @for (t of types; track t) {
+        <option [value]="t">{{ libellesType[t] }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+<section class="liste" aria-label="Simulations">
+  @if (simulations.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les simulations n'ont pas pu être chargées. Réessayez dans un instant.
+    </p>
+  } @else if (simulations.isLoading() && !simulations.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else if (!simulations.value()?.donnees?.length) {
+    <p class="liste__etat">Aucune simulation ne correspond.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Référence</th>
+          <th scope="col"><pg-icone nom="dossier" [taille]="14" />Simulation</th>
+          <th scope="col"><pg-icone nom="etiquette" [taille]="14" />Type</th>
+          <th scope="col"><pg-icone nom="calendrier" [taille]="14" />Période</th>
+          <th scope="col"><pg-icone nom="horloge" [taille]="14" />Dernière exécution</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
+          <th scope="col"><span class="visuellement-masque">Détail</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of simulations.value()?.donnees ?? []; track s.uuid) {
+          <tr>
+            <td>
+              <a class="code" [routerLink]="['/simulations', s.uuid]">{{ s.reference }}</a>
+            </td>
+            <td>
+              {{ s.intitule }}
+              <span class="doux">{{ s.modele.libelle }} · {{ s.auteur ?? '—' }}</span>
+            </td>
+            <td>
+              <span class="puce">{{ libellesType[s.type] }}</span>
+            </td>
+            <td>{{ s.annee_debut }}–{{ s.annee_fin }}</td>
+            <td>
+              @if (s.derniere_execution) {
+                {{ s.derniere_execution | date: 'dd/MM/yyyy HH:mm' : '+0100' }}
+                @if (s.a_executer) {
+                  <span class="doux">Modifiée depuis</span>
+                }
+              } @else {
+                <span class="doux">Jamais exécutée</span>
+              }
+            </td>
+            <td>
+              <span class="statut" [attr.data-statut]="s.statut"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ libellesStatut[s.statut] }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              <a class="ouvrir__bouton" [routerLink]="['/simulations', s.uuid]"
+                >Ouvrir<span class="visuellement-masque"> la simulation {{ s.reference }}</span
+                ><pg-icone nom="chevronDroite" [taille]="14"
+              /></a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <nav class="pagination" aria-label="Pagination">
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() <= 1"
+        (click)="page.set(page() - 1)"
+      >
+        <pg-icone nom="chevronGauche" [taille]="14" />Précédent
+      </button>
+      <span
+        >Page {{ page() }} sur {{ pages() }} ·
+        {{ simulations.value()?.meta?.total ?? 0 }} simulation(s)</span
+      >
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() >= pages()"
+        (click)="page.set(page() + 1)"
+      >
+        Suivant<pg-icone nom="chevronDroite" [taille]="14" />
+      </button>
+    </nav>
+  }
+</section>

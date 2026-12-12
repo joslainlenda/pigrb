@@ -1,0 +1,542 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/simulations"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Simulations</a
+    >
+    @if (simulation.value(); as s) {
+      <h1>
+        {{ s.reference }} · {{ s.intitule }}
+        <span class="statut titre-statut" [attr.data-statut]="s.statut"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ libellesStatut[s.statut] }}</span
+        >
+      </h1>
+      <p>
+        {{ libellesType[s.type] }} · {{ s.annee_debut }}–{{ s.annee_fin }} · {{ s.modele.libelle }}
+      </p>
+    } @else {
+      <h1>Simulation</h1>
+    }
+  </div>
+  @if (simulation.value(); as s) {
+    <div class="entete__actions">
+      @if (peut('modifier')) {
+        <a class="bouton bouton--secondaire" [routerLink]="['/simulations', s.uuid, 'modifier']"
+          >Modifier</a
+        >
+      }
+      @if (peut('executer')) {
+        <button
+          type="button"
+          class="bouton"
+          [class.bouton--principal]="s.a_executer"
+          [class.bouton--secondaire]="!s.a_executer"
+          (click)="executer(s)"
+          [disabled]="envoi()"
+        >
+          <pg-icone nom="actualiser" />Exécuter
+        </button>
+      }
+      @for (x of circuit(); track x; let premier = $first) {
+        <button
+          type="button"
+          class="bouton"
+          [class.bouton--principal]="premier && !s.a_executer"
+          [class.bouton--secondaire]="!premier || s.a_executer"
+          (click)="choisir(x)"
+          [disabled]="envoi()"
+        >
+          {{ libellesAction[x] }}
+        </button>
+      }
+      @if (peut('supprimer')) {
+        <button
+          type="button"
+          class="bouton bouton--secondaire"
+          (click)="choisir('supprimer')"
+          [disabled]="envoi()"
+        >
+          <pg-icone nom="corbeille" />Supprimer
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+@if (erreur() && !action()) {
+  <div class="page-corps page-corps--serre">
+    <div class="message message--erreur" role="alert">
+      {{ erreur() }}
+      @if (versionDepassee()) {
+        <button type="button" class="lien" (click)="recharger()">Recharger la simulation</button>
+      }
+    </div>
+  </div>
+}
+
+@if (simulation.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">Cette simulation est introuvable.</p>
+  </div>
+} @else if (!simulation.value()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let s = simulation.value()!;
+
+  @if (action(); as x) {
+    <section class="action" [attr.aria-label]="x === 'supprimer' ? 'Supprimer' : libellesAction[x]">
+      @if (x === 'supprimer') {
+        <h2>Supprimer la simulation</h2>
+        <p class="aide">Le brouillon et toutes ses versions seront supprimés définitivement.</p>
+      } @else {
+        <h2>{{ libellesAction[x] }}</h2>
+        @if (x === 'valider') {
+          <p class="aide">
+            La version {{ s.versions[0]?.numero }} deviendra la version validée de la simulation.
+          </p>
+        }
+        @if (x === 'rejeter') {
+          <div class="champ">
+            <label for="s-motif">Motif du rejet *</label>
+            <textarea id="s-motif" rows="3" maxlength="2000" [formControl]="motif"></textarea>
+          </div>
+        }
+      }
+      @if (erreur(); as e) {
+        <div class="message message--erreur" role="alert">
+          {{ e }}
+          @if (versionDepassee()) {
+            <button type="button" class="lien" (click)="recharger()">
+              Recharger la simulation
+            </button>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button
+          type="button"
+          class="bouton bouton--principal"
+          (click)="confirmer(s)"
+          [disabled]="envoi()"
+        >
+          Confirmer
+        </button>
+        <button type="button" class="bouton bouton--secondaire" (click)="action.set(null)">
+          Annuler
+        </button>
+      </div>
+    </section>
+  }
+
+  <div class="disposition">
+    <div class="fiche">
+      @if (s.motif && s.statut === 'REJETEE') {
+        <p class="message message--avertissement">Motif du rejet : {{ s.motif }}</p>
+      }
+      @if (s.statut === 'BROUILLON' && s.a_executer) {
+        <p class="message message--avertissement">
+          {{
+            s.nombre_versions
+              ? 'Les paramètres ont changé depuis la dernière exécution : exécutez la simulation avant de la soumettre.'
+              : 'Simulation jamais exécutée : lancez l’exécution pour obtenir les résultats.'
+          }}
+        </p>
+      }
+
+      @if (version(); as v) {
+        <section class="bloc">
+          <h2>
+            <pg-icone nom="courbe" />Résultats
+            @if (s.versions.length > 1) {
+              <label class="choix-version">
+                <span class="visuellement-masque">Version affichée</span>
+                <select
+                  [ngModel]="v.numero"
+                  (ngModelChange)="numero.set($event === s.resultats?.numero ? null : +$event)"
+                >
+                  @for (x of s.versions; track x.numero) {
+                    <option [ngValue]="x.numero">
+                      Version {{ x.numero }}{{ x.numero === s.version_validee ? ' (validée)' : '' }}
+                    </option>
+                  }
+                </select>
+              </label>
+            } @else {
+              <span class="puce">Version {{ v.numero }}</span>
+            }
+          </h2>
+          <p class="aide">
+            Exécutée le {{ heure(v.executee_le) }} par {{ v.executee_par ?? '—' }} avec le modèle
+            {{ v.parametres.modele.libelle }} (version {{ v.parametres.modele.version }}).
+            @if (v.non_calculables) {
+              {{ v.non_calculables }} valeur(s) non calculable(s), détaillées plus bas.
+            }
+          </p>
+
+          @if (graphique(); as options) {
+            <div class="graphique graphique--simulation">
+              <div class="graphique__tete">
+                <label>
+                  <span class="visuellement-masque">Variable du graphique</span>
+                  <select
+                    [ngModel]="serie()?.variable?.code"
+                    (ngModelChange)="variableChoisie.set($event)"
+                  >
+                    @for (x of v.variables; track x.variable.code) {
+                      <option [value]="x.variable.code">{{ x.variable.libelle }}</option>
+                    }
+                  </select>
+                </label>
+                <ul class="legende">
+                  <li>
+                    <span class="legende__trait legende__trait--tirets" data-serie="1"></span
+                    >Référence
+                  </li>
+                  <li><span class="legende__trait" data-serie="2"></span>Simulée</li>
+                </ul>
+                <pg-exporter
+                  [titre]="s.reference + ' ' + (serie()?.variable?.libelle ?? '')"
+                  [graphique]="refGrResultats()"
+                  [compact]="true"
+                />
+              </div>
+              <pg-graphique #grResultats [options]="options" [hauteur]="240" />
+              <p class="doux">En {{ serie()?.variable?.unite_libelle }}.</p>
+            </div>
+          }
+
+          <div class="sous-titre">
+            <h3>Valeurs par variable</h3>
+            <pg-exporter
+              [titre]="s.reference + ' résultats v' + v.numero"
+              [tableau]="refTResultats()?.nativeElement"
+              [compact]="true"
+            />
+          </div>
+          <div class="defilement">
+            <table #tResultats class="tableau-donnees resultats">
+              <thead>
+                <tr>
+                  <th scope="col">Variable</th>
+                  <th scope="col">Grandeur</th>
+                  @for (a of annees(); track a) {
+                    <th scope="col" class="nombre">{{ a }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (x of v.variables; track x.variable.code) {
+                  <tr class="resultats__premiere">
+                    <th scope="row" class="variable">
+                      {{ x.variable.libelle
+                      }}<span class="doux">{{ x.variable.unite_libelle }}</span>
+                    </th>
+                    <td>Référence</td>
+                    @for (r of x.annees; track r.annee) {
+                      <td class="nombre">{{ nombre(r.reference) }}</td>
+                    }
+                  </tr>
+                  <tr>
+                    <th scope="row" class="variable repete">{{ x.variable.libelle }}</th>
+                    <td>Simulée</td>
+                    @for (r of x.annees; track r.annee) {
+                      <td class="nombre fort">
+                        @if (r.statut === 'CALCULE') {
+                          <span [title]="contributions(r)">{{ nombre(r.simulee) }}</span>
+                        } @else {
+                          <span class="non-calculable" [title]="r.raison ?? ''"
+                            >n.c.<span class="visuellement-masque"> : {{ r.raison }}</span></span
+                          >
+                        }
+                      </td>
+                    }
+                  </tr>
+                  <tr>
+                    <th scope="row" class="variable repete">{{ x.variable.libelle }}</th>
+                    <td>Écart</td>
+                    @for (r of x.annees; track r.annee) {
+                      <td class="nombre" [class.negatif]="(r.ecart ?? 0) < 0">
+                        {{ ecart(r.ecart) }}
+                      </td>
+                    }
+                  </tr>
+                  <tr>
+                    <th scope="row" class="variable repete">{{ x.variable.libelle }}</th>
+                    <td>Écart (%)</td>
+                    @for (r of x.annees; track r.annee) {
+                      <td class="nombre" [class.negatif]="(r.ecart_pourcent ?? 0) < 0">
+                        {{ ecart(r.ecart_pourcent, ' %') }}
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="sous-titre">
+            <h3>Ratios au PIB</h3>
+            <pg-exporter
+              [titre]="s.reference + ' ratios v' + v.numero"
+              [tableau]="refTRatios()?.nativeElement"
+              [compact]="true"
+            />
+          </div>
+          <div class="defilement">
+            <table #tRatios class="tableau-donnees resultats">
+              <thead>
+                <tr>
+                  <th scope="col">Indicateur</th>
+                  <th scope="col">Grandeur</th>
+                  @for (a of annees(); track a) {
+                    <th scope="col" class="nombre">{{ a }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (ind of v.indicateurs; track ind.code) {
+                  <tr class="resultats__premiere">
+                    <th scope="row" class="variable" [title]="ind.formule">
+                      {{ ind.libelle }}<span class="doux">{{ ind.unite }}</span>
+                    </th>
+                    <td>Référence</td>
+                    @for (a of ind.annees; track a.annee) {
+                      <td class="nombre">
+                        @if (a.reference.statut === 'CALCULE') {
+                          {{ nombre(+(a.reference.valeur ?? 0)) }}
+                        } @else {
+                          <span class="non-calculable" [title]="a.reference.raison ?? ''"
+                            >n.c.<span class="visuellement-masque">
+                              : {{ a.reference.raison }}</span
+                            ></span
+                          >
+                        }
+                      </td>
+                    }
+                  </tr>
+                  <tr>
+                    <th scope="row" class="variable repete">{{ ind.libelle }}</th>
+                    <td>Simulé</td>
+                    @for (a of ind.annees; track a.annee) {
+                      <td class="nombre fort">
+                        @if (a.simulee.statut === 'CALCULE') {
+                          {{ nombre(+(a.simulee.valeur ?? 0)) }}
+                        } @else {
+                          <span class="non-calculable" [title]="a.simulee.raison ?? ''"
+                            >n.c.<span class="visuellement-masque">
+                              : {{ a.simulee.raison }}</span
+                            ></span
+                          >
+                        }
+                      </td>
+                    }
+                  </tr>
+                  <tr>
+                    <th scope="row" class="variable repete">{{ ind.libelle }}</th>
+                    <td>Écart (points)</td>
+                    @for (a of ind.annees; track a.annee) {
+                      <td class="nombre" [class.negatif]="(a.ecart_points ?? 0) < 0">
+                        {{ ecart(a.ecart_points) }}
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="liste__pied">
+            n.c. : non calculable (survolez pour la raison) ; une valeur absente n'est jamais
+            remplacée par zéro. Survolez une valeur simulée pour voir l'effet de chaque source.
+          </p>
+
+          @if (nonCalculables(v); as nc) {
+            @if (nc.length) {
+              <details class="details">
+                <summary>Valeurs non calculables ({{ nc.length }})</summary>
+                <ul class="rapport">
+                  @for (r of nc; track $index) {
+                    <li>{{ r.annee }} : {{ r.raison }}</li>
+                  }
+                </ul>
+              </details>
+            }
+          }
+        </section>
+
+        <section class="bloc">
+          <h2><pg-icone nom="parametres" />Paramètres de la version {{ v.numero }}</h2>
+          <h3 class="intertitre">Chocs</h3>
+          <ul class="parametres">
+            @for (c of v.parametres.chocs; track $index) {
+              <li>
+                <strong>{{ libelleVariable().get(c.variable) ?? c.variable }}</strong> :
+                {{ ecart(c.valeur, c.mode === 'RELATIF' ? ' %' : '') }},
+                {{
+                  c.profil === 'PONCTUEL'
+                    ? 'ponctuel en ' + c.annee_debut
+                    : c.profil === 'PERMANENT'
+                      ? 'permanent dès ' +
+                        c.annee_debut +
+                        (c.annee_fin ? ' jusqu’en ' + c.annee_fin : '')
+                      : 'progressif de ' + c.annee_debut + ' à ' + c.annee_fin
+                }}
+                @if (c.commentaire) {
+                  <span class="doux">{{ c.commentaire }}</span>
+                }
+              </li>
+            }
+          </ul>
+          <h3 class="intertitre">Coefficients du modèle</h3>
+          <div class="defilement">
+            <table class="tableau-donnees">
+              <thead>
+                <tr>
+                  <th scope="col">Source</th>
+                  <th scope="col">Cible</th>
+                  <th scope="col">Type</th>
+                  <th scope="col" class="nombre">Valeur</th>
+                  <th scope="col" class="nombre">Retard</th>
+                  <th scope="col">Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of v.parametres.coefficients; track $index) {
+                  <tr>
+                    <td>{{ libelleVariable().get(c.variable_source) ?? c.variable_source }}</td>
+                    <td>{{ libelleVariable().get(c.variable_cible) ?? c.variable_cible }}</td>
+                    <td>{{ libellesCoefficient[c.type] }}</td>
+                    <td class="nombre">{{ nombre(c.valeur) }}</td>
+                    <td class="nombre">{{ c.retard }} an(s)</td>
+                    <td>
+                      <span class="puce" [class.puce--provisoire]="c.statut === 'PROVISOIRE'">{{
+                        c.statut === 'VALIDE' ? 'Validé' : 'Provisoire'
+                      }}</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <details class="details">
+            <summary>
+              Origine des valeurs de référence ({{ v.parametres.references.length }})
+            </summary>
+            <div class="defilement">
+              <table class="tableau-donnees">
+                <thead>
+                  <tr>
+                    <th scope="col">Variable</th>
+                    <th scope="col">Année</th>
+                    <th scope="col" class="nombre">Valeur</th>
+                    <th scope="col">Origine</th>
+                    <th scope="col">Détail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of v.parametres.references; track $index) {
+                    <tr>
+                      <td>{{ libelleVariable().get(r.variable) ?? r.variable }}</td>
+                      <td>{{ r.annee }}</td>
+                      <td class="nombre">{{ nombre(r.valeur) }}</td>
+                      <td>{{ libellesOrigine[r.origine] ?? r.origine }}</td>
+                      <td>{{ r.detail ?? '' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+      } @else {
+        <section class="bloc">
+          <h2><pg-icone nom="courbe" />Paramètres</h2>
+          <h3 class="intertitre">Chocs</h3>
+          @if (s.chocs.length) {
+            <ul class="parametres">
+              @for (c of s.chocs; track c.uuid) {
+                <li>
+                  <strong>{{ libelleVariable().get(c.variable) ?? c.variable }}</strong> :
+                  {{ ecart(c.valeur, c.mode === 'RELATIF' ? ' %' : '') }} dès {{ c.annee_debut }}
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="aide">Aucun choc saisi.</p>
+          }
+          <p class="aide">{{ s.hypotheses.length }} hypothèse(s) de référence saisie(s).</p>
+        </section>
+      }
+
+      <section class="bloc">
+        <h2><pg-icone nom="horloge" />Historique</h2>
+        <ol class="historique">
+          @for (h of s.historique; track $index) {
+            <li>
+              <span class="historique__quand">{{ heure(h.horodatage) }}</span>
+              <span>{{ evenement(h.action) }} · {{ h.acteur ?? '—' }}</span>
+              @if (h.commentaire) {
+                <span class="texte-long">{{ h.commentaire }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+
+    <aside class="cote">
+      <section class="carte">
+        <h2><pg-icone nom="etiquette" />En bref</h2>
+        <dl class="bref">
+          <dt>Type</dt>
+          <dd>{{ libellesType[s.type] }}</dd>
+          <dt>Période</dt>
+          <dd>{{ s.annee_debut }}–{{ s.annee_fin }}</dd>
+          <dt>Modèle</dt>
+          <dd>{{ s.modele.libelle }}</dd>
+          <dt>Auteur</dt>
+          <dd>{{ s.auteur ?? '—' }}</dd>
+          <dt>Créée le</dt>
+          <dd>{{ heure(s.cree_le) }}</dd>
+          <dt>Versions</dt>
+          <dd>{{ s.nombre_versions }}</dd>
+          @if (s.soumise_le) {
+            <dt>Soumise le</dt>
+            <dd>{{ heure(s.soumise_le) }}</dd>
+          }
+          @if (s.decide_par) {
+            <dt>Décision</dt>
+            <dd>{{ s.decide_par }} · {{ heure(s.decide_le) }}</dd>
+          }
+          @if (s.version_validee) {
+            <dt>Version validée</dt>
+            <dd>{{ s.version_validee }}</dd>
+          }
+        </dl>
+        @if (s.description) {
+          <p class="texte-long description">{{ s.description }}</p>
+        }
+      </section>
+      <section class="carte">
+        <h2><pg-icone nom="risques" />Risques liés</h2>
+        @if (s.risques.length) {
+          <ul class="liens-risques">
+            @for (r of s.risques; track r.uuid) {
+              <li>
+                <a [routerLink]="['/risques', r.uuid]"
+                  ><span class="code">{{ r.reference }}</span> {{ r.intitule }}</a
+                >
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="aide">Aucun risque lié.</p>
+        }
+      </section>
+    </aside>
+  </div>
+}

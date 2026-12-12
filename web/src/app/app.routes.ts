@@ -215,6 +215,53 @@ export const routes: Routes = [
         canActivate: [exigePermission('pigrb.risque.consulter')],
         loadComponent: () => import('./pigrb/donnees/jeu-page').then((m) => m.JeuPage),
       },
+      // Étape 5f : simulations et modèles de transmission.
+      {
+        path: 'simulations',
+        title: 'Simulations · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () =>
+          import('./pigrb/simulations/simulations-page').then((m) => m.SimulationsPage),
+      },
+      {
+        path: 'simulations/nouvelle',
+        title: 'Nouvelle simulation · PIGRB',
+        canActivate: [exigePermission('pigrb.simulation.executer')],
+        loadComponent: () =>
+          import('./pigrb/simulations/simulation-formulaire').then((m) => m.SimulationFormulaire),
+      },
+      {
+        path: 'simulations/modeles',
+        title: 'Modèles de transmission · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/simulations/modeles-page').then((m) => m.ModelesPage),
+      },
+      {
+        path: 'simulations/modeles/nouveau',
+        title: 'Nouveau modèle de transmission · PIGRB',
+        canActivate: [exigePermission('pigrb.methode.gerer')],
+        loadComponent: () => import('./pigrb/simulations/modele-page').then((m) => m.ModelePage),
+      },
+      {
+        path: 'simulations/modeles/:uuid',
+        title: 'Modèle de transmission · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/simulations/modele-page').then((m) => m.ModelePage),
+      },
+      {
+        path: 'simulations/:uuid/modifier',
+        title: 'Modifier une simulation · PIGRB',
+        canActivate: [exigePermission('pigrb.simulation.executer')],
+        loadComponent: () =>
+          import('./pigrb/simulations/simulation-formulaire').then((m) => m.SimulationFormulaire),
+      },
+      {
+        path: 'simulations/:uuid',
+        title: 'Simulation · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () =>
+          import('./pigrb/simulations/simulation-page').then((m) => m.SimulationPage),
+      },
       {
         path: 'mot-de-passe',
         title: 'Mon mot de passe · PIGRB',

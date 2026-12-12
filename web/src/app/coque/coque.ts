@@ -278,6 +278,12 @@ export class Coque implements OnDestroy {
       lien: '/donnees',
       permission: 'pigrb.risque.consulter',
     },
+    {
+      libelle: 'Simulations',
+      icone: 'courbe',
+      lien: '/simulations',
+      permission: 'pigrb.risque.consulter',
+    },
   ];
 
   /** Seules les entrées autorisées par les permissions de la session sont affichées. */

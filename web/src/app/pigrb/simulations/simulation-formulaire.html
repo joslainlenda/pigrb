@@ -1,0 +1,365 @@
+<div class="entete">
+  <div>
+    <a class="retour" [routerLink]="uuid() ? ['/simulations', uuid()] : '/simulations'"
+      ><pg-icone nom="chevronGauche" [taille]="14" />{{ uuid() ? 'Simulation' : 'Simulations' }}</a
+    >
+    <h1>{{ titre() }}</h1>
+    <p>
+      Les chocs s'appliquent aux valeurs de référence : hypothèse saisie ci-dessous, sinon donnée
+      retenue. Une valeur absente rend le résultat non calculable, jamais nul.
+    </p>
+  </div>
+</div>
+
+@if (catalogue.error() || existante.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">
+      {{
+        existante.error()
+          ? 'Cette simulation est introuvable.'
+          : 'Le catalogue des simulations n’a pas pu être chargé.'
+      }}
+    </p>
+  </div>
+} @else if (catalogue.value(); as c) {
+  @if (!c.peut_executer) {
+    <div class="page-corps">
+      <p class="message message--avertissement">
+        Vous n'avez pas la permission de préparer des simulations.
+      </p>
+    </div>
+  } @else if (!c.modeles.length) {
+    <div class="page-corps">
+      <p class="message message--avertissement">
+        Aucun modèle de transmission actif. Un administrateur PIGRB doit d'abord saisir un modèle et
+        ses coefficients.
+      </p>
+    </div>
+  } @else if (uuid() && !existante.value()) {
+    <div class="page-corps"><p role="status">Chargement…</p></div>
+  } @else {
+    <form
+      class="saisie saisie--large"
+      [formGroup]="formulaire"
+      (ngSubmit)="enregistrer()"
+      novalidate
+    >
+      <section class="bloc">
+        <h2><pg-icone nom="dossier" />Identification</h2>
+        <div class="champ">
+          <label for="s-intitule">Intitulé *</label>
+          <input
+            id="s-intitule"
+            formControlName="intitule"
+            maxlength="255"
+            placeholder="Ex. : baisse durable du cours du cuivre"
+          />
+          @if (invalide('intitule')) {
+            <p class="champ__erreur">L'intitulé est obligatoire (5 caractères au moins).</p>
+          }
+        </div>
+        <div class="grille grille--3">
+          <div class="champ">
+            <label for="s-type">Type *</label>
+            <select id="s-type" formControlName="type">
+              @for (t of types; track t) {
+                <option [value]="t">{{ libellesType[t] }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="s-debut">Année de début *</label>
+            <input id="s-debut" type="number" formControlName="annee_debut" min="1990" max="2100" />
+            @if (invalide('annee_debut')) {
+              <p class="champ__erreur">Année attendue entre 1990 et 2100.</p>
+            }
+          </div>
+          <div class="champ">
+            <label for="s-fin">Année de fin *</label>
+            <input id="s-fin" type="number" formControlName="annee_fin" min="1990" max="2100" />
+            @if (invalide('annee_fin')) {
+              <p class="champ__erreur">Année attendue entre 1990 et 2100 (16 années au plus).</p>
+            }
+          </div>
+        </div>
+        <div class="champ">
+          <label for="s-modele">Modèle de transmission *</label>
+          <select id="s-modele" formControlName="modele_code">
+            <option value="">Choisir un modèle</option>
+            @for (m of modeles(); track m.code) {
+              <option [value]="m.code">
+                {{ m.libelle }} ({{ m.nombre_coefficients }} coefficient(s))
+              </option>
+            }
+          </select>
+          @if (invalide('modele_code')) {
+            <p class="champ__erreur">Choisissez le modèle qui transmet les chocs.</p>
+          }
+        </div>
+        <div class="champ">
+          <label for="s-description">Description</label>
+          <textarea id="s-description" rows="3" formControlName="description"></textarea>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="jauge" />Chocs</h2>
+        <p class="aide">
+          Relatif : en % de la valeur de référence. Absolu : en unités de la variable. Ponctuel : la
+          seule année de début ; permanent : jusqu'à l'année de fin (ou la fin de la simulation) ;
+          progressif : montée linéaire jusqu'à l'année de fin.
+        </p>
+        @if (chocs().length) {
+          <div class="defilement">
+            <table class="tableau-donnees observations edition">
+              <thead>
+                <tr>
+                  <th scope="col">Variable</th>
+                  <th scope="col">Mode</th>
+                  <th scope="col" class="nombre">Valeur</th>
+                  <th scope="col">Profil</th>
+                  <th scope="col">Début</th>
+                  <th scope="col">Fin</th>
+                  <th scope="col">Commentaire</th>
+                  <th scope="col"><span class="visuellement-masque">Retirer</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of chocs(); track $index; let i = $index) {
+                  <tr>
+                    <td>
+                      <select
+                        [ngModel]="l.variable"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerChoc(i, 'variable', $event)"
+                        [attr.aria-label]="'Variable, choc ' + (i + 1)"
+                      >
+                        <option value="">Choisir</option>
+                        @for (v of c.variables; track v.code) {
+                          <option [value]="v.code">{{ v.libelle }} ({{ v.unite_libelle }})</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <select
+                        [ngModel]="l.mode"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerChoc(i, 'mode', $event)"
+                        [attr.aria-label]="'Mode, choc ' + (i + 1)"
+                      >
+                        <option value="RELATIF">Relatif (%)</option>
+                        <option value="ABSOLU">Absolu</option>
+                      </select>
+                    </td>
+                    <td class="nombre">
+                      <input
+                        [ngModel]="l.valeur"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerChoc(i, 'valeur', $event)"
+                        inputmode="decimal"
+                        placeholder="-20"
+                        [attr.aria-label]="'Valeur, choc ' + (i + 1)"
+                      />
+                    </td>
+                    <td>
+                      <select
+                        [ngModel]="l.profil"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerChoc(i, 'profil', $event)"
+                        [attr.aria-label]="'Profil, choc ' + (i + 1)"
+                      >
+                        <option value="PONCTUEL">Ponctuel</option>
+                        <option value="PERMANENT">Permanent</option>
+                        <option value="PROGRESSIF">Progressif</option>
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        class="annee"
+                        [ngModel]="l.annee_debut"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerChoc(i, 'annee_debut', $event)"
+                        inputmode="numeric"
+                        maxlength="4"
+                        [attr.aria-label]="'Année de début, choc ' + (i + 1)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        class="annee"
+                        [ngModel]="l.annee_fin"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerChoc(i, 'annee_fin', $event)"
+                        inputmode="numeric"
+                        maxlength="4"
+                        [attr.aria-label]="'Année de fin, choc ' + (i + 1)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        [ngModel]="l.commentaire"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerChoc(i, 'commentaire', $event)"
+                        maxlength="1000"
+                        [attr.aria-label]="'Commentaire, choc ' + (i + 1)"
+                      />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="bouton bouton--secondaire"
+                        (click)="retirerChoc(i)"
+                        [attr.aria-label]="'Retirer le choc ' + (i + 1)"
+                      >
+                        <pg-icone nom="fermer" [taille]="14" />
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="aide">Aucun choc : ajoutez-en au moins un avant d'exécuter la simulation.</p>
+        }
+        <div class="boutons">
+          <button type="button" class="bouton bouton--secondaire" (click)="ajouterChoc()">
+            <pg-icone nom="plus" />Ajouter un choc
+          </button>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="tableau" />Hypothèses de référence</h2>
+        <p class="aide">
+          Valeurs de référence d'une variable pour une année, prioritaires sur les données retenues
+          (utiles au-delà des séries disponibles). Chaque hypothèse est gardée dans la version
+          exécutée.
+        </p>
+        @if (hypotheses().length) {
+          <div class="defilement">
+            <table class="tableau-donnees observations edition">
+              <thead>
+                <tr>
+                  <th scope="col">Variable</th>
+                  <th scope="col">Année</th>
+                  <th scope="col" class="nombre">Valeur</th>
+                  <th scope="col">Justification</th>
+                  <th scope="col"><span class="visuellement-masque">Retirer</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (h of hypotheses(); track $index; let i = $index) {
+                  <tr>
+                    <td>
+                      <select
+                        [ngModel]="h.variable"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerHypothese(i, 'variable', $event)"
+                        [attr.aria-label]="'Variable, hypothèse ' + (i + 1)"
+                      >
+                        <option value="">Choisir</option>
+                        @for (v of c.variables; track v.code) {
+                          <option [value]="v.code">{{ v.libelle }} ({{ v.unite_libelle }})</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        class="annee"
+                        [ngModel]="h.annee"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerHypothese(i, 'annee', $event)"
+                        inputmode="numeric"
+                        maxlength="4"
+                        [attr.aria-label]="'Année, hypothèse ' + (i + 1)"
+                      />
+                    </td>
+                    <td class="nombre">
+                      <input
+                        [ngModel]="h.valeur"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerHypothese(i, 'valeur', $event)"
+                        inputmode="decimal"
+                        [attr.aria-label]="'Valeur, hypothèse ' + (i + 1)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        [ngModel]="h.justification"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changerHypothese(i, 'justification', $event)"
+                        maxlength="2000"
+                        [attr.aria-label]="'Justification, hypothèse ' + (i + 1)"
+                      />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="bouton bouton--secondaire"
+                        (click)="retirerHypothese(i)"
+                        [attr.aria-label]="'Retirer l’hypothèse ' + (i + 1)"
+                      >
+                        <pg-icone nom="fermer" [taille]="14" />
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <div class="boutons">
+          <button type="button" class="bouton bouton--secondaire" (click)="ajouterHypothese()">
+            <pg-icone nom="plus" />Ajouter une hypothèse
+          </button>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="risques" />Risques liés</h2>
+        <p class="aide">Risques validés du registre que la simulation illustre (facultatif).</p>
+        @if (fiches.value()?.donnees?.length) {
+          <ul class="choix-risques">
+            @for (f of fiches.value()?.donnees ?? []; track f.uuid) {
+              <li>
+                <label class="case">
+                  <input
+                    type="checkbox"
+                    [checked]="risques().has(f.uuid)"
+                    (change)="basculerRisque(f.uuid, $any($event.target).checked)"
+                  /><span class="code">{{ f.reference }}</span> {{ f.intitule }}
+                </label>
+              </li>
+            }
+          </ul>
+        } @else if (fiches.isLoading()) {
+          <p role="status">Chargement…</p>
+        } @else {
+          <p class="aide">Aucun risque validé dans le registre.</p>
+        }
+      </section>
+
+      @if (erreur(); as e) {
+        <div class="message message--erreur" role="alert">
+          {{ e }}
+          @if (versionDepassee()) {
+            <a class="lien" [routerLink]="['/simulations', uuid()]">Revenir à la simulation</a>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+          {{ uuid() ? 'Enregistrer les modifications' : 'Créer la simulation' }}
+        </button>
+        <a
+          class="bouton bouton--secondaire"
+          [routerLink]="uuid() ? ['/simulations', uuid()] : '/simulations'"
+          >Annuler</a
+        >
+      </div>
+    </form>
+  }
+} @else {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+}

@@ -1,0 +1,76 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/simulations"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Simulations</a
+    >
+    <h1>Modèles de transmission</h1>
+    <p>
+      Coefficients qui transmettent un choc d'une variable à une autre. Aucune valeur n'est fournie
+      par défaut : chaque coefficient est saisi avec sa justification et reste provisoire tant que
+      la DEAMB ne l'a pas validé.
+    </p>
+  </div>
+  @if (modeles.value()?.peut_gerer) {
+    <div class="entete__actions">
+      <a class="bouton bouton--principal" routerLink="/simulations/modeles/nouveau"
+        ><pg-icone nom="plus" />Nouveau modèle</a
+      >
+    </div>
+  }
+</div>
+
+<section class="liste" aria-label="Modèles de transmission">
+  @if (modeles.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les modèles n'ont pas pu être chargés. Réessayez dans un instant.
+    </p>
+  } @else if (!modeles.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else if (!modeles.value()?.donnees?.length) {
+    <p class="liste__etat">Aucun modèle de transmission pour l'instant.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Code</th>
+          <th scope="col"><pg-icone nom="dossier" [taille]="14" />Modèle</th>
+          <th scope="col"><pg-icone nom="parametres" [taille]="14" />Agrégation</th>
+          <th scope="col"><pg-icone nom="tableau" [taille]="14" />Coefficients</th>
+          <th scope="col"><pg-icone nom="calendrier" [taille]="14" />Modifié le</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
+          <th scope="col"><span class="visuellement-masque">Détail</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of modeles.value()?.donnees ?? []; track m.uuid) {
+          <tr>
+            <td>
+              <a class="code" [routerLink]="['/simulations/modeles', m.uuid]">{{ m.code }}</a>
+            </td>
+            <td>
+              {{ m.libelle }}
+              @if (m.description) {
+                <span class="doux">{{ m.description }}</span>
+              }
+            </td>
+            <td>{{ m.agregation === 'ADDITIF' ? 'Additive' : 'Multiplicative' }}</td>
+            <td class="nombre">{{ m.nombre_coefficients }}</td>
+            <td>{{ m.modifie_le | date: 'dd/MM/yyyy' : '+0100' }}</td>
+            <td>
+              <span class="statut" [attr.data-statut]="m.statut === 'ACTIF' ? 'ACTIF' : 'INACTIF'"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ m.statut === 'ACTIF' ? 'Actif' : 'Archivé' }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              <a class="ouvrir__bouton" [routerLink]="['/simulations/modeles', m.uuid]"
+                >Ouvrir<span class="visuellement-masque"> le modèle {{ m.code }}</span
+                ><pg-icone nom="chevronDroite" [taille]="14"
+              /></a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

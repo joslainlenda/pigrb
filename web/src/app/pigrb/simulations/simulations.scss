@@ -1,0 +1,195 @@
+/* Simulations et modèles de transmission (PIGRB 5f) : compléments des styles des données (5e). */
+
+.onglets-statut__filtre {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+
+  select {
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 6px;
+    background: var(--pg-surface);
+    color: var(--pg-texte);
+    font: inherit;
+    font-size: 14px;
+  }
+}
+
+.saisie--large {
+  max-width: 1240px;
+  padding: 8px 20px 32px;
+}
+
+/* Tableaux en édition : largeurs minimales par nature de colonne. */
+.observations.edition {
+  td:first-child select {
+    min-width: 220px;
+  }
+  td input.annee {
+    width: 72px;
+    min-width: 72px;
+  }
+  td select {
+    min-width: 120px;
+  }
+}
+
+.choix-risques {
+  max-height: 260px;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+
+  .case {
+    margin: 2px 0;
+  }
+  .code {
+    color: var(--pg-texte-doux);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Résultats : graphique d'une variable, puis tableaux par variable et ratios au PIB. */
+.graphique--simulation {
+  padding: 4px 0 8px;
+
+  .doux {
+    margin: 0;
+    font-size: 13px;
+  }
+}
+.graphique__tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 4px;
+
+  select {
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 6px;
+    background: var(--pg-surface);
+    color: var(--pg-texte);
+    font: inherit;
+    font-size: 14px;
+  }
+  pg-exporter {
+    margin-left: auto;
+  }
+}
+.legende__trait--tirets[data-serie] {
+  background: repeating-linear-gradient(to right, var(--pg-serie-1) 0 4px, transparent 4px 7px);
+}
+
+.choix-version {
+  margin-left: auto;
+
+  select {
+    height: 28px;
+    padding: 0 6px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 6px;
+    background: var(--pg-surface);
+    color: var(--pg-texte);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 400;
+  }
+}
+
+.sous-titre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 6px;
+
+  h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  pg-exporter {
+    margin-left: auto;
+  }
+}
+
+.resultats {
+  .resultats__premiere > * {
+    border-top: 1px solid var(--pg-bordure);
+  }
+  .repete {
+    color: transparent;
+    font-size: 0;
+  }
+  .fort {
+    color: var(--pg-texte-fort);
+    font-weight: 600;
+  }
+  td:nth-child(2) {
+    color: var(--pg-texte-doux);
+    white-space: nowrap;
+  }
+}
+
+.intertitre {
+  margin: 12px 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.parametres {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  font-size: 14px;
+
+  li {
+    margin: 2px 0;
+  }
+  .doux {
+    display: block;
+    font-size: 13px;
+  }
+}
+.formules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--pg-texte-doux);
+  font-size: 13px;
+}
+.details {
+  margin-top: 12px;
+  font-size: 14px;
+
+  summary {
+    cursor: pointer;
+    color: var(--pg-texte-doux);
+  }
+}
+.puce--provisoire {
+  background: var(--pg-alerte-fond);
+  color: var(--pg-texte);
+}
+.liens-risques {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    margin-top: 6px;
+  }
+  a {
+    color: var(--pg-primaire);
+    text-decoration: none;
+  }
+  .code {
+    color: var(--pg-texte-doux);
+  }
+}

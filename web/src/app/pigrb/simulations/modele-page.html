@@ -1,0 +1,322 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/simulations/modeles"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Modèles de transmission</a
+    >
+    @if (modele.value(); as m) {
+      <h1>
+        {{ m.libelle }}
+        <span
+          class="statut titre-statut"
+          [attr.data-statut]="m.statut === 'ACTIF' ? 'ACTIF' : 'INACTIF'"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ m.statut === 'ACTIF' ? 'Actif' : 'Archivé' }}</span
+        >
+      </h1>
+      <p>
+        {{ m.code }} · effets
+        {{ m.agregation === 'ADDITIF' ? 'additionnés' : 'combinés en produit' }} ·
+        {{ m.nombre_coefficients }} coefficient(s)
+      </p>
+    } @else {
+      <h1>{{ uuid() ? 'Modèle de transmission' : 'Nouveau modèle de transmission' }}</h1>
+    }
+  </div>
+  @if (modele.value(); as m) {
+    @if (peutGerer() && !enEdition()) {
+      <div class="entete__actions">
+        <button
+          type="button"
+          class="bouton bouton--secondaire"
+          (click)="basculerStatut(m)"
+          [disabled]="envoi()"
+        >
+          {{ m.statut === 'ACTIF' ? 'Archiver' : 'Réactiver' }}
+        </button>
+        <button type="button" class="bouton bouton--principal" (click)="modifier(m)">
+          Modifier les coefficients
+        </button>
+      </div>
+    }
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+
+@if (modele.error() || catalogue.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">Ce modèle est introuvable.</p>
+  </div>
+} @else if (!catalogue.value() || (uuid() && !modele.value())) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else if (!uuid() && !peutGerer()) {
+  <div class="page-corps">
+    <p class="message message--avertissement">
+      Vous n'avez pas la permission de gérer les modèles de transmission.
+    </p>
+  </div>
+} @else {
+  <div class="page-corps">
+    <p class="message message--avertissement">
+      Coefficients à établir et valider par la DEAMB : aucune valeur n'est fournie par
+      l'application. Une simulation exécutée garde la copie des coefficients qu'elle a utilisés.
+    </p>
+
+    @if (entete(); as e) {
+      <section class="bloc">
+        <h2><pg-icone nom="dossier" />Identification</h2>
+        <div class="grille grille--3">
+          <div class="champ">
+            <label for="m-code">Code *</label>
+            <input
+              id="m-code"
+              [ngModel]="e.code"
+              (ngModelChange)="changerEntete('code', $event)"
+              maxlength="30"
+              placeholder="TRANSMISSION_2027"
+              [disabled]="!!uuid()"
+            />
+          </div>
+          <div class="champ">
+            <label for="m-libelle">Libellé *</label>
+            <input
+              id="m-libelle"
+              [ngModel]="e.libelle"
+              (ngModelChange)="changerEntete('libelle', $event)"
+              maxlength="200"
+            />
+          </div>
+          <div class="champ">
+            <label for="m-agregation">Agrégation des effets *</label>
+            <select
+              id="m-agregation"
+              [ngModel]="e.agregation"
+              (ngModelChange)="changerEntete('agregation', $event)"
+            >
+              <option value="ADDITIF">Additionnés</option>
+              <option value="MULTIPLICATIF">Combinés en produit</option>
+            </select>
+          </div>
+        </div>
+        <div class="champ">
+          <label for="m-description">Description</label>
+          <textarea
+            id="m-description"
+            rows="2"
+            [ngModel]="e.description"
+            (ngModelChange)="changerEntete('description', $event)"
+          ></textarea>
+        </div>
+      </section>
+    }
+
+    <section class="bloc">
+      <h2>
+        <pg-icone nom="tableau" />Coefficients
+        @if (!enEdition() && modele.value()?.coefficients?.length) {
+          <pg-exporter
+            [titre]="'Coefficients ' + (modele.value()?.code ?? '')"
+            [tableau]="refTCoefficients()?.nativeElement"
+            [compact]="true"
+          />
+        }
+      </h2>
+      <ul class="formules">
+        @for (t of types; track t) {
+          <li>
+            <strong>{{ libellesType[t] }}</strong> :
+            {{ catalogue.value()?.types_coefficient?.[t]?.formule }}
+          </li>
+        }
+      </ul>
+
+      @if (lignes(); as l) {
+        <div class="defilement">
+          <table class="tableau-donnees observations edition">
+            <thead>
+              <tr>
+                <th scope="col">Source</th>
+                <th scope="col">Cible</th>
+                <th scope="col">Type</th>
+                <th scope="col" class="nombre">Valeur</th>
+                <th scope="col">Retard</th>
+                <th scope="col">Justification</th>
+                <th scope="col">Origine</th>
+                <th scope="col">Statut</th>
+                <th scope="col"><span class="visuellement-masque">Retirer</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of l; track $index; let i = $index) {
+                <tr>
+                  <td>
+                    <select
+                      [ngModel]="c.variable_source"
+                      (ngModelChange)="changer(i, 'variable_source', $event)"
+                      [attr.aria-label]="'Source, coefficient ' + (i + 1)"
+                    >
+                      <option value="">Choisir</option>
+                      @for (v of catalogue.value()?.variables ?? []; track v.code) {
+                        <option [value]="v.code">{{ v.libelle }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    <select
+                      [ngModel]="c.variable_cible"
+                      (ngModelChange)="changer(i, 'variable_cible', $event)"
+                      [attr.aria-label]="'Cible, coefficient ' + (i + 1)"
+                    >
+                      <option value="">Choisir</option>
+                      @for (v of catalogue.value()?.variables ?? []; track v.code) {
+                        <option [value]="v.code">{{ v.libelle }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    <select
+                      [ngModel]="c.type"
+                      (ngModelChange)="changer(i, 'type', $event)"
+                      [attr.aria-label]="'Type, coefficient ' + (i + 1)"
+                    >
+                      @for (t of types; track t) {
+                        <option [value]="t">{{ libellesType[t] }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td class="nombre">
+                    <input
+                      [ngModel]="c.valeur"
+                      (ngModelChange)="changer(i, 'valeur', $event)"
+                      inputmode="decimal"
+                      [attr.aria-label]="'Valeur, coefficient ' + (i + 1)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      class="annee"
+                      [ngModel]="c.retard"
+                      (ngModelChange)="changer(i, 'retard', $event)"
+                      inputmode="numeric"
+                      maxlength="2"
+                      [attr.aria-label]="'Retard en années, coefficient ' + (i + 1)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      [ngModel]="c.justification"
+                      (ngModelChange)="changer(i, 'justification', $event)"
+                      maxlength="2000"
+                      [attr.aria-label]="'Justification, coefficient ' + (i + 1)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      [ngModel]="c.origine"
+                      (ngModelChange)="changer(i, 'origine', $event)"
+                      maxlength="500"
+                      [attr.aria-label]="'Origine, coefficient ' + (i + 1)"
+                    />
+                  </td>
+                  <td>
+                    <select
+                      [ngModel]="c.statut"
+                      (ngModelChange)="changer(i, 'statut', $event)"
+                      [attr.aria-label]="'Statut, coefficient ' + (i + 1)"
+                    >
+                      <option value="PROVISOIRE">Provisoire</option>
+                      <option value="VALIDE">Validé</option>
+                    </select>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="bouton bouton--secondaire"
+                      (click)="retirer(i)"
+                      [attr.aria-label]="'Retirer le coefficient ' + (i + 1)"
+                    >
+                      <pg-icone nom="fermer" [taille]="14" />
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (erreur(); as er) {
+          <div class="message message--erreur" role="alert">
+            {{ er }}
+            @if (versionDepassee()) {
+              <button type="button" class="lien" (click)="recharger()">Recharger le modèle</button>
+            }
+          </div>
+        }
+        <div class="boutons">
+          <button type="button" class="bouton bouton--secondaire" (click)="ajouterLigne()">
+            <pg-icone nom="plus" />Ajouter un coefficient
+          </button>
+          <button
+            type="button"
+            class="bouton bouton--principal"
+            (click)="enregistrer()"
+            [disabled]="envoi()"
+          >
+            {{ uuid() ? 'Enregistrer le modèle' : 'Créer le modèle' }}
+          </button>
+          <button type="button" class="bouton bouton--secondaire" (click)="annuler()">
+            Annuler
+          </button>
+        </div>
+      } @else if (modele.value(); as m) {
+        @if (erreur(); as er) {
+          <p class="message message--erreur" role="alert">{{ er }}</p>
+        }
+        @if (m.coefficients.length) {
+          <div class="defilement">
+            <table #tCoefficients class="tableau-donnees">
+              <thead>
+                <tr>
+                  <th scope="col">Source</th>
+                  <th scope="col">Cible</th>
+                  <th scope="col">Type</th>
+                  <th scope="col" class="nombre">Valeur</th>
+                  <th scope="col" class="nombre">Retard</th>
+                  <th scope="col">Justification</th>
+                  <th scope="col">Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of m.coefficients; track c.uuid) {
+                  <tr>
+                    <td>{{ libelleVariable().get(c.variable_source) ?? c.variable_source }}</td>
+                    <td>{{ libelleVariable().get(c.variable_cible) ?? c.variable_cible }}</td>
+                    <td>{{ libellesType[c.type] }}</td>
+                    <td class="nombre">{{ nombre(c.valeur) }}</td>
+                    <td class="nombre">{{ c.retard }} an(s)</td>
+                    <td>
+                      {{ c.justification ?? '' }}
+                      @if (c.origine) {
+                        <span class="doux">{{ c.origine }}</span>
+                      }
+                    </td>
+                    <td>
+                      <span class="puce" [class.puce--provisoire]="c.statut === 'PROVISOIRE'">{{
+                        c.statut === 'VALIDE' ? 'Validé' : 'Provisoire'
+                      }}</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="aide">Aucun coefficient : ce modèle ne transmet encore aucun choc.</p>
+        }
+      }
+    </section>
+  </div>
+}
