@@ -1,0 +1,424 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.onglets-statut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--pg-ligne);
+
+  &__onglet {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--pg-texte-doux);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    &:hover {
+      color: var(--pg-texte);
+    }
+    &--actif {
+      border-bottom-color: var(--pg-texte-fort);
+      color: var(--pg-texte-fort);
+      font-weight: 500;
+    }
+  }
+  &__compte {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--pg-primaire);
+    color: var(--pg-texte-sur-action, #fff);
+    font-size: 12px;
+    text-align: center;
+  }
+}
+
+.messagerie {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  height: calc(100vh - 210px);
+  min-height: 420px;
+}
+
+/* Volet gauche : conversations. */
+.liste {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  border-right: 1px solid var(--pg-ligne);
+
+  &__recherche {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 10px 12px;
+    background: var(--pg-surface);
+    border-bottom: 1px solid var(--pg-ligne);
+    pg-icone {
+      position: absolute;
+      left: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--pg-texte-pale);
+      pointer-events: none;
+    }
+    input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px 0 32px;
+      border: 1px solid var(--pg-bordure);
+      border-radius: 8px;
+      background: var(--pg-surface);
+      color: var(--pg-texte);
+      font: inherit;
+      font-size: 14px;
+    }
+  }
+  &__elements {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  &__vide {
+    padding: 24px 16px;
+    font-size: 14px;
+    color: var(--pg-texte-doux);
+    text-align: center;
+  }
+  &__plus {
+    margin: 12px auto;
+  }
+}
+
+.apercu {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--pg-ligne);
+  color: var(--pg-texte);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--pg-survol-ligne);
+  }
+  &--actif,
+  &--actif:hover {
+    background: var(--pg-survol);
+  }
+  &__texte {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  &__haut {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  &__noms,
+  &__sujet,
+  &__extrait {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  &__noms {
+    font-size: 14px;
+  }
+  &__date {
+    flex: none;
+    font-size: 12px;
+    color: var(--pg-texte-doux);
+  }
+  &__sujet {
+    font-size: 14px;
+    color: var(--pg-texte-fort);
+  }
+  &__extrait {
+    font-size: 13px;
+    color: var(--pg-texte-doux);
+    pg-icone {
+      vertical-align: -2px;
+    }
+  }
+  &--non-lu &__noms,
+  &--non-lu &__sujet {
+    font-weight: 600;
+  }
+  &__pastille {
+    flex: none;
+    align-self: center;
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--pg-primaire);
+    color: var(--pg-texte-sur-action, #fff);
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+  }
+}
+
+/* Volet droit : la conversation. */
+.fil {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+
+  &__vide {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex: 1;
+    padding: 24px;
+    color: var(--pg-texte-doux);
+    font-size: 14px;
+    text-align: center;
+  }
+  &__entete {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--pg-ligne);
+  }
+  &__retour {
+    display: none;
+  }
+  &__titre {
+    flex: 1;
+    min-width: 0;
+    h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+    }
+  }
+  &__participants {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--pg-texte-doux);
+  }
+  &__inactif {
+    text-decoration: line-through;
+  }
+  &__messages {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    flex: 1;
+    margin: 0;
+    padding: 20px;
+    overflow: auto;
+    list-style: none;
+  }
+  &__reponse {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--pg-ligne);
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--pg-bordure-champ, var(--pg-bordure));
+      border-radius: 10px;
+      background: var(--pg-surface);
+      color: var(--pg-texte);
+      font: inherit;
+      font-size: 14px;
+      resize: vertical;
+    }
+    .message {
+      margin: 0;
+    }
+  }
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+  }
+  &__icone {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--pg-texte-doux);
+    cursor: pointer;
+    &:hover {
+      background: var(--pg-survol);
+      color: var(--pg-texte);
+    }
+  }
+}
+
+.bulle {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  max-width: 760px;
+
+  &__contenu {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 4px 12px 12px 12px;
+    background: var(--pg-surface);
+  }
+  &--moi {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+  }
+  &--moi &__contenu {
+    border-radius: 12px 4px 12px 12px;
+    background: var(--pg-surface-douce);
+  }
+  &__entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 4px;
+    font-size: 13px;
+    time {
+      color: var(--pg-texte-doux);
+    }
+  }
+  &__structure {
+    padding: 0 6px;
+    border-radius: 6px;
+    background: var(--pg-puce);
+    font-size: 12px;
+    color: var(--pg-texte-doux);
+  }
+  &__texte {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  &__pieces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.piece-recue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 240px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--pg-bordure);
+  border-radius: 10px;
+  background: var(--pg-surface);
+  color: var(--pg-texte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  &:hover:not(:disabled) {
+    background: var(--pg-survol);
+  }
+  &:disabled {
+    cursor: default;
+    opacity: 0.75;
+  }
+  &__icone {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: 8px;
+    background: var(--pg-puce);
+    color: var(--pg-texte-doux);
+    &--pdf {
+      color: var(--pg-danger);
+      background: var(--pg-danger-fond);
+    }
+    &--tableur {
+      color: var(--pg-succes);
+      background: var(--pg-succes-fond);
+    }
+    &--presentation {
+      color: var(--pg-alerte);
+      background: var(--pg-alerte-fond);
+    }
+    &--texte,
+    &--image {
+      color: var(--pg-primaire);
+      background: var(--pg-neutre-fond);
+    }
+  }
+  &__texte {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  &__nom {
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  &__taille {
+    font-size: 12px;
+    color: var(--pg-texte-doux);
+  }
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Petit écran : un volet à la fois. */
+@media (max-width: 860px) {
+  .messagerie {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .messagerie--ouverte .liste,
+  .messagerie:not(.messagerie--ouverte) .fil {
+    display: none;
+  }
+  .fil__retour {
+    display: inline-flex;
+  }
+  .fil__messages {
+    overflow: visible;
+  }
+}

@@ -1,0 +1,111 @@
+<dialog
+  #fenetre
+  class="redaction"
+  aria-labelledby="redaction-titre"
+  (cancel)="$event.preventDefault(); fermer.emit()"
+>
+  <div class="redaction__entete">
+    <h2 id="redaction-titre"><pg-icone nom="messagerie" [taille]="20" />Nouveau message</h2>
+    <button type="button" class="redaction__icone" aria-label="Fermer" (click)="fermer.emit()">
+      <pg-icone nom="fermer" [taille]="18" />
+    </button>
+  </div>
+
+  <div class="redaction__ligne">
+    <span class="redaction__etiquette">De</span>
+    <span class="puce-personne">
+      <pg-avatar [photo]="photo()" [taille]="22" />{{ moi()?.agent?.nom_complet }}
+    </span>
+  </div>
+
+  <div class="redaction__ligne redaction__ligne--destinataires">
+    <label class="redaction__etiquette" for="destinataire">À</label>
+    <div class="destinataires">
+      @for (c of choisis(); track c.uuid) {
+        <span class="puce-personne">
+          <pg-avatar [photo]="c.photo_url" [taille]="22" />{{ c.nom_complet }}
+          <button
+            type="button"
+            class="puce-personne__retirer"
+            [attr.aria-label]="'Retirer ' + c.nom_complet"
+            (click)="retirer(c)"
+          >
+            <pg-icone nom="fermer" [taille]="14" />
+          </button>
+        </span>
+      }
+      <input
+        #champ
+        id="destinataire"
+        type="text"
+        role="combobox"
+        aria-controls="suggestions"
+        [attr.aria-expanded]="suggestions().length > 0"
+        aria-autocomplete="list"
+        autocomplete="off"
+        [formControl]="recherche"
+        [placeholder]="choisis().length ? 'Ajouter…' : 'Nom ou identifiant (2 caractères au moins)'"
+        (keydown)="touche($event)"
+      />
+      @if (suggestions().length) {
+        <ul class="suggestions" id="suggestions" role="listbox" aria-label="Comptes trouvés">
+          @for (c of suggestions(); track c.uuid) {
+            <li role="option" aria-selected="false">
+              <button type="button" (click)="choisir(c)">
+                <pg-avatar [photo]="c.photo_url" [taille]="24" />
+                <span class="suggestions__nom">{{ c.nom_complet }}</span>
+                <span class="suggestions__detail"
+                  >{{ c.identifiant }} · {{ c.structure ?? '—' }}</span
+                >
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+
+  <div class="redaction__corps">
+    <label class="visuellement-cache" for="sujet">Objet</label>
+    <input
+      id="sujet"
+      class="redaction__sujet"
+      type="text"
+      maxlength="200"
+      placeholder="Objet"
+      [formControl]="sujet"
+    />
+    <label class="visuellement-cache" for="corps">Message</label>
+    <textarea
+      id="corps"
+      class="redaction__texte"
+      rows="9"
+      maxlength="20000"
+      placeholder="Écrivez votre message…"
+      [formControl]="corps"
+    ></textarea>
+    <pg-pieces-a-joindre #pieces [(fichiers)]="fichiers" />
+  </div>
+
+  @if (erreur(); as m) {
+    <p class="message message--erreur redaction__erreur" role="alert">{{ m }}</p>
+  }
+
+  <div class="redaction__pied">
+    <button type="button" class="bouton bouton--principal" [disabled]="envoi()" (click)="envoyer()">
+      <pg-icone nom="envoyer" [taille]="16" />{{ envoi() ? 'Envoi…' : 'Envoyer' }}
+    </button>
+    <span class="redaction__aide">Les destinataires sont prévenus dans leur messagerie.</span>
+    <span class="redaction__outils">
+      <button
+        type="button"
+        class="redaction__icone"
+        aria-label="Joindre des fichiers"
+        title="Joindre des fichiers (5 au plus, 10 Mo chacun)"
+        (click)="pieces.ouvrir()"
+      >
+        <pg-icone nom="trombone" [taille]="20" />
+      </button>
+    </span>
+  </div>
+</dialog>

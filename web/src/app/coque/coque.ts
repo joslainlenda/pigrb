@@ -16,6 +16,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { SessionService } from '../auth/session.service';
 import { Cloche } from '../noyau/notifications/cloche';
+import { MessagerieService } from '../messagerie/messagerie.service';
 import { Avatar } from '../ui/avatar';
 import { Icone, NomIcone } from '../ui/icone';
 
@@ -27,6 +28,8 @@ interface EntreeMenu {
   permission?: string;
   /** Rôle requis dans un module (préfixe de permission), quand l'écran n'a pas de permission propre. */
   module?: string;
+  /** Pastille des conversations non lues (messagerie). */
+  pastille?: boolean;
 }
 
 export type Theme = 'clair' | 'sombre';
@@ -196,7 +199,16 @@ export class Coque implements OnDestroy {
     this.menuMobile.set(false);
   }
 
+  /** Conversations non lues : pastille de l'entrée « Messagerie », relue chaque minute. */
+  private readonly messagerie = inject(MessagerieService);
+  protected readonly messagesNonLus = this.messagerie.nonLues;
+  private readonly minuterieMessages = setInterval(
+    () => this.messagerie.actualiserNonLues(),
+    60_000,
+  );
+
   constructor() {
+    this.messagerie.actualiserNonLues();
     effect(() => {
       this.document.documentElement.dataset['theme'] = this.theme();
     });
@@ -210,6 +222,7 @@ export class Coque implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearInterval(this.minuterieMessages);
     delete this.document.documentElement.dataset['theme'];
   }
 
@@ -226,6 +239,8 @@ export class Coque implements OnDestroy {
       lien: '/tableau-de-bord',
       module: 'noyau.',
     },
+    // Messagerie interne : tout compte actif (12/12/2026).
+    { libelle: 'Messagerie', icone: 'messagerie', lien: '/messagerie', pastille: true },
     {
       libelle: "Demandes d'enregistrement",
       icone: 'demandes',

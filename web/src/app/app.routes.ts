@@ -40,6 +40,16 @@ export const routes: Routes = [
           import('./noyau/tableau-de-bord/tableau-de-bord').then((m) => m.TableauDeBord),
       },
       {
+        path: 'messagerie',
+        title: 'Messagerie · PIGRB',
+        loadComponent: () => import('./messagerie/messagerie-page').then((m) => m.MessageriePage),
+      },
+      {
+        path: 'messagerie/:uuid',
+        title: 'Messagerie · PIGRB',
+        loadComponent: () => import('./messagerie/messagerie-page').then((m) => m.MessageriePage),
+      },
+      {
         path: 'structures',
         title: 'Structures · PIGRB',
         canActivate: [exigeModule('noyau.')],

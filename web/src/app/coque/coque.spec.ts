@@ -1,8 +1,10 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { SessionService } from '../auth/session.service';
 import { NotificationService } from '../noyau/notifications/notification.service';
+import { MessagerieService } from '../messagerie/messagerie.service';
 import { Coque } from './coque';
 
 function menu(permissions: string[], photo: string | null = null): string[] {
@@ -11,6 +13,10 @@ function menu(permissions: string[], photo: string | null = null): string[] {
     providers: [
       provideRouter([]),
       { provide: NotificationService, useValue: { lister: () => of([]) } },
+      {
+        provide: MessagerieService,
+        useValue: { nonLues: signal(3), actualiserNonLues: () => undefined },
+      },
       {
         provide: SessionService,
         useValue: {
@@ -68,6 +74,17 @@ describe('Coque', () => {
     expect(entrees).toContain('Cartographie');
     expect(entrees).toContain('Déclarations (DRB)');
     expect(entrees).not.toContain('Structures');
+  });
+
+  it('montre la messagerie à tout compte, avec le nombre de conversations non lues', () => {
+    menu([]);
+    const fixture = TestBed.createComponent(Coque);
+    fixture.detectChanges();
+    const lien = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.menu__lien'),
+    ).find((e) => e.textContent?.includes('Messagerie'));
+
+    expect(lien?.querySelector('.menu__pastille')?.textContent?.trim()).toBe('3');
   });
 
   it("affiche l'avatar par défaut quand l'agent n'a pas de photo", () => {

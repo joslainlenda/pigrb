@@ -58,8 +58,15 @@
                 [attr.title]="replie() ? entree.libelle : null"
                 ><pg-icone [nom]="entree.icone" /><span class="menu__texte">{{
                   entree.libelle
-                }}</span></a
-              >
+                }}</span>
+                @if (entree.pastille && messagesNonLus()) {
+                  <span
+                    class="menu__pastille"
+                    [attr.aria-label]="messagesNonLus() + ' non lue(s)'"
+                    >{{ messagesNonLus() }}</span
+                  >
+                }
+              </a>
             } @else {
               <span
                 class="menu__lien menu__lien--a-venir"

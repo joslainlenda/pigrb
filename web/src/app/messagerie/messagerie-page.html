@@ -1,0 +1,233 @@
+<div class="entete">
+  <div>
+    <h1>Messagerie</h1>
+    <p>Messages entre agents de la plateforme. Seuls les participants lisent une conversation.</p>
+  </div>
+  <div class="entete__actions">
+    <button type="button" class="bouton bouton--principal" (click)="redaction.set(true)">
+      <pg-icone nom="plus" />Nouveau message
+    </button>
+  </div>
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+
+<div class="onglets-statut" role="tablist" aria-label="Boîtes">
+  @for (o of onglets; track o.valeur) {
+    <button
+      type="button"
+      role="tab"
+      class="onglets-statut__onglet"
+      [class.onglets-statut__onglet--actif]="boite() === o.valeur"
+      [attr.aria-selected]="boite() === o.valeur"
+      (click)="choisirBoite(o.valeur)"
+    >
+      {{ o.libelle }}
+      @if (o.valeur === 'non_lues' && nonLues()) {
+        <span class="onglets-statut__compte">{{ nonLues() }}</span>
+      }
+    </button>
+  }
+</div>
+
+<div class="messagerie" [class.messagerie--ouverte]="!!uuid()">
+  <aside class="liste" aria-label="Conversations">
+    <div class="liste__recherche">
+      <pg-icone nom="recherche" [taille]="16" />
+      <input
+        type="search"
+        [formControl]="recherche"
+        placeholder="Objet, message ou correspondant"
+        aria-label="Rechercher dans les conversations"
+      />
+    </div>
+
+    @if (liste.value(); as page) {
+      @if (page.donnees.length === 0) {
+        <p class="liste__vide">
+          {{
+            boite() === 'non_lues'
+              ? 'Aucun message non lu.'
+              : boite() === 'archivees'
+                ? 'Aucune conversation archivée.'
+                : 'Aucune conversation pour le moment.'
+          }}
+        </p>
+      }
+      <ul class="liste__elements">
+        @for (c of page.donnees; track c.uuid) {
+          <li>
+            <a
+              class="apercu"
+              [class.apercu--non-lu]="c.non_lus > 0"
+              [class.apercu--actif]="c.uuid === uuid()"
+              [routerLink]="['/messagerie', c.uuid]"
+              [attr.aria-current]="c.uuid === uuid() ? 'page' : null"
+            >
+              <pg-avatar [photo]="premier(c)?.photo_url" [taille]="36" />
+              <span class="apercu__texte">
+                <span class="apercu__haut">
+                  <span class="apercu__noms">{{ noms(c) }}</span>
+                  <span class="apercu__date">{{ dateCourte(c.dernier_message_le) }}</span>
+                </span>
+                <span class="apercu__sujet">{{ c.sujet }}</span>
+                @if (c.dernier_message; as d) {
+                  <span class="apercu__extrait"
+                    >{{ d.auteur }} : {{ d.extrait }}
+                    @if (d.pieces_jointes) {
+                      <pg-icone nom="trombone" [taille]="13" />
+                    }
+                  </span>
+                }
+              </span>
+              @if (c.non_lus > 0) {
+                <span class="apercu__pastille" [attr.aria-label]="c.non_lus + ' non lu(s)'">{{
+                  c.non_lus
+                }}</span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+      @if (plusAnciennes()) {
+        <button type="button" class="bouton bouton--secondaire liste__plus" (click)="suivante()">
+          Conversations plus anciennes
+        </button>
+      }
+      @if (this.page() > 1) {
+        <button type="button" class="lien liste__plus" (click)="premiere()">
+          Revenir aux plus récentes
+        </button>
+      }
+    } @else if (liste.isLoading()) {
+      <p class="liste__vide" role="status">Chargement…</p>
+    } @else if (liste.error()) {
+      <p class="message message--erreur" role="alert">La liste n’a pas pu être chargée.</p>
+    }
+  </aside>
+
+  <section class="fil" aria-label="Conversation">
+    @if (!uuid()) {
+      <div class="fil__vide">
+        <pg-icone nom="messagerie" [taille]="40" />
+        <p>Choisissez une conversation, ou écrivez un nouveau message.</p>
+      </div>
+    } @else if (conversation.value(); as c) {
+      <header class="fil__entete">
+        <a class="fil__retour bouton bouton--secondaire" routerLink="/messagerie">Retour</a>
+        <div class="fil__titre">
+          <h2>{{ c.sujet }}</h2>
+          <p class="fil__participants">
+            @for (p of c.participants; track p.uuid; let dernier = $last) {
+              <span [class.fil__inactif]="!p.actif"
+                >{{ p.moi ? 'Vous' : p.nom_complet }}{{ p.actif ? '' : ' (compte fermé)' }}</span
+              >{{ dernier ? '' : ', ' }}
+            }
+          </p>
+        </div>
+        <button type="button" class="bouton bouton--secondaire" (click)="archiver(c)">
+          <pg-icone nom="archive" [taille]="16" />{{ c.archivee ? 'Désarchiver' : 'Archiver' }}
+        </button>
+      </header>
+
+      <ol class="fil__messages">
+        @for (m of c.messages; track m.uuid) {
+          <li class="bulle" [class.bulle--moi]="m.auteur.moi">
+            <pg-avatar [photo]="m.auteur.photo_url" [taille]="32" />
+            <div class="bulle__contenu">
+              <p class="bulle__entete">
+                <strong>{{ m.auteur.moi ? 'Vous' : m.auteur.nom_complet }}</strong>
+                @if (m.auteur.structure && !m.auteur.moi) {
+                  <span class="bulle__structure">{{ m.auteur.structure }}</span>
+                }
+                <time [attr.datetime]="m.cree_le">{{ complet(m.cree_le) }}</time>
+              </p>
+              <p class="bulle__texte">{{ m.corps }}</p>
+              @if (m.pieces_jointes.length) {
+                <ul class="bulle__pieces">
+                  @for (p of m.pieces_jointes; track p.uuid) {
+                    <li>
+                      <button
+                        type="button"
+                        class="piece-recue"
+                        [disabled]="p.statut_analyse !== 'SAIN' || lienEnCours() === p.uuid"
+                        (click)="ouvrirPiece(p)"
+                        [attr.title]="
+                          p.statut_analyse === 'SAIN'
+                            ? 'Ouvrir ' + p.nom
+                            : p.statut_analyse === 'INFECTE'
+                              ? 'Fichier infecté, supprimé'
+                              : 'Analyse antivirus en cours'
+                        "
+                      >
+                        <span class="piece-recue__icone piece-recue__icone--{{ famille(p.nom) }}"
+                          ><pg-icone nom="fichier" [taille]="18"
+                        /></span>
+                        <span class="piece-recue__texte">
+                          <span class="piece-recue__nom">{{ p.nom }}</span>
+                          <span class="piece-recue__taille">{{
+                            p.statut_analyse === 'SAIN'
+                              ? taille(p.taille)
+                              : p.statut_analyse === 'INFECTE'
+                                ? 'Infecté, supprimé'
+                                : 'Analyse antivirus…'
+                          }}</span>
+                        </span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+
+      <form class="fil__reponse" (submit)="$event.preventDefault(); repondre(c)">
+        <label class="visuellement-cache" for="reponse">Votre réponse</label>
+        <textarea
+          id="reponse"
+          rows="3"
+          maxlength="20000"
+          placeholder="Répondre à tous…"
+          [formControl]="reponse"
+        ></textarea>
+        <pg-pieces-a-joindre #pieces [(fichiers)]="fichiers" />
+        @if (erreur(); as m) {
+          <p class="message message--erreur" role="alert">{{ m }}</p>
+        }
+        <div class="fil__actions">
+          <button
+            type="button"
+            class="fil__icone"
+            aria-label="Joindre des fichiers"
+            title="Joindre des fichiers (5 au plus, 10 Mo chacun)"
+            (click)="pieces.ouvrir()"
+          >
+            <pg-icone nom="trombone" [taille]="18" />
+          </button>
+          <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+            <pg-icone nom="envoyer" [taille]="16" />{{ envoi() ? 'Envoi…' : 'Répondre' }}
+          </button>
+        </div>
+      </form>
+    } @else if (introuvable()) {
+      <div class="fil__vide">
+        <p>Cette conversation n’existe pas ou vous n’en êtes pas participant.</p>
+        <a class="lien" routerLink="/messagerie">Revenir à la messagerie</a>
+      </div>
+    } @else if (conversation.isLoading()) {
+      <p class="fil__vide" role="status">Chargement…</p>
+    } @else if (conversation.error()) {
+      <p class="message message--erreur" role="alert">La conversation n’a pas pu être chargée.</p>
+    }
+  </section>
+</div>
+
+@if (redaction()) {
+  <pg-nouveau-message (envoye)="envoye($event)" (fermer)="redaction.set(false)" />
+}

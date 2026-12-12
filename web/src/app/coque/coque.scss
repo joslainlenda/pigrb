@@ -191,6 +191,32 @@
   }
 }
 
+/* Pastille des conversations non lues. */
+.menu__pastille {
+  min-width: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--pg-primaire);
+  color: var(--pg-texte-sur-action, #fff);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+}
+.coque--replie .menu .menu__lien {
+  position: relative;
+}
+.coque--replie .menu .menu__pastille {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  margin: 0;
+  min-width: 16px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
 /* Menu replié en rail d'icônes : les libellés restent lisibles par les lecteurs d'écran. */
 .coque--replie .menu {
   .menu__texte {
