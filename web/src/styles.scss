@@ -733,6 +733,13 @@ textarea {
   &[data-statut='ABANDONNEE'] .statut__point {
     background: #3f3f46;
   }
+  /* Passifs éventuels (PIGRB) : ACTIF ci-dessus. */
+  &[data-statut='APPELE'] .statut__point {
+    background: #e8a317;
+  }
+  &[data-statut='ETEINT'] .statut__point {
+    background: #3f3f46;
+  }
   /* Alertes (PIGRB) : traitement. */
   &[data-statut='NOUVELLE'] .statut__point {
     background: #3b82f6;

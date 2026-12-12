@@ -262,6 +262,33 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pigrb/simulations/simulation-page').then((m) => m.SimulationPage),
       },
+      // Étape 5g : passifs éventuels.
+      {
+        path: 'passifs',
+        title: 'Passifs éventuels · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/passifs/passifs-page').then((m) => m.PassifsPage),
+      },
+      {
+        path: 'passifs/nouveau',
+        title: 'Nouveau passif éventuel · PIGRB',
+        canActivate: [exigePermission('pigrb.passif.gerer')],
+        loadComponent: () =>
+          import('./pigrb/passifs/passif-formulaire').then((m) => m.PassifFormulaire),
+      },
+      {
+        path: 'passifs/:uuid/modifier',
+        title: 'Modifier un passif éventuel · PIGRB',
+        canActivate: [exigePermission('pigrb.passif.gerer')],
+        loadComponent: () =>
+          import('./pigrb/passifs/passif-formulaire').then((m) => m.PassifFormulaire),
+      },
+      {
+        path: 'passifs/:uuid',
+        title: 'Passif éventuel · PIGRB',
+        canActivate: [exigePermission('pigrb.risque.consulter')],
+        loadComponent: () => import('./pigrb/passifs/passif-page').then((m) => m.PassifPage),
+      },
       {
         path: 'mot-de-passe',
         title: 'Mon mot de passe · PIGRB',

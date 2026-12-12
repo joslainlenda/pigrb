@@ -135,4 +135,5 @@ export type Passif = Schemas['Passif'];
 export type LigneSynthesePassifs = Schemas['LigneSynthesePassifs'];
 export type SynthesePassifs = Schemas['SynthesePassifs'];
 /** Réponse de GET /passifs : page et droit de gérer. */
-export type ListePassifs = paths['/passifs']['get']['responses']['200']['content']['application/json'];
+export type ListePassifs =
+  paths['/passifs']['get']['responses']['200']['content']['application/json'];

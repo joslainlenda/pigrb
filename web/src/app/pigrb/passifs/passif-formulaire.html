@@ -1,0 +1,202 @@
+<div class="entete">
+  <div>
+    <a class="retour" [routerLink]="uuid() ? ['/passifs', uuid()] : '/passifs'"
+      ><pg-icone nom="chevronGauche" [taille]="14" />{{
+        uuid() ? 'Passif' : 'Passifs éventuels'
+      }}</a
+    >
+    <h1>{{ titre() }}</h1>
+    <p>
+      Montants en milliards de CDF. Sans probabilité d'appel, l'exposition attendue reste non
+      calculable : elle n'est jamais comptée pour zéro.
+    </p>
+  </div>
+</div>
+
+@if (catalogue.error() || existant.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">
+      {{
+        existant.error()
+          ? 'Ce passif est introuvable.'
+          : 'Le catalogue des passifs n’a pas pu être chargé.'
+      }}
+    </p>
+  </div>
+} @else if (catalogue.value(); as c) {
+  @if (!c.peut_gerer) {
+    <div class="page-corps">
+      <p class="message message--avertissement">
+        Vous n'avez pas la permission d'enregistrer des passifs éventuels.
+      </p>
+    </div>
+  } @else if (uuid() && !existant.value()) {
+    <div class="page-corps"><p role="status">Chargement…</p></div>
+  } @else if (existant.value()?.statut === 'ETEINT') {
+    <div class="page-corps">
+      <p class="message message--avertissement">
+        Ce passif est éteint : réactivez-le depuis sa fiche avant de le modifier.
+      </p>
+    </div>
+  } @else {
+    <form
+      class="saisie saisie--passif"
+      [formGroup]="formulaire"
+      (ngSubmit)="enregistrer()"
+      novalidate
+    >
+      <section class="bloc">
+        <h2><pg-icone nom="dossier" />Identification</h2>
+        <div class="champ">
+          <label for="p-intitule">Intitulé *</label>
+          <input
+            id="p-intitule"
+            formControlName="intitule"
+            maxlength="255"
+            placeholder="Ex. : garantie d'un emprunt d'une entreprise publique"
+          />
+          @if (invalide('intitule')) {
+            <p class="champ__erreur">L'intitulé est obligatoire (5 caractères au moins).</p>
+          }
+        </div>
+        <div class="grille grille--2">
+          <div class="champ">
+            <label for="p-nature">Nature *</label>
+            <select id="p-nature" formControlName="nature">
+              @for (n of natures; track n) {
+                <option [value]="n">{{ libellesNature[n] }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="p-beneficiaire">Bénéficiaire ou partie *</label>
+            <input id="p-beneficiaire" formControlName="beneficiaire" maxlength="255" />
+            @if (invalide('beneficiaire')) {
+              <p class="champ__erreur">Le bénéficiaire est obligatoire.</p>
+            }
+          </div>
+        </div>
+        <div class="champ">
+          <label for="p-description">Description *</label>
+          <textarea id="p-description" rows="3" formControlName="description"></textarea>
+          @if (invalide('description')) {
+            <p class="champ__erreur">La description est obligatoire (10 caractères au moins).</p>
+          }
+        </div>
+        <div class="grille grille--2">
+          <div class="champ">
+            <label for="p-institution">Créancier, juridiction ou institution</label>
+            <input id="p-institution" formControlName="institution" maxlength="255" />
+          </div>
+          <div class="champ">
+            <label for="p-fondement">Fondement (convention, contrat, requête)</label>
+            <input id="p-fondement" formControlName="fondement" maxlength="500" />
+          </div>
+        </div>
+        <div class="grille grille--2">
+          <div class="champ">
+            <label for="p-octroi">Date d'octroi ou d'origine</label>
+            <input id="p-octroi" type="date" formControlName="date_octroi" />
+          </div>
+          <div class="champ">
+            <label for="p-echeance">Échéance</label>
+            <input id="p-echeance" type="date" formControlName="date_echeance" />
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="jauge" />Montants et probabilité</h2>
+        <div class="grille grille--3">
+          <div class="champ">
+            <label for="p-maximal">Montant maximal (Mds CDF) *</label>
+            <input id="p-maximal" inputmode="decimal" formControlName="montant_maximal" />
+            @if (invalide('montant_maximal')) {
+              <p class="champ__erreur">Montant attendu, par exemple 1 250,5.</p>
+            }
+          </div>
+          <div class="champ">
+            <label for="p-appele">Déjà appelé (Mds CDF)</label>
+            <input id="p-appele" inputmode="decimal" formControlName="montant_appele" />
+            <p class="aide">
+              {{
+                uuid()
+                  ? 'Modifiable seulement par « Enregistrer un appel ».'
+                  : 'À l’enregistrement seulement ; 0 par défaut.'
+              }}
+            </p>
+          </div>
+          <div class="champ">
+            <label for="p-probabilite">Probabilité d'appel (%)</label>
+            <input id="p-probabilite" inputmode="decimal" formControlName="probabilite_appel" />
+            @if (invalide('probabilite_appel')) {
+              <p class="champ__erreur">Pourcentage attendu, de 0 à 100.</p>
+            }
+          </div>
+        </div>
+        <div class="champ">
+          <label for="p-justification">Justification de la probabilité</label>
+          <textarea
+            id="p-justification"
+            rows="2"
+            formControlName="justification_probabilite"
+          ></textarea>
+        </div>
+        <div class="grille grille--2">
+          <div class="champ">
+            <label for="p-source">Source</label>
+            <input id="p-source" formControlName="source" maxlength="500" />
+          </div>
+          <div class="champ">
+            <label for="p-periode">Année du PIB de référence</label>
+            <input
+              id="p-periode"
+              inputmode="numeric"
+              maxlength="4"
+              formControlName="periode_reference"
+            />
+            @if (invalide('periode_reference')) {
+              <p class="champ__erreur">Année attendue sur quatre chiffres.</p>
+            } @else {
+              <p class="aide">Le PIB nominal retenu de cette année sert au ratio.</p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="risques" />Risque lié</h2>
+        <div class="champ">
+          <label for="p-fiche">Fiche du registre (facultatif)</label>
+          <select id="p-fiche" formControlName="fiche_uuid">
+            <option value="">Aucune</option>
+            @for (f of choixFiches(); track f.uuid) {
+              <option [value]="f.uuid">{{ f.reference }} · {{ f.intitule }}</option>
+            }
+          </select>
+        </div>
+      </section>
+
+      @if (erreur(); as e) {
+        <div class="message message--erreur" role="alert">
+          {{ e }}
+          @if (versionDepassee()) {
+            <a class="lien" [routerLink]="['/passifs', uuid()]">Revenir au passif</a>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button type="submit" class="bouton bouton--principal" [disabled]="envoi()">
+          {{ uuid() ? 'Enregistrer les modifications' : 'Enregistrer le passif' }}
+        </button>
+        <a
+          class="bouton bouton--secondaire"
+          [routerLink]="uuid() ? ['/passifs', uuid()] : '/passifs'"
+          >Annuler</a
+        >
+      </div>
+    </form>
+  }
+} @else {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+}

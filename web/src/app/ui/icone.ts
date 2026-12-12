@@ -128,6 +128,7 @@ export const ICONES = {
   // Évaluation : jauge.
   jauge: ['M4 16a8 8 0 1 1 16 0', 'M12 16l4-5', cercle(12, 16, 1.2)],
   courbe: ['M4 19.5h16', 'm5 15 4.5-5 4 3.5L19 7'],
+  bouclier: ['M12 3.5 5 6.5v5c0 4.4 3 7.9 7 9 4-1.1 7-4.6 7-9v-5z', 'm9 12 2 2 4-4'],
 } satisfies Record<string, string[]>;
 
 export type NomIcone = keyof typeof ICONES;

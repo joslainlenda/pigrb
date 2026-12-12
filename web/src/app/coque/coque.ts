@@ -284,6 +284,12 @@ export class Coque implements OnDestroy {
       lien: '/simulations',
       permission: 'pigrb.risque.consulter',
     },
+    {
+      libelle: 'Passifs éventuels',
+      icone: 'bouclier',
+      lien: '/passifs',
+      permission: 'pigrb.risque.consulter',
+    },
   ];
 
   /** Seules les entrées autorisées par les permissions de la session sont affichées. */

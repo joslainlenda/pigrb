@@ -1,0 +1,145 @@
+/* Passifs éventuels : synthèse en cartes et compléments des listes et fiches communes. */
+
+.synthese-passifs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0 24px 16px;
+
+  &__carte {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border: 1px solid var(--pg-ligne);
+    border-radius: 12px;
+    background: var(--pg-surface);
+    font-size: 13.5px;
+  }
+  &__titre {
+    font-weight: 600;
+    color: var(--pg-texte);
+  }
+  &__montant {
+    font-size: 22px;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    color: var(--pg-texte-fort);
+  }
+  &__detail {
+    color: var(--pg-texte-doux);
+  }
+}
+
+.par-nature {
+  margin: 0 24px 20px;
+
+  .total > * {
+    font-weight: 600;
+    color: var(--pg-texte-fort);
+  }
+
+  .sous-titre {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+
+    h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+  }
+}
+
+.onglets-statut__filtres {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+
+  select,
+  input {
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--pg-bordure);
+    border-radius: 6px;
+    background: var(--pg-surface);
+    color: var(--pg-texte);
+    font: inherit;
+    font-size: 14px;
+  }
+  input {
+    min-width: 220px;
+  }
+}
+
+.montant {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.non-calculable {
+  color: var(--pg-texte-doux);
+  text-decoration: underline dotted;
+  cursor: help;
+}
+
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+
+  div {
+    padding: 10px 12px;
+    border: 1px solid var(--pg-ligne);
+    border-radius: 10px;
+  }
+  dt {
+    color: var(--pg-texte-doux);
+    font-size: 13px;
+  }
+  dd {
+    margin: 2px 0 0;
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    color: var(--pg-texte-fort);
+  }
+}
+
+.formule {
+  color: var(--pg-texte-doux);
+  font-size: 13px;
+}
+
+.intertitre {
+  margin: 12px 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fiche .bloc > p.texte-long,
+.historique li {
+  font-size: 14.5px;
+}
+
+/* Formulaire : marges de page, grilles en colonnes égales (une seule sous 720 px). */
+.saisie--passif {
+  max-width: 980px;
+  padding: 8px 20px 32px;
+
+  .grille--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .grille--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  @media (max-width: 720px) {
+    .grille--2,
+    .grille--3 {
+      grid-template-columns: 1fr !important;
+    }
+  }
+}

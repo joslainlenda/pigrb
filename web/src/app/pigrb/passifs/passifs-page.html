@@ -1,0 +1,237 @@
+<div class="entete">
+  <div>
+    <h1>Passifs éventuels</h1>
+    <p>
+      Garanties, PPP, contentieux et autres engagements conditionnels de l'État. Montants en
+      milliards de CDF.
+    </p>
+  </div>
+  <div class="entete__actions">
+    <pg-exporter titre="Passifs éventuels" [charger]="exporterPassifs" />
+    @if (passifs.value()?.peut_gerer) {
+      <a class="bouton bouton--principal" routerLink="/passifs/nouveau"
+        ><pg-icone nom="plus" />Nouveau passif</a
+      >
+    }
+  </div>
+</div>
+
+@if (synthese.value(); as s) {
+  <div class="synthese-passifs" aria-label="Synthèse des passifs non éteints">
+    <div class="synthese-passifs__carte">
+      <span class="synthese-passifs__titre">Encours exposé</span>
+      <span class="synthese-passifs__montant">{{ nombre(s.total.encours) }}</span>
+      <span class="synthese-passifs__detail"
+        >{{ s.total.nombre }} passif(s) non éteint(s) · plafond
+        {{ nombre(s.total.montant_maximal) }}</span
+      >
+    </div>
+    <div class="synthese-passifs__carte">
+      <span class="synthese-passifs__titre">Exposition attendue</span>
+      <span class="synthese-passifs__montant">{{ nombre(s.total.exposition) }}</span>
+      <span class="synthese-passifs__detail">
+        @if (s.total.non_calculables) {
+          Hors {{ s.total.non_calculables }} passif(s) sans probabilité d'appel
+        } @else {
+          Encours × probabilité d'appel
+        }
+      </span>
+    </div>
+    <div class="synthese-passifs__carte">
+      <span class="synthese-passifs__titre">Déjà appelé</span>
+      <span class="synthese-passifs__montant">{{ nombre(s.total.montant_appele) }}</span>
+      <span class="synthese-passifs__detail">Cumul des appels des passifs non éteints</span>
+    </div>
+    <div class="synthese-passifs__carte">
+      <span class="synthese-passifs__titre">Échéances proches</span>
+      <span class="synthese-passifs__montant">{{ s.echeances_proches }}</span>
+      <span class="synthese-passifs__detail"
+        >Dans les {{ s.horizon_echeance_jours }} jours · {{ s.eteints }} passif(s) éteint(s)</span
+      >
+    </div>
+  </div>
+
+  <section class="par-nature">
+    <div class="sous-titre">
+      <h2>Répartition par nature</h2>
+      <pg-exporter
+        titre="Passifs éventuels par nature"
+        [tableau]="refTNatures()?.nativeElement"
+        [compact]="true"
+      />
+    </div>
+    <div class="defilement">
+      <table #tNatures class="tableau-donnees">
+        <thead>
+          <tr>
+            <th scope="col">Nature</th>
+            <th scope="col" class="nombre">Passifs</th>
+            <th scope="col" class="nombre">Montant maximal</th>
+            <th scope="col" class="nombre">Appelé</th>
+            <th scope="col" class="nombre">Encours</th>
+            <th scope="col" class="nombre">Exposition attendue</th>
+            <th scope="col" class="nombre">Sans probabilité</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (n of s.natures; track n.nature) {
+            <tr>
+              <th scope="row" class="variable">{{ n.libelle }}</th>
+              <td class="nombre">{{ n.nombre }}</td>
+              <td class="nombre">{{ nombre(n.montant_maximal) }}</td>
+              <td class="nombre">{{ nombre(n.montant_appele) }}</td>
+              <td class="nombre">{{ nombre(n.encours) }}</td>
+              <td class="nombre">
+                @if (n.nombre && n.non_calculables === n.nombre) {
+                  <span class="non-calculable" title="Aucune probabilité d'appel renseignée"
+                    >n.c.</span
+                  >
+                } @else {
+                  {{ nombre(n.exposition) }}
+                }
+              </td>
+              <td class="nombre">{{ n.non_calculables }}</td>
+            </tr>
+          }
+          <tr class="total">
+            <th scope="row" class="variable">Total</th>
+            <td class="nombre">{{ s.total.nombre }}</td>
+            <td class="nombre">{{ nombre(s.total.montant_maximal) }}</td>
+            <td class="nombre">{{ nombre(s.total.montant_appele) }}</td>
+            <td class="nombre">{{ nombre(s.total.encours) }}</td>
+            <td class="nombre">{{ nombre(s.total.exposition) }}</td>
+            <td class="nombre">{{ s.total.non_calculables }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="formule">{{ s.formules.join(' · ') }}. En milliards de CDF.</p>
+  </section>
+}
+
+<div class="onglets-statut" role="tablist" aria-label="Statut des passifs">
+  @for (o of onglets; track o.valeur) {
+    <button
+      type="button"
+      role="tab"
+      class="onglets-statut__onglet"
+      [class.onglets-statut__onglet--actif]="statut() === o.valeur"
+      [attr.aria-selected]="statut() === o.valeur"
+      (click)="choisir(o.valeur)"
+    >
+      {{ o.libelle }}
+    </button>
+  }
+  <div class="onglets-statut__filtres">
+    <label>
+      <span class="visuellement-masque">Nature du passif</span>
+      <select [ngModel]="nature()" (ngModelChange)="filtrerNature($event)">
+        <option value="">Toutes les natures</option>
+        @for (n of natures; track n) {
+          <option [value]="n">{{ libellesNature[n] }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span class="visuellement-masque">Rechercher un passif</span>
+      <input
+        type="search"
+        placeholder="Intitulé, bénéficiaire, référence"
+        [ngModel]="recherche()"
+        (ngModelChange)="chercher($event)"
+      />
+    </label>
+  </div>
+</div>
+
+<section class="liste" aria-label="Passifs éventuels">
+  @if (passifs.error()) {
+    <p class="liste__etat liste__etat--erreur" role="alert">
+      Les passifs n'ont pas pu être chargés. Réessayez dans un instant.
+    </p>
+  } @else if (passifs.isLoading() && !passifs.hasValue()) {
+    <p class="liste__etat" role="status">Chargement…</p>
+  } @else if (!passifs.value()?.donnees?.length) {
+    <p class="liste__etat">Aucun passif ne correspond.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><pg-icone nom="diese" [taille]="14" />Référence</th>
+          <th scope="col"><pg-icone nom="dossier" [taille]="14" />Passif</th>
+          <th scope="col"><pg-icone nom="etiquette" [taille]="14" />Nature</th>
+          <th scope="col"><pg-icone nom="calendrier" [taille]="14" />Échéance</th>
+          <th scope="col" class="nombre">Encours</th>
+          <th scope="col" class="nombre">Probabilité</th>
+          <th scope="col" class="nombre">Exposition</th>
+          <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
+          <th scope="col"><span class="visuellement-masque">Détail</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of passifs.value()?.donnees ?? []; track p.uuid) {
+          <tr>
+            <td>
+              <a class="code" [routerLink]="['/passifs', p.uuid]">{{ p.reference }}</a>
+            </td>
+            <td>
+              {{ p.intitule }}
+              <span class="doux">{{ p.beneficiaire }}</span>
+            </td>
+            <td>
+              <span class="puce">{{ libellesNature[p.nature] }}</span>
+            </td>
+            <td>{{ date(p.date_echeance) }}</td>
+            <td class="nombre montant">{{ nombre(p.encours) }}</td>
+            <td class="nombre">
+              {{ p.probabilite_appel === null ? '—' : nombre(p.probabilite_appel) + ' %' }}
+            </td>
+            <td class="nombre montant">
+              @if (p.exposition.statut === 'CALCULE') {
+                {{ nombre(p.exposition.valeur) }}
+              } @else {
+                <span class="non-calculable" [title]="p.exposition.raison ?? ''"
+                  >n.c.<span class="visuellement-masque"> : {{ p.exposition.raison }}</span></span
+                >
+              }
+            </td>
+            <td>
+              <span class="statut" [attr.data-statut]="p.statut"
+                ><span class="statut__point" aria-hidden="true"></span
+                >{{ libellesStatut[p.statut] }}</span
+              >
+            </td>
+            <td class="ouvrir">
+              <a class="ouvrir__bouton" [routerLink]="['/passifs', p.uuid]"
+                >Ouvrir<span class="visuellement-masque"> le passif {{ p.reference }}</span
+                ><pg-icone nom="chevronDroite" [taille]="14"
+              /></a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <nav class="pagination" aria-label="Pagination">
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() <= 1"
+        (click)="page.set(page() - 1)"
+      >
+        <pg-icone nom="chevronGauche" [taille]="14" />Précédent
+      </button>
+      <span
+        >Page {{ page() }} sur {{ pages() }} ·
+        {{ passifs.value()?.meta?.total ?? 0 }} passif(s)</span
+      >
+      <button
+        type="button"
+        class="bouton bouton--secondaire"
+        [disabled]="page() >= pages()"
+        (click)="page.set(page() + 1)"
+      >
+        Suivant<pg-icone nom="chevronDroite" [taille]="14" />
+      </button>
+    </nav>
+  }
+</section>

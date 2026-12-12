@@ -1,0 +1,227 @@
+<div class="entete">
+  <div>
+    <a class="retour" routerLink="/passifs"
+      ><pg-icone nom="chevronGauche" [taille]="14" />Passifs éventuels</a
+    >
+    @if (passif.value(); as p) {
+      <h1>
+        {{ p.reference }} · {{ p.intitule }}
+        <span class="statut titre-statut" [attr.data-statut]="p.statut"
+          ><span class="statut__point" aria-hidden="true"></span
+          >{{ libellesStatut[p.statut] }}</span
+        >
+      </h1>
+      <p>{{ libellesNature[p.nature] }} · {{ p.beneficiaire }}</p>
+    } @else {
+      <h1>Passif éventuel</h1>
+    }
+  </div>
+  @if (passif.value(); as p) {
+    <div class="entete__actions">
+      @if (peut('modifier')) {
+        <a class="bouton bouton--secondaire" [routerLink]="['/passifs', p.uuid, 'modifier']"
+          >Modifier</a
+        >
+      }
+      @for (x of transitions(); track x; let premier = $first) {
+        <button
+          type="button"
+          class="bouton"
+          [class.bouton--principal]="premier"
+          [class.bouton--secondaire]="!premier"
+          (click)="choisir(x)"
+          [disabled]="envoi()"
+        >
+          {{ libellesAction[x] }}
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (annonce(); as message) {
+  <div class="page-corps page-corps--serre">
+    <p class="message message--succes" role="status">{{ message }}</p>
+  </div>
+}
+
+@if (passif.error()) {
+  <div class="page-corps">
+    <p class="message message--erreur" role="alert">Ce passif est introuvable.</p>
+  </div>
+} @else if (!passif.value()) {
+  <div class="page-corps"><p role="status">Chargement…</p></div>
+} @else {
+  @let p = passif.value()!;
+
+  @if (action(); as x) {
+    <section class="action" [attr.aria-label]="libellesAction[x]">
+      <h2>{{ libellesAction[x] }}</h2>
+      @if (x === 'appeler') {
+        <p class="aide">
+          Montant appelé cumulé depuis l'origine : plus de {{ nombre(p.montant_appele) }} et au plus
+          {{ nombre(p.montant_maximal) }} Mds CDF.
+        </p>
+        <div class="champ">
+          <label for="p-montant">Montant appelé cumulé (Mds CDF) *</label>
+          <input id="p-montant" inputmode="decimal" [formControl]="montant" />
+        </div>
+      }
+      @if (x === 'eteindre') {
+        <p class="aide">
+          Un passif éteint (remboursé, échu, jugé ou résilié) n'est plus compté dans l'exposition.
+        </p>
+      }
+      <div class="champ">
+        <label for="p-commentaire">Commentaire *</label>
+        <textarea
+          id="p-commentaire"
+          rows="3"
+          maxlength="2000"
+          [formControl]="commentaire"
+        ></textarea>
+      </div>
+      @if (erreur(); as e) {
+        <div class="message message--erreur" role="alert">
+          {{ e }}
+          @if (versionDepassee()) {
+            <button type="button" class="lien" (click)="recharger()">Recharger le passif</button>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button
+          type="button"
+          class="bouton bouton--principal"
+          (click)="confirmer(p)"
+          [disabled]="envoi()"
+        >
+          Confirmer
+        </button>
+        <button type="button" class="bouton bouton--secondaire" (click)="action.set(null)">
+          Annuler
+        </button>
+      </div>
+    </section>
+  }
+
+  <div class="disposition">
+    <div class="fiche">
+      <section class="bloc">
+        <h2><pg-icone nom="jauge" />Exposition</h2>
+        <dl class="chiffres">
+          <div>
+            <dt>Montant maximal</dt>
+            <dd>{{ nombre(p.montant_maximal) }}</dd>
+          </div>
+          <div>
+            <dt>Déjà appelé</dt>
+            <dd>{{ nombre(p.montant_appele) }}</dd>
+          </div>
+          <div>
+            <dt>Encours exposé</dt>
+            <dd>{{ nombre(p.encours) }}</dd>
+          </div>
+          <div>
+            <dt>Probabilité d'appel</dt>
+            <dd>{{ p.probabilite_appel === null ? '—' : nombre(p.probabilite_appel) + ' %' }}</dd>
+          </div>
+          <div>
+            <dt>Exposition attendue</dt>
+            <dd>
+              @if (p.exposition.statut === 'CALCULE') {
+                {{ nombre(p.exposition.valeur) }}
+              } @else {
+                <span class="non-calculable">n.c.</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Part du PIB {{ p.periode_reference ?? '' }}</dt>
+            <dd>
+              @if (p.exposition_pib.statut === 'CALCULE') {
+                {{ nombre(p.exposition_pib.valeur) }} %
+              } @else {
+                <span class="non-calculable">n.c.</span>
+              }
+            </dd>
+          </div>
+        </dl>
+        <p class="aide">Montants en milliards de CDF. {{ p.exposition.formule }}.</p>
+        @if (p.exposition.statut !== 'CALCULE') {
+          <p class="message message--avertissement">
+            Exposition non calculable : {{ p.exposition.raison }}
+          </p>
+        } @else if (p.exposition_pib.statut !== 'CALCULE') {
+          <p class="message message--avertissement">
+            Part du PIB non calculable : {{ p.exposition_pib.raison }}
+          </p>
+        }
+        @if (p.justification_probabilite) {
+          <h3 class="intertitre">Justification de la probabilité</h3>
+          <p class="texte-long">{{ p.justification_probabilite }}</p>
+        }
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="dossier" />Description</h2>
+        <p class="texte-long">{{ p.description }}</p>
+      </section>
+
+      <section class="bloc">
+        <h2><pg-icone nom="horloge" />Historique</h2>
+        <ol class="historique">
+          @for (h of p.historique; track $index) {
+            <li>
+              <span class="historique__quand">{{ heure(h.horodatage) }}</span>
+              <span>{{ evenement(h.action) }} · {{ h.acteur ?? '—' }}</span>
+              @if (h.commentaire) {
+                <span class="texte-long">{{ h.commentaire }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+
+    <aside class="cote">
+      <section class="carte">
+        <h2><pg-icone nom="etiquette" />En bref</h2>
+        <dl class="bref">
+          <dt>Nature</dt>
+          <dd>{{ libellesNature[p.nature] }}</dd>
+          <dt>Bénéficiaire</dt>
+          <dd>{{ p.beneficiaire }}</dd>
+          @if (p.institution) {
+            <dt>Institution</dt>
+            <dd>{{ p.institution }}</dd>
+          }
+          @if (p.fondement) {
+            <dt>Fondement</dt>
+            <dd>{{ p.fondement }}</dd>
+          }
+          <dt>Octroi</dt>
+          <dd>{{ date(p.date_octroi) }}</dd>
+          <dt>Échéance</dt>
+          <dd>{{ date(p.date_echeance) }}</dd>
+          @if (p.source) {
+            <dt>Source</dt>
+            <dd>{{ p.source }}</dd>
+          }
+          <dt>Enregistré par</dt>
+          <dd>{{ p.auteur ?? '—' }} · {{ heure(p.cree_le) }}</dd>
+        </dl>
+      </section>
+      <section class="carte">
+        <h2><pg-icone nom="risques" />Risque lié</h2>
+        @if (p.fiche; as f) {
+          <a [routerLink]="['/risques', f.uuid]"
+            ><span class="code">{{ f.reference }}</span> {{ f.intitule }}</a
+          >
+        } @else {
+          <p class="aide">Aucun risque lié.</p>
+        }
+      </section>
+    </aside>
+  </div>
+}
