@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du noyau commun - Plateforme PIGRB (DEAMB, Ministère du Budget)
-  version: 0.9.0
+  version: 0.10.0
   description: |
     Contrat d'API du lot 1 (noyau commun) : structures, référentiels, demandes publiques
     d'enregistrement, agents, rémunération déclarée, comptes bancaires, comptes utilisateurs,
@@ -814,6 +814,10 @@ paths:
         - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutCompte' } }
         - { name: q, in: query, schema: { type: string } }
         - { name: role, in: query, schema: { type: string } }
+        - name: en_ligne
+          in: query
+          description: Utilisateurs connectés seulement (compte actif dont la session a servi dans les 5 dernières minutes, paramètre NOYAU_CONNECTES_MINUTES), les plus récemment actifs d'abord.
+          schema: { type: boolean }
       responses:
         '200':
           description: Page de comptes
@@ -1807,6 +1811,8 @@ components:
         statut: { $ref: '#/components/schemas/StatutCompte' }
         mfa_active: { type: boolean }
         derniere_connexion_le: { type: [string, 'null'], format: date-time }
+        derniere_activite_le: { type: [string, 'null'], format: date-time, description: Dernière requête authentifiée (à la minute près) ; vide après la déconnexion. }
+        en_ligne: { type: boolean, description: Activité dans la fenêtre des utilisateurs connectés. }
         attributions_en_cours: { type: array, items: { $ref: '#/components/schemas/Attribution' } }
 
     Attribution:
@@ -1890,7 +1896,11 @@ components:
       required: [uuid, type, titre, contenu, lien, cree_le, lue_le]
       properties:
         uuid: { type: string, format: uuid }
-        type: { type: string }
+        type:
+          type: string
+          description: |
+            pigrb.alertes ; tâches de circuit : tache.verifier, tache.valider, tache.corriger,
+            tache.traiter (demande d'enregistrement), tache.decision (décision rendue à l'auteur).
         titre: { type: string }
         contenu: { type: string }
         lien: { type: [string, 'null'] }

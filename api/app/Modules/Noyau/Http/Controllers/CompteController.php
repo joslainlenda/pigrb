@@ -44,6 +44,7 @@ class CompteController extends Controller
             'statut' => ['sometimes', Rule::enum(StatutCompte::class)],
             'q' => ['sometimes', 'string', 'max:100'],
             'role' => ['sometimes', 'string', 'max:30'],
+            'en_ligne' => ['sometimes', 'boolean'],
         ]);
 
         $requete = $this->dansPerimetre($request, 'noyau.compte.consulter')
@@ -58,6 +59,12 @@ class CompteController extends Controller
             $requete->where(fn (Builder $r) => $r
                 ->where('identifiant', 'like', Matricule::normaliserIdentifiant($q).'%')
                 ->orWhereHas('agent', fn (Builder $a) => $a->whereRaw("concat_ws(' ', nom, postnom, prenom) ILIKE ?", ["%{$q}%"])));
+        }
+        // Utilisateurs connectés : activité récente, la plus récente d'abord.
+        if ($request->boolean('en_ligne')) {
+            $requete->where('statut', StatutCompte::Actif->value)
+                ->where('derniere_activite_le', '>', now()->subMinutes(CompteUtilisateur::minutesConnexion()))
+                ->reorder()->orderByDesc('derniere_activite_le')->orderBy('identifiant');
         }
         if (isset($filtres['role'])) {
             $requete->whereHas('attributions', fn (Builder $a) => $a

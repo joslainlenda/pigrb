@@ -37,6 +37,8 @@ class CompteResource extends JsonResource
             'statut' => $this->compte->statut->value,
             'mfa_active' => $this->compte->mfa_active,
             'derniere_connexion_le' => $this->compte->derniere_connexion_le?->toIso8601ZuluString(),
+            'derniere_activite_le' => $this->compte->derniere_activite_le?->toIso8601ZuluString(),
+            'en_ligne' => $this->compte->enLigne(),
             'attributions_en_cours' => AttributionResource::collection($enCours)->resolve($request),
         ];
     }

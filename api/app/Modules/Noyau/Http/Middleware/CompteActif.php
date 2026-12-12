@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Ferme la session d'un compte qui n'est plus ACTIF (désactivé ou révoqué entre-temps) :
- * c'est ce qui rend effective la fermeture des sessions ouvertes.
+ * c'est ce qui rend effective la fermeture des sessions ouvertes. Note aussi la dernière
+ * activité du compte, pour la liste des utilisateurs connectés.
  */
 class CompteActif
 {
@@ -28,6 +29,11 @@ class CompteActif
             }
 
             throw new AuthenticationException;
+        }
+
+        // Dernière activité (liste des connectés), au plus une écriture par minute.
+        if ($compte->derniere_activite_le === null || $compte->derniere_activite_le->lessThan(now()->subMinute())) {
+            CompteUtilisateur::query()->whereKey($compte->id)->update(['derniere_activite_le' => now()]);
         }
 
         return $next($request);

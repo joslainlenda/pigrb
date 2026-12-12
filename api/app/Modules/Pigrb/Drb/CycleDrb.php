@@ -5,6 +5,7 @@ namespace App\Modules\Pigrb\Drb;
 use App\Modules\Noyau\Acces\Autorisation;
 use App\Modules\Noyau\Audit\Journal;
 use App\Modules\Noyau\Models\CompteUtilisateur;
+use App\Modules\Noyau\Notifications\Taches;
 use App\Modules\Pigrb\Models\Drb;
 use App\Modules\Pigrb\Models\DrbHistorique;
 use App\Modules\Pigrb\Models\DrbRisque;
@@ -30,6 +31,7 @@ final class CycleDrb
         private readonly Journal $journal,
         private readonly SelectionDrb $selection,
         private readonly DocumentDrb $document,
+        private readonly Taches $taches,
     ) {}
 
     public function peutPreparer(CompteUtilisateur $moi): bool
@@ -234,7 +236,31 @@ final class CycleDrb
             $drb->update($colonnes);
             $this->tracer($drb, $action, $avant, $motif);
             $this->journal->enregistrer('pigrb.drb.'.$action, 'drb', $drb->uuid, ['statut' => $avant], ['statut' => $arrivee, 'motif' => $motif]);
+            $this->notifier($moi, $drb, $action, $motif);
         });
+    }
+
+    /** Prévient les validateurs d'une DRB soumise, ou ses préparateurs de la décision. */
+    private function notifier(CompteUtilisateur $moi, Drb $drb, string $action, ?string $motif): void
+    {
+        $nom = "DRB {$drb->reference}";
+        $lien = '/drb/'.$drb->uuid;
+        switch ($action) {
+            case 'soumettre':
+                $this->taches->auxTitulaires(CatalogueDrb::PERMISSION_VALIDER, [$moi->id, $drb->cree_par, $drb->produite_par], Taches::VALIDER,
+                    "{$nom} à valider", "La déclaration de l'exercice {$drb->exercice} attend sa validation.", $lien);
+                break;
+            case 'valider':
+                $this->taches->auCompte($drb->cree_par, $moi->id, Taches::DECISION, "{$nom} validée",
+                    'La déclaration est validée ; sa diffusion reste une action distincte.', $lien);
+                break;
+            case 'rejeter':
+                $this->taches->auCompte($drb->cree_par, $moi->id, Taches::CORRIGER, "{$nom} rejetée", 'Motif : '.$motif, $lien);
+                break;
+            case 'diffuser':
+                $this->taches->auCompte($drb->cree_par, $moi->id, Taches::DECISION, "{$nom} diffusée", 'Mention : '.$motif, $lien);
+                break;
+        }
     }
 
     /** Supprime un brouillon jamais soumis, par son auteur. */

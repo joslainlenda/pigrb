@@ -5,6 +5,7 @@ namespace App\Modules\Pigrb\Simulations;
 use App\Modules\Noyau\Acces\Autorisation;
 use App\Modules\Noyau\Audit\Journal;
 use App\Modules\Noyau\Models\CompteUtilisateur;
+use App\Modules\Noyau\Notifications\Taches;
 use App\Modules\Noyau\Support\Dates;
 use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\ModeleSimulation;
@@ -46,6 +47,7 @@ final class CycleSimulation
         private readonly Autorisation $autorisation,
         private readonly Journal $journal,
         private readonly ExecutionSimulation $execution,
+        private readonly Taches $taches,
     ) {}
 
     /** @param  array<string, mixed>  $entree */
@@ -190,7 +192,27 @@ final class CycleSimulation
             $this->tracer($simulation, $action, $depart, $commentaire);
             $this->journal->enregistrer('pigrb.simulation.'.$action, 'simulation', $simulation->uuid,
                 ['statut' => $depart], array_filter(['statut' => $arrivee, 'motif' => $motif, 'version' => $action === 'valider' ? $derniere?->numero : null]));
+            $this->notifier($moi, $simulation, $action, $motif);
         });
+    }
+
+    /** Prévient les validateurs d'une simulation soumise, ou son auteur de la décision. */
+    private function notifier(CompteUtilisateur $moi, Simulation $simulation, string $action, ?string $motif): void
+    {
+        $nom = "Simulation {$simulation->reference}";
+        $lien = '/simulations/'.$simulation->uuid;
+        switch ($action) {
+            case 'soumettre':
+                $this->taches->auxTitulaires(CatalogueSimulations::PERMISSION_VALIDER, [$moi->id, $simulation->cree_par], Taches::VALIDER,
+                    "{$nom} à valider", "« {$simulation->intitule} » a été soumise et attend sa validation.", $lien);
+                break;
+            case 'valider':
+                $this->taches->auCompte($simulation->cree_par, $moi->id, Taches::DECISION, "{$nom} validée", "« {$simulation->intitule} » est validée.", $lien);
+                break;
+            case 'rejeter':
+                $this->taches->auCompte($simulation->cree_par, $moi->id, Taches::CORRIGER, "{$nom} rejetée", 'Motif : '.$motif, $lien);
+                break;
+        }
     }
 
     public function supprimer(CompteUtilisateur $moi, Simulation $simulation): void

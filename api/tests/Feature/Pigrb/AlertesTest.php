@@ -55,7 +55,7 @@ it('alerte sur la classe d\'une évaluation validée, une seule fois, et notifie
         ->and($alerte->message)->toContain('criticité élevée');
 
     // Les gestionnaires (analyste et superviseur) sont notifiés ; pas le lecteur.
-    expect(Notification::query()->where('compte_id', $analyste->id)->value('titre'))->toBe('1 nouvelle alerte sur les risques budgétaires')
+    expect(Notification::query()->where('compte_id', $analyste->id)->where('type', 'pigrb.alertes')->value('titre'))->toBe('1 nouvelle alerte sur les risques budgétaires')
         ->and(Notification::query()->where('compte_id', $lecteur->id)->exists())->toBeFalse();
 
     // Un second contrôle ne recrée rien et ne notifie plus.
@@ -199,6 +199,8 @@ it('remet à chacun ses notifications et les marque comme lues', function () {
     $moi = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
     $autre = compteAvecRole('PIGRB_SUPERVISEUR', 'DEAMB');
     evaluationValidee($this, $moi, ficheValidee($this));
+    // Les notifications de tâches nées de la mise en place sont écartées : seule l'alerte compte ici.
+    Notification::query()->delete();
     controler();
     $sienne = Notification::query()->where('compte_id', $autre->id)->value('uuid');
 

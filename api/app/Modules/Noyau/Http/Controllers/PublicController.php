@@ -16,6 +16,7 @@ use App\Modules\Noyau\Models\DemandeHistorique;
 use App\Modules\Noyau\Models\DemandePiece;
 use App\Modules\Noyau\Models\Structure;
 use App\Modules\Noyau\Models\ValeurReferentiel;
+use App\Modules\Noyau\Notifications\Taches;
 use App\Modules\Noyau\Structures\ArbreStructures;
 use App\Support\Probleme;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +38,7 @@ class PublicController extends Controller
         private readonly SaisieDemande $saisie,
         private readonly DepotDocuments $depot,
         private readonly Journal $journal,
+        private readonly Taches $taches,
     ) {}
 
     /** GET /public/referentiels : structures actives (sans les responsables) et listes actives. */
@@ -120,6 +122,9 @@ class PublicController extends Controller
                 'numero_suivi' => $demande->numero_suivi,
                 'bureau' => $bureau->code,
             ]);
+            $this->taches->auxTitulaires('noyau.demande.traiter', [], Taches::TRAITER,
+                "Nouvelle demande d'enregistrement {$demande->numero_suivi}",
+                "Demande reçue par le formulaire public pour le bureau {$bureau->code}.", '/demandes/'.$demande->uuid);
 
             return $demande;
         });
@@ -188,6 +193,9 @@ class PublicController extends Controller
             ]);
             $this->journal->enregistrer('noyau.demande.completer', 'demande', $demande->uuid,
                 ['statut' => StatutDemande::ACompleter->value], ['statut' => StatutDemande::EnAttente->value]);
+            $this->taches->auxTitulaires('noyau.demande.traiter', [], Taches::TRAITER,
+                "Demande {$demande->numero_suivi} complétée",
+                'Le demandeur a envoyé le complément demandé ; la demande est de nouveau à traiter.', '/demandes/'.$demande->uuid);
         });
 
         return response()->json(['numero_suivi' => $demande->numero_suivi, 'statut' => $demande->statut->value]);

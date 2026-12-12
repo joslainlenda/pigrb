@@ -5,6 +5,7 @@ namespace App\Modules\Pigrb\Donnees;
 use App\Modules\Noyau\Acces\Autorisation;
 use App\Modules\Noyau\Audit\Journal;
 use App\Modules\Noyau\Models\CompteUtilisateur;
+use App\Modules\Noyau\Notifications\Taches;
 use App\Modules\Noyau\Support\Dates;
 use App\Modules\Pigrb\Evaluation\SaisieEvaluation;
 use App\Modules\Pigrb\Models\JeuDonnees;
@@ -51,6 +52,7 @@ final class CycleJeu
         private readonly Autorisation $autorisation,
         private readonly Journal $journal,
         private readonly LectureFichier $lecture,
+        private readonly Taches $taches,
     ) {}
 
     /** @param  array<string, mixed>  $entree */
@@ -219,7 +221,27 @@ final class CycleJeu
             $this->tracer($jeu, $action, $depart, $motif);
             $this->journal->enregistrer('pigrb.donnees.'.$action, 'jeu_donnees', $jeu->uuid,
                 ['statut' => $depart], array_filter(['statut' => $arrivee, 'motif' => $motif]));
+            $this->notifier($moi, $jeu, $action, $motif);
         });
+    }
+
+    /** Prévient les validateurs d'un jeu soumis, ou son auteur de la décision. */
+    private function notifier(CompteUtilisateur $moi, JeuDonnees $jeu, string $action, ?string $motif): void
+    {
+        $nom = "Jeu de données {$jeu->reference}";
+        $lien = '/donnees/jeux/'.$jeu->uuid;
+        switch ($action) {
+            case 'soumettre':
+                $this->taches->auxTitulaires(CatalogueDonnees::PERMISSION_VALIDER, [$moi->id, $jeu->cree_par], Taches::VALIDER,
+                    "{$nom} à valider", "« {$jeu->libelle} » a été soumis et attend sa validation.", $lien);
+                break;
+            case 'valider':
+                $this->taches->auCompte($jeu->cree_par, $moi->id, Taches::DECISION, "{$nom} validé", "« {$jeu->libelle} » est validé.", $lien);
+                break;
+            case 'rejeter':
+                $this->taches->auCompte($jeu->cree_par, $moi->id, Taches::CORRIGER, "{$nom} rejeté", 'Motif : '.$motif, $lien);
+                break;
+        }
     }
 
     public function supprimer(CompteUtilisateur $moi, JeuDonnees $jeu): void

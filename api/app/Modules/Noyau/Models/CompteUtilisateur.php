@@ -23,6 +23,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property string|null $mfa_secret
  * @property bool $mfa_active
  * @property CarbonImmutable|null $derniere_connexion_le
+ * @property CarbonImmutable|null $derniere_activite_le
  * @property CarbonImmutable|null $mot_de_passe_change_le
  * @property int $version
  * @property-read Agent $agent
@@ -49,6 +50,7 @@ class CompteUtilisateur extends Authenticatable
         'mfa_secret' => 'encrypted',
         'mfa_active' => 'boolean',
         'derniere_connexion_le' => 'immutable_datetime',
+        'derniere_activite_le' => 'immutable_datetime',
         'mot_de_passe_change_le' => 'immutable_datetime',
         'mot_de_passe' => 'hashed',
     ];
@@ -85,5 +87,19 @@ class CompteUtilisateur extends Authenticatable
     public function jetons(): HasMany
     {
         return $this->hasMany(JetonCompte::class, 'compte_id');
+    }
+
+    /** Fenêtre (minutes) au-delà de laquelle un compte sans activité n'est plus compté connecté. */
+    public static function minutesConnexion(): int
+    {
+        $valeur = config('noyau.connectes.minutes');
+
+        return is_numeric($valeur) ? max(1, (int) $valeur) : 5;
+    }
+
+    public function enLigne(): bool
+    {
+        return $this->derniere_activite_le !== null
+            && $this->derniere_activite_le->greaterThan(now()->subMinutes(self::minutesConnexion()));
     }
 }

@@ -76,6 +76,7 @@ class AuthController extends Controller
             'echecs_consecutifs' => 0,
             'verrouille_jusqu_au' => null,
             'derniere_connexion_le' => now(),
+            'derniere_activite_le' => now(),
         ]);
         $compte->refresh();
 
@@ -88,6 +89,10 @@ class AuthController extends Controller
 
     public function deconnexion(Request $request): Response
     {
+        $compte = $request->user();
+        if ($compte instanceof CompteUtilisateur) {
+            CompteUtilisateur::query()->whereKey($compte->id)->update(['derniere_activite_le' => null]);
+        }
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

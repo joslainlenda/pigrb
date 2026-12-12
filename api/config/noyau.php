@@ -18,6 +18,11 @@ return [
         'disque' => env('NOYAU_DISQUE_DOCUMENTS', env('FILESYSTEM_DISK', 'local')),
     ],
 
+    // Utilisateurs connectés : compte dont la session a servi dans les N dernières minutes.
+    'connectes' => [
+        'minutes' => (int) env('NOYAU_CONNECTES_MINUTES', 5),
+    ],
+
     // Analyse antivirus des fichiers reçus : clamd (démon ClamAV) en ligne ; « developpement » par
     // défaut sur le poste local (APP_ENV=local), où les fichiers sont déclarés sains dès le dépôt.
     'antivirus' => [

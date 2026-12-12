@@ -19,6 +19,8 @@ const AUTRE: Compte = {
   identifiant: '2222222',
   statut: 'ACTIF',
   derniere_connexion_le: '2026-12-08T09:30:00Z',
+  derniere_activite_le: '2026-12-08T10:15:00Z',
+  en_ligne: true,
   agent: { nom_complet: 'KABONGO Marie', bureau: { code: 'BUR-RB-MACRO' } },
   attributions_en_cours: [
     {
@@ -113,6 +115,7 @@ describe('ComptesPage', () => {
       statut: 'DESACTIVE',
       role: '',
       page: 1,
+      enLigne: false,
     });
   });
 
@@ -243,5 +246,28 @@ describe('ComptesPage', () => {
     rendu.fixture.detectChanges();
     expect(bouton(rendu.element, 'Attribuer un rôle')).toBeUndefined();
     expect(bouton(rendu.element, 'Mettre fin à ce rôle')).toBeUndefined();
+  });
+
+  it('montre qui est en ligne et filtre les utilisateurs connectés', async () => {
+    const { fixture, element, service } = rendre();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(lignes(element)[1].textContent).toContain('En ligne');
+    expect(lignes(element)[0].textContent).not.toContain('En ligne');
+    expect(service.lister).toHaveBeenCalledWith(expect.objectContaining({ enLigne: true }), 1);
+    const bascule = Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      b.textContent?.includes('Connectés maintenant'),
+    )!;
+    expect(bascule.textContent).toContain('3');
+
+    bascule.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(bascule.getAttribute('aria-pressed')).toBe('true');
+    expect(service.lister).toHaveBeenLastCalledWith(
+      expect.objectContaining({ enLigne: true, page: 1 }),
+    );
+    expect(element.querySelector('thead')?.textContent).toContain('Dernière activité');
   });
 });

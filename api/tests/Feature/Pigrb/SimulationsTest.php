@@ -2,6 +2,7 @@
 
 use App\Modules\Noyau\Models\CompteUtilisateur;
 use App\Modules\Noyau\Models\EvenementAudit;
+use App\Modules\Noyau\Models\Notification;
 use App\Modules\Pigrb\Models\ModeleSimulation;
 use App\Modules\Pigrb\Models\Simulation;
 use Illuminate\Testing\TestResponse;
@@ -200,10 +201,12 @@ it('fait suivre le circuit : soumission par l\'auteur, décision par un autre, b
     actionSimulation($this, $auteur, $uuid, 'soumettre')->assertUnprocessable()->assertJsonValidationErrors(['simulation'], 'erreurs');
     $this->postJson("/api/v1/pigrb/simulations/{$uuid}/executions", [], ['If-Match' => versionSimulation($uuid)])->assertCreated();
     actionSimulation($this, $auteur, $uuid, 'soumettre')->assertOk()->assertJsonPath('statut', 'SOUMISE');
+    expect(Notification::query()->where('compte_id', $superviseur->id)->where('type', 'tache.valider')->count())->toBe(1);
     $this->patchJson("/api/v1/pigrb/simulations/{$uuid}", ['intitule' => 'Trop tard pour modifier'], ['If-Match' => versionSimulation($uuid)])->assertConflict();
 
     actionSimulation($this, $superviseur, $uuid, 'rejeter')->assertUnprocessable()->assertJsonValidationErrors(['motif'], 'erreurs');
     actionSimulation($this, $superviseur, $uuid, 'rejeter', 'Hypothèses fictives à revoir')->assertOk()->assertJsonPath('statut', 'REJETEE');
+    expect(Notification::query()->where('compte_id', $auteur->id)->where('type', 'tache.corriger')->value('contenu'))->toBe('Motif : Hypothèses fictives à revoir');
     actionSimulation($this, $auteur, $uuid, 'reprendre')->assertOk()->assertJsonPath('statut', 'BROUILLON');
     actionSimulation($this, $auteur, $uuid, 'soumettre')->assertOk();
 

@@ -21,6 +21,8 @@ export interface FiltresComptes {
   statut: StatutCompte | '';
   role: string;
   page: number;
+  /** Utilisateurs connectés seulement (activité récente), les plus récents d'abord. */
+  enLigne?: boolean;
 }
 
 /** Actions permises par l'API depuis chaque statut (POST /comptes/{uuid}/actions). */
@@ -42,6 +44,9 @@ export class ComptesService {
       if (filtres[cle]) {
         params = params.set(cle, filtres[cle]);
       }
+    }
+    if (filtres.enLigne) {
+      params = params.set('en_ligne', 1);
     }
     return this.http.get<Page<Compte>>(`${API}/comptes`, { params });
   }

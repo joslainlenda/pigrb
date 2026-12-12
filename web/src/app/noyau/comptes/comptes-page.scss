@@ -23,3 +23,25 @@
     color: var(--pg-texte-doux);
   }
 }
+
+/* Utilisateurs connectés : point vert et libellé, jamais la couleur seule. */
+.point-en-ligne {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pg-succes);
+  box-shadow: 0 0 0 2px var(--pg-succes-fond);
+}
+.en-ligne {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  color: var(--pg-succes);
+  font-size: 12px;
+  font-weight: 500;
+}
+.outil .point-en-ligne {
+  margin-right: 2px;
+}

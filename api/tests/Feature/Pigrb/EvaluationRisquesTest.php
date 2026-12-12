@@ -2,6 +2,7 @@
 
 use App\Modules\Noyau\Models\CompteUtilisateur;
 use App\Modules\Noyau\Models\EvenementAudit;
+use App\Modules\Noyau\Models\Notification;
 use App\Modules\Noyau\Support\Dates;
 use App\Modules\Pigrb\Evaluation\Methode;
 use App\Modules\Pigrb\Models\Evaluation;
@@ -367,4 +368,18 @@ it('dresse la cartographie : matrice, classes, familles, pertes et classement', 
     // Registre commun : un lecteur rattaché à une division voit toute la cartographie de la DEAMB.
     $this->actingAs(compteAvecRole('PIGRB_LECTEUR', 'DIV-AMB'));
     expect($this->getJson('/api/v1/pigrb/cartographie')->json('indicateurs'))->toMatchArray(['risques' => 3, 'evalues' => 2]);
+});
+
+it('prévient les superviseurs d\'une évaluation soumise et l\'analyste de la décision', function () {
+    $fiche = ficheValidee($this);
+    $analyste = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
+    $superviseur = compteAvecRole('PIGRB_SUPERVISEUR', 'DEAMB');
+    $uuid = creerEvaluation($this, $analyste, $fiche)->assertCreated()->json('uuid');
+    transitionEvaluation($this, $analyste, $uuid, 'soumettre')->assertOk();
+    $nom = 'Évaluation n° 1 de '.$fiche->reference;
+
+    expect(Notification::query()->where('compte_id', $superviseur->id)->pluck('titre')->all())->toBe(["{$nom} à valider"])
+        ->and(Notification::query()->where('compte_id', $superviseur->id)->value('lien'))->toBe('/evaluations/'.$uuid);
+    transitionEvaluation($this, $superviseur, $uuid, 'valider')->assertOk();
+    expect(Notification::query()->where('compte_id', $analyste->id)->pluck('titre')->all())->toBe(["{$nom} validée"]);
 });

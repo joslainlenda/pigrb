@@ -5,6 +5,7 @@ namespace App\Modules\Pigrb\Registre;
 use App\Modules\Noyau\Acces\Autorisation;
 use App\Modules\Noyau\Audit\Journal;
 use App\Modules\Noyau\Models\CompteUtilisateur;
+use App\Modules\Noyau\Notifications\Taches;
 use App\Modules\Noyau\Support\Dates;
 use App\Modules\Pigrb\Enums\StatutCircuit;
 use App\Modules\Pigrb\Enums\StatutRisque;
@@ -46,6 +47,7 @@ final class CycleFiche
         private readonly Autorisation $autorisation,
         private readonly Journal $journal,
         private readonly SaisieFiche $saisie,
+        private readonly Taches $taches,
     ) {}
 
     /** @param  array<string, mixed>  $entree */
@@ -173,7 +175,38 @@ final class CycleFiche
             $this->tracer($fiche, $action, $avant, $motif);
             $this->journal->enregistrer('pigrb.fiche.'.$action, 'fiche_risque', $fiche->uuid,
                 ['statut_circuit' => $avant->value], array_filter(['statut_circuit' => $arrivee->value, 'motif' => $motif]));
+            $this->notifier($moi, $fiche, $action, $avant, $motif);
         });
+    }
+
+    /** Prévient qui doit agir à l'étape suivante, ou l'auteur de la décision qui le concerne. */
+    private function notifier(CompteUtilisateur $moi, FicheRisque $fiche, string $action, StatutCircuit $avant, ?string $motif): void
+    {
+        $nom = "Fiche {$fiche->reference}";
+        $lien = '/risques/'.$fiche->uuid;
+        $quoi = '« '.$fiche->intitule.' »';
+        switch ($action) {
+            case 'soumettre':
+                $this->taches->auxTitulaires('pigrb.risque.valider_technique', [$moi->id, $fiche->cree_par], Taches::VERIFIER,
+                    $avant === StatutCircuit::ACorriger ? "{$nom} corrigée, à vérifier" : "{$nom} à vérifier",
+                    "{$quoi} a été soumise et attend la validation technique.", $lien);
+                break;
+            case 'valider_technique':
+                $this->taches->auxTitulaires('pigrb.risque.valider', [$moi->id, $fiche->cree_par], Taches::VALIDER,
+                    "{$nom} à valider", "{$quoi} est validée techniquement et attend la validation finale.", $lien);
+                $this->taches->auCompte($fiche->cree_par, $moi->id, Taches::DECISION,
+                    "{$nom} validée techniquement", "{$quoi} passe à la validation finale.", $lien);
+                break;
+            case 'demander_correction':
+                $this->taches->auCompte($fiche->cree_par, $moi->id, Taches::CORRIGER, "{$nom} à corriger", 'Correction demandée : '.$motif, $lien);
+                break;
+            case 'valider':
+                $this->taches->auCompte($fiche->cree_par, $moi->id, Taches::DECISION, "{$nom} validée", "{$quoi} est validée et entre au registre.", $lien);
+                break;
+            case 'cloturer':
+                $this->taches->auCompte($fiche->cree_par, $moi->id, Taches::DECISION, "{$nom} clôturée", 'Motif : '.$motif, $lien);
+                break;
+        }
     }
 
     /**

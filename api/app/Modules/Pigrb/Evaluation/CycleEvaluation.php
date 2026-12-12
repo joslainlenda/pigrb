@@ -5,6 +5,7 @@ namespace App\Modules\Pigrb\Evaluation;
 use App\Modules\Noyau\Acces\Autorisation;
 use App\Modules\Noyau\Audit\Journal;
 use App\Modules\Noyau\Models\CompteUtilisateur;
+use App\Modules\Noyau\Notifications\Taches;
 use App\Modules\Pigrb\Enums\StatutCircuit;
 use App\Modules\Pigrb\Enums\StatutEvaluation;
 use App\Modules\Pigrb\Enums\StatutRisque;
@@ -43,6 +44,7 @@ final class CycleEvaluation
         private readonly Autorisation $autorisation,
         private readonly Journal $journal,
         private readonly SaisieEvaluation $saisie,
+        private readonly Taches $taches,
     ) {}
 
     /** @param  array<string, mixed>  $entree */
@@ -149,7 +151,30 @@ final class CycleEvaluation
             $this->tracer($evaluation, $action, $avant, $motif);
             $this->journal->enregistrer('pigrb.evaluation.'.$action, 'evaluation', $evaluation->uuid,
                 ['statut' => $avant->value], array_filter(['statut' => $arrivee->value, 'motif' => $motif]));
+            $this->notifier($moi, $evaluation, $action, $avant, $motif);
         });
+    }
+
+    /** Prévient les validateurs d'une évaluation soumise, ou son auteur de la décision. */
+    private function notifier(CompteUtilisateur $moi, Evaluation $evaluation, string $action, StatutEvaluation $avant, ?string $motif): void
+    {
+        $fiche = $evaluation->fiche;
+        $nom = "Évaluation n° {$evaluation->numero} de {$fiche->reference}";
+        $lien = '/evaluations/'.$evaluation->uuid;
+        switch ($action) {
+            case 'soumettre':
+                $this->taches->auxTitulaires('pigrb.risque.valider', [$moi->id, $evaluation->cree_par], Taches::VALIDER,
+                    $avant === StatutEvaluation::ACorriger ? "{$nom} corrigée, à valider" : "{$nom} à valider",
+                    "L'évaluation du risque « {$fiche->intitule} » attend sa validation.", $lien);
+                break;
+            case 'demander_correction':
+                $this->taches->auCompte($evaluation->cree_par, $moi->id, Taches::CORRIGER, "{$nom} à corriger", 'Correction demandée : '.$motif, $lien);
+                break;
+            case 'valider':
+                $this->taches->auCompte($evaluation->cree_par, $moi->id, Taches::DECISION, "{$nom} validée",
+                    "L'évaluation du risque « {$fiche->intitule} » est validée.", $lien);
+                break;
+        }
     }
 
     /** Une évaluation validée est visible de tous ceux qui voient la fiche ; un brouillon, de son seul auteur. */

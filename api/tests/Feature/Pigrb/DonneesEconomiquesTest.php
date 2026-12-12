@@ -2,6 +2,7 @@
 
 use App\Modules\Noyau\Models\CompteUtilisateur;
 use App\Modules\Noyau\Models\EvenementAudit;
+use App\Modules\Noyau\Models\Notification;
 use App\Modules\Pigrb\Models\JeuDonnees;
 use App\Support\Classeur;
 use Illuminate\Http\UploadedFile;
@@ -183,4 +184,17 @@ it('calcule les indicateurs dérivés, ou dit pourquoi ils ne le sont pas', func
         ->and($valeurs['inflation_moyenne'])->toMatchArray(['valeur' => null, 'statut' => 'NON_CALCULABLE'])
         ->and($valeurs['inflation_moyenne']['raison'])->toContain('2024 : aucune donnée validée')
         ->and($valeurs['recettes_pib']['raison'])->toContain('Recettes publiques totales 2025');
+});
+
+it('prévient les validateurs d\'un jeu soumis et l\'auteur de son rejet', function () {
+    $saisie = compteAvecRole('PIGRB_SAISIE', 'DEAMB');
+    $analyste = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
+    $uuid = creerJeu($this, $saisie, [obs('PIB_NOMINAL', '2025', '100000')])->assertCreated()->json('uuid');
+    actionJeu($this, $saisie, $uuid, 'soumettre')->assertOk();
+    $reference = JeuDonnees::query()->where('uuid', $uuid)->value('reference');
+
+    expect(Notification::query()->where('compte_id', $analyste->id)->pluck('titre')->all())->toBe(["Jeu de données {$reference} à valider"])
+        ->and(Notification::query()->where('compte_id', $saisie->id)->exists())->toBeFalse();
+    actionJeu($this, $analyste, $uuid, 'rejeter', 'Source fictive à confirmer')->assertOk();
+    expect(Notification::query()->where('compte_id', $saisie->id)->where('type', 'tache.corriger')->pluck('titre')->all())->toBe(["Jeu de données {$reference} rejeté"]);
 });

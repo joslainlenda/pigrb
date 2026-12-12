@@ -1,5 +1,5 @@
 import { BandeauStatistiques } from '../statistiques/bandeau-statistiques';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { rxResource } from '../../ui/ressource';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -91,14 +91,25 @@ export class ComptesPage {
     () => (this.statutFiltre() ? 1 : 0) + (this.roleFiltre() ? 1 : 0),
   );
 
+  /** Vue des utilisateurs connectés (session active dans les dernières minutes). */
+  protected readonly enLigne = signal(false);
+
   protected readonly comptes = rxResource({
     params: () => ({
       q: this.q(),
       statut: this.statutFiltre(),
       role: this.roleFiltre(),
       page: this.page(),
+      enLigne: this.enLigne(),
     }),
     stream: ({ params }) => this.service.lister(params),
+  });
+  /** Nombre d'utilisateurs connectés, pour le bouton de la barre d'outils. */
+  protected readonly connectes = rxResource({
+    stream: () =>
+      this.service
+        .lister({ q: '', statut: '', role: '', page: 1, enLigne: true }, 1)
+        .pipe(map((p) => p.meta?.total ?? 0)),
   });
   protected readonly roles = rxResource({ stream: () => this.service.roles() });
 
@@ -124,6 +135,15 @@ export class ComptesPage {
   constructor() {
     // Toute nouvelle recherche repart de la première page.
     this.recherche.valueChanges.subscribe(() => this.page.set(1));
+
+    // Les connexions changent sans action de l'utilisateur : rafraîchissement chaque minute.
+    const minuterie = setInterval(() => {
+      this.connectes.reload();
+      if (this.enLigne()) {
+        this.comptes.reload();
+      }
+    }, 60_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(minuterie));
   }
 
   protected effacerFiltres(): void {
@@ -260,5 +280,11 @@ export class ComptesPage {
 
   protected date(valeur: string | null | undefined): string {
     return valeur ? HEURE_KINSHASA.format(new Date(valeur)) : 'Jamais';
+  }
+
+  protected basculerEnLigne(): void {
+    this.enLigne.update((v) => !v);
+    this.page.set(1);
+    this.ouvert.set(null);
   }
 }

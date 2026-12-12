@@ -1774,6 +1774,8 @@ export interface paths {
                     statut?: components["schemas"]["StatutCompte"];
                     q?: string;
                     role?: string;
+                    /** @description Utilisateurs connectés seulement (compte actif dont la session a servi dans les 5 dernières minutes, paramètre NOYAU_CONNECTES_MINUTES), les plus récemment actifs d'abord. */
+                    en_ligne?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -3243,6 +3245,13 @@ export interface components {
             mfa_active?: boolean;
             /** Format: date-time */
             derniere_connexion_le?: string | null;
+            /**
+             * Format: date-time
+             * @description Dernière requête authentifiée (à la minute près) ; vide après la déconnexion.
+             */
+            derniere_activite_le?: string | null;
+            /** @description Activité dans la fenêtre des utilisateurs connectés. */
+            en_ligne?: boolean;
             attributions_en_cours?: components["schemas"]["Attribution"][];
         };
         Attribution: {
@@ -3317,6 +3326,10 @@ export interface components {
         Notification: {
             /** Format: uuid */
             uuid: string;
+            /**
+             * @description pigrb.alertes ; tâches de circuit : tache.verifier, tache.valider, tache.corriger,
+             *     tache.traiter (demande d'enregistrement), tache.decision (décision rendue à l'auteur).
+             */
             type: string;
             titre: string;
             contenu: string;

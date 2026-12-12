@@ -2,6 +2,7 @@
 
 use App\Modules\Noyau\Models\CompteUtilisateur;
 use App\Modules\Noyau\Models\EvenementAudit;
+use App\Modules\Noyau\Models\Notification;
 use App\Modules\Pigrb\Models\Drb;
 use App\Modules\Pigrb\Models\Evaluation;
 use App\Modules\Pigrb\Models\FicheRisque;
@@ -117,6 +118,9 @@ it('produit un document figé, puis fait valider et diffuser la DRB par une autr
     actionDrb($this, $analyste, $uuid, 'transitions', ['action' => 'soumettre'])->assertUnprocessable();
     actionDrb($this, $analyste, $uuid, 'productions')->assertOk()->assertJsonPath('contenu.synthese', 'Synthèse fictive revue.');
     actionDrb($this, $analyste, $uuid, 'transitions', ['action' => 'soumettre'])->assertOk()->assertJsonPath('statut', 'SOUMISE');
+    $reference = Drb::query()->where('uuid', $uuid)->value('reference');
+    expect(Notification::query()->where('compte_id', $superviseur->id)->pluck('titre')->all())->toBe(["DRB {$reference} à valider"])
+        ->and(Notification::query()->where('compte_id', $analyste->id)->exists())->toBeFalse();
 
     // L'analyste qui a produit ne valide pas ; la diffusion n'est jamais automatique.
     $doubleRole = compteAvecRole('PIGRB_ANALYSTE', 'DEAMB');
@@ -135,7 +139,8 @@ it('produit un document figé, puis fait valider et diffuser la DRB par une autr
         ->and($diffusee->json('diffuseur'))->not->toBeNull()
         ->and($diffusee->json('selection.0.classe'))->toBeIn(['ELEVEE', 'CRITIQUE'])
         ->and($diffusee->json('historique.0.action'))->toBe('diffuser')
-        ->and(EvenementAudit::query()->where('action', 'pigrb.drb.diffuser')->exists())->toBeTrue();
+        ->and(EvenementAudit::query()->where('action', 'pigrb.drb.diffuser')->exists())->toBeTrue()
+        ->and(Notification::query()->where('compte_id', $analyste->id)->pluck('titre')->all())->toBe(["DRB {$reference} validée", "DRB {$reference} diffusée"]);
 });
 
 it('interdit la validation par qui a produit ou soumis la DRB', function () {

@@ -46,6 +46,17 @@
     }
   </button>
 
+  <button
+    type="button"
+    class="outil"
+    [class.outil--actif]="enLigne()"
+    [attr.aria-pressed]="enLigne()"
+    (click)="basculerEnLigne()"
+  >
+    <span class="point-en-ligne" aria-hidden="true"></span>Connectés maintenant
+    <span class="outil__compte">{{ connectes.value() ?? '…' }}</span>
+  </button>
+
   @if (menuFiltres()) {
     <div class="menu-filtres" id="menu-filtres" role="group" aria-label="Filtres">
       <div class="menu-filtres__ligne">
@@ -103,7 +114,11 @@
           <th scope="col"><pg-icone nom="utilisateur" [taille]="14" />Agent</th>
           <th scope="col"><pg-icone nom="structures" [taille]="14" />Structure</th>
           <th scope="col"><pg-icone nom="roles" [taille]="14" />Rôles en cours</th>
-          <th scope="col"><pg-icone nom="calendrier" [taille]="14" />Dernière connexion</th>
+          <th scope="col">
+            <pg-icone nom="calendrier" [taille]="14" />{{
+              enLigne() ? 'Dernière activité' : 'Dernière connexion'
+            }}
+          </th>
           <th scope="col"><pg-icone nom="statut" [taille]="14" />Statut</th>
           <th scope="col"><span class="visuellement-masque">Détail</span></th>
         </tr>
@@ -117,6 +132,11 @@
                 ><pg-avatar />{{ compte.agent?.nom_complet }}
                 @if (estMoi(compte)) {
                   <span class="doux">(vous)</span>
+                }
+                @if (compte.en_ligne) {
+                  <span class="en-ligne"
+                    ><span class="point-en-ligne" aria-hidden="true"></span>En ligne</span
+                  >
                 }
               </span>
             </td>
@@ -143,7 +163,9 @@
                 <span class="doux">—</span>
               }
             </td>
-            <td class="doux">{{ date(compte.derniere_connexion_le) }}</td>
+            <td class="doux">
+              {{ date(enLigne() ? compte.derniere_activite_le : compte.derniere_connexion_le) }}
+            </td>
             <td>
               <span class="statut" [attr.data-statut]="compte.statut"
                 ><span class="statut__point"></span>{{ libellesStatut[compte.statut!] }}</span
@@ -310,7 +332,13 @@
           }
         } @empty {
           <tr>
-            <td colspan="7" class="doux">Aucun compte ne correspond.</td>
+            <td colspan="7" class="doux">
+              {{
+                enLigne()
+                  ? 'Aucun utilisateur connecté en ce moment.'
+                  : 'Aucun compte ne correspond.'
+              }}
+            </td>
           </tr>
         }
       </tbody>
