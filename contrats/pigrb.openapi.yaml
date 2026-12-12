@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module PIGRB - Gestion des risques budgétaires (DEAMB, Ministère du Budget)
-  version: 0.9.0
+  version: 0.10.0
   description: |
     Contrat d'API du lot 2 (module PIGRB). Étape 5a : registre des risques budgétaires (RRB) —
     nomenclature, fiches de risque, sources, commentaires, circuit de validation et historique.
@@ -13,6 +13,9 @@ info:
     traitement (prise en charge, résolution, rejet motivé, réouverture), levée automatique.
     Étape 5e : données économiques — catalogue des variables et des sources, jeux de données saisis ou
     importés (CSV, Excel) avec rapport d'erreurs, validation, arbitrage de la donnée retenue, indicateurs dérivés.
+    Étape 5f : transmissions, simulations et tests de résistance — modèles de coefficients (élasticité,
+    sensibilité, multiplicateur, coefficient direct, avec retard) sans valeur par défaut, simulations
+    (chocs, hypothèses, risques liés) exécutées en versions figées, ratios au PIB, circuit de validation.
     Référence fonctionnelle : document de la DEAMB ; conception : docs/pigrb-proposition.md.
 
     Mêmes conventions que contrats/noyau.openapi.yaml : snake_case, dates ISO 8601, objets désignés
@@ -39,6 +42,8 @@ tags:
     description: Règles d'alerte, alertes relevées par le contrôle et leur traitement
   - name: Donnees
     description: Données économiques, jeux de données, arbitrage et indicateurs dérivés
+  - name: Simulations
+    description: Modèles de transmission, simulations et tests de résistance
   - name: Methode
     description: Versions des paramètres méthodologiques (bornes, classes, règles)
   - name: Cartographie
@@ -1125,6 +1130,254 @@ paths:
         '412': { $ref: '#/components/responses/VersionDepassee' }
         '422': { $ref: '#/components/responses/Validation' }
         '428': { description: En-tête If-Match absent }
+
+  /simulations/catalogue:
+    get:
+      tags: [Simulations]
+      summary: Modèles actifs, variables, types de coefficient, modes, profils et droits de l'utilisateur
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Catalogue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogueSimulations' }
+
+  /modeles-simulation:
+    get:
+      tags: [Simulations]
+      summary: Modèles de transmission (actifs et archivés)
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Modèles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [donnees, peut_gerer]
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/ModeleSimulationResume' } }
+                  peut_gerer: { type: boolean }
+    post:
+      tags: [Simulations]
+      summary: Créer un modèle et ses coefficients (aucun coefficient par défaut)
+      description: Les coefficients forment un graphe sans boucle ; un couple source → cible n'a qu'un coefficient ; un multiplicateur relie deux variables de même unité.
+      x-permission: pigrb.methode.gerer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModeleSimulationSaisie' }
+      responses:
+        '201':
+          description: Modèle créé
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModeleSimulation' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /modeles-simulation/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Simulations]
+      summary: Détail d'un modèle avec ses coefficients
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Modèle
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModeleSimulation' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Simulations]
+      summary: Modifier ou archiver un modèle ; « coefficients » remplace toute la liste
+      description: Les versions déjà exécutées gardent la copie des coefficients qu'elles ont utilisés.
+      x-permission: pigrb.methode.gerer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModeleSimulationModification' }
+      responses:
+        '200':
+          description: Modèle modifié
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModeleSimulation' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /simulations:
+    get:
+      tags: [Simulations]
+      summary: Simulations (un brouillon n'est visible que de son auteur)
+      x-permission: pigrb.risque.consulter
+      parameters:
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutSimulation' } }
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/TypeSimulation' } }
+        - { name: fiche, in: query, description: Simulations liées à cette fiche, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/ParPage' }
+      responses:
+        '200':
+          description: Page de simulations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [donnees, meta, peut_executer]
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/SimulationResume' } }
+                  meta: { $ref: '#/components/schemas/MetaPagination' }
+                  peut_executer: { type: boolean }
+    post:
+      tags: [Simulations]
+      summary: Créer une simulation en brouillon (chocs, hypothèses, risques liés)
+      x-permission: pigrb.simulation.executer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SimulationSaisie' }
+      responses:
+        '201':
+          description: Simulation créée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Simulation' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /simulations/{uuid}:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    get:
+      tags: [Simulations]
+      summary: Détail d'une simulation, avec les résultats de la version validée (sinon de la dernière)
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Simulation
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Simulation' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Simulations]
+      summary: Modifier un brouillon (auteur) ; chocs, hypothèses et risques remplacent les listes ; à réexécuter ensuite
+      x-permission: pigrb.simulation.executer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SimulationModification' }
+      responses:
+        '200':
+          description: Simulation modifiée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Simulation' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Simulation qui n'est plus en brouillon }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+    delete:
+      tags: [Simulations]
+      summary: Supprimer un brouillon (auteur), avec ses versions
+      x-permission: pigrb.simulation.executer
+      responses:
+        '204': { description: Simulation supprimée }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Simulation qui n'est plus en brouillon }
+
+  /simulations/{uuid}/executions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Simulations]
+      summary: Exécuter un brouillon (auteur) ; crée une nouvelle version figée
+      description: |
+        Valeurs de référence : hypothèse de la simulation, sinon donnée retenue (unique ou arbitrée), sinon
+        NON_CALCULABLE avec la raison. La version garde une copie des coefficients, des chocs, des hypothèses
+        et de l'origine de chaque référence.
+      x-permission: pigrb.simulation.executer
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      responses:
+        '201':
+          description: Simulation à jour, avec les résultats de la nouvelle version
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Simulation' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Simulation qui n'est plus en brouillon }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /simulations/{uuid}/transitions:
+    parameters: [ { $ref: '#/components/parameters/Uuid' } ]
+    post:
+      tags: [Simulations]
+      summary: Soumettre, valider, rejeter (motif obligatoire) ou reprendre une simulation
+      description: L'auteur soumet (après une exécution à jour) et reprend ; une autre personne valide ou rejette. Valider fige la dernière version comme version validée.
+      x-permission: pigrb.simulation.executer | pigrb.simulation.valider
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { $ref: '#/components/schemas/ActionSimulation' }
+                motif: { type: string, maxLength: 2000 }
+      responses:
+        '200':
+          description: Simulation à jour
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Simulation' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Action impossible au statut actuel }
+        '412': { $ref: '#/components/responses/VersionDepassee' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '428': { description: En-tête If-Match absent }
+
+  /simulations/{uuid}/versions/{numero}:
+    parameters:
+      - { $ref: '#/components/parameters/Uuid' }
+      - { name: numero, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Simulations]
+      summary: Une version figée (paramètres copiés, résultats, ratios)
+      x-permission: pigrb.risque.consulter
+      responses:
+        '200':
+          description: Version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionSimulation' }
+        '404': { $ref: '#/components/responses/Introuvable' }
 
 components:
   securitySchemes:
@@ -2433,3 +2686,373 @@ components:
             properties:
               periode: { type: string }
               valeurs: { type: object, additionalProperties: { $ref: '#/components/schemas/ResultatCalcul' } }
+
+    TypeCoefficient:
+      type: string
+      enum: [ELASTICITE, SENSIBILITE, MULTIPLICATEUR, DIRECT]
+    AgregationModele:
+      type: string
+      enum: [ADDITIF, MULTIPLICATIF]
+    TypeSimulation:
+      type: string
+      enum: [SCENARIO, TEST_RESISTANCE]
+    StatutSimulation:
+      type: string
+      enum: [BROUILLON, SOUMISE, VALIDEE, REJETEE]
+    ActionSimulation:
+      type: string
+      enum: [soumettre, valider, rejeter, reprendre]
+    ModeChoc:
+      type: string
+      enum: [ABSOLU, RELATIF]
+    ProfilChoc:
+      type: string
+      description: PONCTUEL = l'année de début seulement ; PERMANENT = de l'année de début à l'année de fin (ou à la fin de la simulation) ; PROGRESSIF = montée linéaire de 0 à 100 % entre début et fin, puis 100 %
+      enum: [PONCTUEL, PERMANENT, PROGRESSIF]
+
+    CatalogueSimulations:
+      type: object
+      required: [modeles, variables, types, types_coefficient, modes, profils, agregations, peut_executer, peut_valider, peut_gerer_modeles]
+      properties:
+        modeles: { type: array, items: { $ref: '#/components/schemas/ModeleSimulationResume' }, description: Modèles actifs }
+        variables: { type: array, items: { $ref: '#/components/schemas/VariableEconomique' } }
+        types: { type: object, additionalProperties: { type: string }, description: code => libellé }
+        types_coefficient:
+          type: object
+          description: code => libellé et formule
+          additionalProperties:
+            type: object
+            required: [libelle, formule]
+            properties:
+              libelle: { type: string }
+              formule: { type: string }
+        modes: { type: object, additionalProperties: { type: string } }
+        profils: { type: object, additionalProperties: { type: string } }
+        agregations: { type: object, additionalProperties: { type: string } }
+        peut_executer: { type: boolean }
+        peut_valider: { type: boolean }
+        peut_gerer_modeles: { type: boolean }
+
+    CoefficientSaisie:
+      type: object
+      required: [variable_source, variable_cible, type, valeur]
+      properties:
+        variable_source: { type: string }
+        variable_cible: { type: string }
+        type: { $ref: '#/components/schemas/TypeCoefficient' }
+        valeur: { type: [number, string], description: 'Nombre ; virgule décimale admise' }
+        retard: { type: integer, minimum: 0, maximum: 10, description: Années entre la variation de la source et son effet }
+        justification: { type: [string, 'null'], maxLength: 2000 }
+        origine: { type: [string, 'null'], maxLength: 500, description: Source de l'estimation }
+        statut: { type: string, enum: [PROVISOIRE, VALIDE] }
+    Coefficient:
+      type: object
+      required: [uuid, variable_source, variable_cible, type, valeur, retard, justification, origine, statut]
+      properties:
+        uuid: { type: string, format: uuid }
+        variable_source: { type: string }
+        variable_cible: { type: string }
+        type: { $ref: '#/components/schemas/TypeCoefficient' }
+        valeur: { type: number }
+        retard: { type: integer }
+        justification: { type: [string, 'null'] }
+        origine: { type: [string, 'null'] }
+        statut: { type: string, enum: [PROVISOIRE, VALIDE] }
+    ModeleSimulationSaisie:
+      type: object
+      required: [code, libelle, agregation]
+      properties:
+        code: { type: string, pattern: '^[A-Z0-9_]{1,30}$' }
+        libelle: { type: string, minLength: 3, maxLength: 200 }
+        description: { type: [string, 'null'], maxLength: 5000 }
+        agregation: { $ref: '#/components/schemas/AgregationModele' }
+        coefficients: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/CoefficientSaisie' } }
+    ModeleSimulationModification:
+      type: object
+      minProperties: 1
+      properties:
+        libelle: { type: string, minLength: 3, maxLength: 200 }
+        description: { type: [string, 'null'], maxLength: 5000 }
+        agregation: { $ref: '#/components/schemas/AgregationModele' }
+        statut: { type: string, enum: [ACTIF, ARCHIVE] }
+        coefficients: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/CoefficientSaisie' } }
+    ModeleSimulationResume:
+      type: object
+      required: [uuid, code, libelle, description, agregation, statut, nombre_coefficients, modifie_le]
+      properties:
+        uuid: { type: string, format: uuid }
+        code: { type: string }
+        libelle: { type: string }
+        description: { type: [string, 'null'] }
+        agregation: { $ref: '#/components/schemas/AgregationModele' }
+        statut: { type: string, enum: [ACTIF, ARCHIVE] }
+        nombre_coefficients: { type: integer }
+        modifie_le: { type: string, format: date-time }
+    ModeleSimulation:
+      allOf:
+        - $ref: '#/components/schemas/ModeleSimulationResume'
+        - type: object
+          required: [auteur, modifie_par, coefficients, version]
+          properties:
+            auteur: { type: [string, 'null'] }
+            modifie_par: { type: [string, 'null'] }
+            coefficients: { type: array, items: { $ref: '#/components/schemas/Coefficient' } }
+            version: { type: integer }
+
+    ChocSaisie:
+      type: object
+      required: [variable, mode, valeur, profil, annee_debut]
+      properties:
+        variable: { type: string }
+        mode: { $ref: '#/components/schemas/ModeChoc' }
+        valeur: { type: [number, string], description: 'Non nul ; en % pour RELATIF, en unités de la variable pour ABSOLU' }
+        profil: { $ref: '#/components/schemas/ProfilChoc' }
+        annee_debut: { type: integer }
+        annee_fin: { type: [integer, 'null'], description: Obligatoire pour PROGRESSIF }
+        commentaire: { type: [string, 'null'], maxLength: 1000 }
+    Choc:
+      allOf:
+        - $ref: '#/components/schemas/ChocSaisie'
+        - type: object
+          required: [uuid, valeur, annee_fin, commentaire]
+          properties:
+            uuid: { type: string, format: uuid }
+            valeur: { type: number }
+    HypotheseSaisie:
+      type: object
+      required: [variable, annee, valeur]
+      properties:
+        variable: { type: string }
+        annee: { type: integer }
+        valeur: { type: [number, string] }
+        justification: { type: [string, 'null'], maxLength: 2000 }
+    Hypothese:
+      allOf:
+        - $ref: '#/components/schemas/HypotheseSaisie'
+        - type: object
+          required: [uuid, valeur, justification]
+          properties:
+            uuid: { type: string, format: uuid }
+            valeur: { type: number }
+    SimulationSaisie:
+      type: object
+      required: [intitule, type, modele_code, annee_debut, annee_fin]
+      properties:
+        intitule: { type: string, minLength: 5, maxLength: 255 }
+        description: { type: [string, 'null'], maxLength: 10000 }
+        type: { $ref: '#/components/schemas/TypeSimulation' }
+        modele_code: { type: string, description: Modèle actif }
+        annee_debut: { type: integer, minimum: 1990, maximum: 2100 }
+        annee_fin: { type: integer, minimum: 1990, maximum: 2100, description: 16 années au plus }
+        chocs: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/ChocSaisie' } }
+        hypotheses: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/HypotheseSaisie' } }
+        risques: { type: array, maxItems: 50, items: { type: string, format: uuid }, description: Fiches hors brouillon }
+    SimulationModification:
+      type: object
+      minProperties: 1
+      properties:
+        intitule: { type: string, minLength: 5, maxLength: 255 }
+        description: { type: [string, 'null'], maxLength: 10000 }
+        type: { $ref: '#/components/schemas/TypeSimulation' }
+        modele_code: { type: string }
+        annee_debut: { type: integer, minimum: 1990, maximum: 2100 }
+        annee_fin: { type: integer, minimum: 1990, maximum: 2100 }
+        chocs: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/ChocSaisie' } }
+        hypotheses: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/HypotheseSaisie' } }
+        risques: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+    SimulationResume:
+      type: object
+      required: [uuid, reference, intitule, type, modele, annee_debut, annee_fin, statut, a_executer, derniere_execution, nombre_versions, auteur, cree_le]
+      properties:
+        uuid: { type: string, format: uuid }
+        reference: { type: string, description: SIM-AAAA-NNNN }
+        intitule: { type: string }
+        type: { $ref: '#/components/schemas/TypeSimulation' }
+        modele:
+          type: object
+          required: [code, libelle]
+          properties:
+            code: { type: string }
+            libelle: { type: string }
+        annee_debut: { type: integer }
+        annee_fin: { type: integer }
+        statut: { $ref: '#/components/schemas/StatutSimulation' }
+        a_executer: { type: boolean, description: Modifiée depuis la dernière exécution (ou jamais exécutée) }
+        derniere_execution: { type: [string, 'null'], format: date-time }
+        nombre_versions: { type: integer }
+        auteur: { type: [string, 'null'] }
+        cree_le: { type: string, format: date-time }
+    Simulation:
+      allOf:
+        - $ref: '#/components/schemas/SimulationResume'
+        - type: object
+          required: [description, chocs, hypotheses, risques, soumise_le, decide_par, decide_le, motif, version_validee, versions, resultats, historique, actions, version]
+          properties:
+            description: { type: [string, 'null'] }
+            chocs: { type: array, items: { $ref: '#/components/schemas/Choc' } }
+            hypotheses: { type: array, items: { $ref: '#/components/schemas/Hypothese' } }
+            risques:
+              type: array
+              items:
+                type: object
+                required: [uuid, reference, intitule]
+                properties:
+                  uuid: { type: string, format: uuid }
+                  reference: { type: string }
+                  intitule: { type: string }
+            soumise_le: { type: [string, 'null'], format: date-time }
+            decide_par: { type: [string, 'null'] }
+            decide_le: { type: [string, 'null'], format: date-time }
+            motif: { type: [string, 'null'], description: Motif du dernier rejet }
+            version_validee: { type: [integer, 'null'] }
+            versions:
+              type: array
+              description: De la plus récente à la plus ancienne
+              items:
+                type: object
+                required: [numero, executee_le, executee_par, non_calculables]
+                properties:
+                  numero: { type: integer }
+                  executee_le: { type: string, format: date-time }
+                  executee_par: { type: [string, 'null'] }
+                  non_calculables: { type: integer }
+            resultats: { oneOf: [ { $ref: '#/components/schemas/VersionSimulation' }, { type: 'null' } ], description: 'Version validée, sinon la dernière' }
+            historique:
+              type: array
+              items:
+                type: object
+                required: [action, statut_avant, statut_apres, commentaire, acteur, horodatage]
+                properties:
+                  action: { type: string }
+                  statut_avant: { type: [string, 'null'] }
+                  statut_apres: { type: string }
+                  commentaire: { type: [string, 'null'] }
+                  acteur: { type: [string, 'null'] }
+                  horodatage: { type: string, format: date-time }
+            actions:
+              type: array
+              items: { type: string, enum: [modifier, executer, supprimer, soumettre, valider, rejeter, reprendre] }
+            version: { type: integer }
+
+    ResultatAnnuelSimulation:
+      type: object
+      description: Valeur simulée d'une année, ou NON_CALCULABLE avec la raison (jamais zéro par défaut)
+      required: [annee, reference, simulee, ecart, ecart_pourcent, statut, raison, contributions]
+      properties:
+        annee: { type: integer }
+        reference: { type: [number, 'null'] }
+        simulee: { type: [number, 'null'] }
+        ecart: { type: [number, 'null'] }
+        ecart_pourcent: { type: [number, 'null'], description: null si la référence est nulle }
+        statut: { type: string, enum: [CALCULE, NON_CALCULABLE] }
+        raison: { type: [string, 'null'] }
+        contributions:
+          type: array
+          description: Effet transmis par chaque coefficient entrant
+          items:
+            type: object
+            required: [source, type, retard, effet]
+            properties:
+              source: { type: string }
+              type: { $ref: '#/components/schemas/TypeCoefficient' }
+              retard: { type: integer }
+              effet: { type: number }
+    IndicateurSimulation:
+      type: object
+      required: [code, libelle, unite, formule, annees]
+      properties:
+        code: { type: string, enum: [recettes_pib, depenses_pib, solde_pib, dette_pib] }
+        libelle: { type: string }
+        unite: { type: string }
+        formule: { type: string }
+        annees:
+          type: array
+          items:
+            type: object
+            required: [annee, reference, simulee, ecart_points]
+            properties:
+              annee: { type: integer }
+              reference: { $ref: '#/components/schemas/ResultatCalcul' }
+              simulee: { $ref: '#/components/schemas/ResultatCalcul' }
+              ecart_points: { type: [number, 'null'] }
+    VersionSimulation:
+      type: object
+      required: [numero, executee_le, executee_par, non_calculables, parametres, variables, indicateurs]
+      properties:
+        numero: { type: integer }
+        executee_le: { type: string, format: date-time }
+        executee_par: { type: [string, 'null'] }
+        non_calculables: { type: integer }
+        parametres:
+          type: object
+          description: Copie figée à l'exécution
+          required: [annees, modele, coefficients, chocs, hypotheses, references]
+          properties:
+            annees: { type: array, items: { type: integer }, minItems: 2, maxItems: 2 }
+            modele:
+              type: object
+              required: [code, libelle, agregation, version]
+              properties:
+                code: { type: string }
+                libelle: { type: string }
+                agregation: { $ref: '#/components/schemas/AgregationModele' }
+                version: { type: integer }
+            coefficients:
+              type: array
+              items:
+                type: object
+                required: [variable_source, variable_cible, type, valeur, retard, statut, justification, origine]
+                properties:
+                  variable_source: { type: string }
+                  variable_cible: { type: string }
+                  type: { $ref: '#/components/schemas/TypeCoefficient' }
+                  valeur: { type: number }
+                  retard: { type: integer }
+                  statut: { type: string }
+                  justification: { type: [string, 'null'] }
+                  origine: { type: [string, 'null'] }
+            chocs:
+              type: array
+              items:
+                type: object
+                required: [variable, mode, valeur, profil, annee_debut, annee_fin, commentaire]
+                properties:
+                  variable: { type: string }
+                  mode: { $ref: '#/components/schemas/ModeChoc' }
+                  valeur: { type: number }
+                  profil: { $ref: '#/components/schemas/ProfilChoc' }
+                  annee_debut: { type: integer }
+                  annee_fin: { type: [integer, 'null'] }
+                  commentaire: { type: [string, 'null'] }
+            hypotheses:
+              type: array
+              items:
+                type: object
+                required: [variable, annee, valeur, justification]
+                properties:
+                  variable: { type: string }
+                  annee: { type: integer }
+                  valeur: { type: number }
+                  justification: { type: [string, 'null'] }
+            references:
+              type: array
+              description: Origine de chaque valeur de référence
+              items:
+                type: object
+                required: [variable, annee, valeur, origine, detail]
+                properties:
+                  variable: { type: string }
+                  annee: { type: integer }
+                  valeur: { type: [number, 'null'] }
+                  origine: { type: string, enum: [HYPOTHESE, DONNEE_RETENUE, ABSENTE] }
+                  detail: { type: [string, 'null'] }
+        variables:
+          type: array
+          description: Variables touchées par les chocs, et leurs valeurs par année
+          items:
+            type: object
+            required: [variable, annees]
+            properties:
+              variable: { $ref: '#/components/schemas/VariableEconomique' }
+              annees: { type: array, items: { $ref: '#/components/schemas/ResultatAnnuelSimulation' } }
+        indicateurs: { type: array, items: { $ref: '#/components/schemas/IndicateurSimulation' } }

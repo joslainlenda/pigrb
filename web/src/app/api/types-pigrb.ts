@@ -93,3 +93,34 @@ export type IndicateursDonnees = Schemas['IndicateursDonnees'];
 /** Réponse de GET /jeux-donnees : page et droit de saisir. */
 export type ListeJeux =
   paths['/jeux-donnees']['get']['responses']['200']['content']['application/json'];
+export type TypeCoefficient = Schemas['TypeCoefficient'];
+export type AgregationModele = Schemas['AgregationModele'];
+export type TypeSimulation = Schemas['TypeSimulation'];
+export type StatutSimulation = Schemas['StatutSimulation'];
+export type ActionSimulation = Schemas['ActionSimulation'];
+export type ModeChoc = Schemas['ModeChoc'];
+export type ProfilChoc = Schemas['ProfilChoc'];
+export type CatalogueSimulations = Schemas['CatalogueSimulations'];
+export type CoefficientSaisie = Schemas['CoefficientSaisie'];
+export type Coefficient = Schemas['Coefficient'];
+export type ModeleSimulationSaisie = Schemas['ModeleSimulationSaisie'];
+export type ModeleSimulationModification = Schemas['ModeleSimulationModification'];
+export type ModeleSimulationResume = Schemas['ModeleSimulationResume'];
+export type ModeleSimulation = Schemas['ModeleSimulation'];
+export type ChocSaisie = Schemas['ChocSaisie'];
+export type Choc = Schemas['Choc'];
+export type HypotheseSaisie = Schemas['HypotheseSaisie'];
+export type Hypothese = Schemas['Hypothese'];
+export type SimulationSaisie = Schemas['SimulationSaisie'];
+export type SimulationModification = Schemas['SimulationModification'];
+export type SimulationResume = Schemas['SimulationResume'];
+export type Simulation = Schemas['Simulation'];
+export type ResultatAnnuelSimulation = Schemas['ResultatAnnuelSimulation'];
+export type IndicateurSimulation = Schemas['IndicateurSimulation'];
+export type VersionSimulation = Schemas['VersionSimulation'];
+/** Réponse de GET /modeles-simulation : modèles et droit de les gérer. */
+export type ListeModeles =
+  paths['/modeles-simulation']['get']['responses']['200']['content']['application/json'];
+/** Réponse de GET /simulations : page et droit d'exécuter. */
+export type ListeSimulations =
+  paths['/simulations']['get']['responses']['200']['content']['application/json'];

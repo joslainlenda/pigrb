@@ -15,10 +15,14 @@ use App\Modules\Pigrb\Donnees\CycleJeu;
 use App\Modules\Pigrb\Donnees\DonneesRetenues;
 use App\Modules\Pigrb\Evaluation\CycleEvaluation;
 use App\Modules\Pigrb\Mesures\GestionMesures;
+use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\JeuDonnees;
+use App\Modules\Pigrb\Models\ModeleSimulation;
 use App\Modules\Pigrb\Models\VariableEconomique;
 use App\Modules\Pigrb\Registre\CycleFiche;
 use App\Modules\Pigrb\Registre\SourcesFiche;
+use App\Modules\Pigrb\Simulations\CycleSimulation;
+use App\Modules\Pigrb\Simulations\GestionModeles;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -42,6 +46,8 @@ final class ChargementDemonstration
         private readonly ControleAlertes $alertes,
         private readonly CycleJeu $jeux,
         private readonly DonneesRetenues $retenues,
+        private readonly GestionModeles $modeles,
+        private readonly CycleSimulation $simulations,
     ) {}
 
     public function dejaCharge(): bool
@@ -69,10 +75,31 @@ final class ChargementDemonstration
         return $jeux;
     }
 
-    /** @return array{fiches: int, evaluations: int, mesures: int, alertes: int, jeux: int} */
+    /** Modèle et simulations de démonstration absents (jeu chargé avant l'étape 5f). */
+    public function simulationsManquantes(): bool
+    {
+        return $this->dejaCharge() && ! ModeleSimulation::query()->where('code', JeuDemonstration::MODELE['code'])->exists();
+    }
+
+    /** Charge le seul modèle et les simulations, au nom des comptes de démonstration (créés au besoin). */
+    public function chargerSimulations(): int
+    {
+        $comptes = [];
+        foreach ([['PIGRB_ADMIN', 'Administrateur', 'DIV-RB', 'CB'], ['PIGRB_ANALYSTE', 'Analyste', 'BUR-RB-SPEC', 'CB'], ['PIGRB_SUPERVISEUR', 'Superviseur', 'DIV-RB', 'CD']] as [$role, $prenom, $structure, $grade]) {
+            $comptes[] = CompteUtilisateur::query()->whereHas('agent', fn ($q) => $q->where('email', strtolower($prenom).'@'.self::DOMAINE))->first()
+                ?? $this->compte($role, $prenom, $structure, $grade);
+        }
+        $precedent = Auth::user();
+        $nombre = DB::transaction(fn (): int => $this->simulations(...$comptes));
+        $precedent === null ? Auth::forgetUser() : Auth::setUser($precedent);
+
+        return $nombre;
+    }
+
+    /** @return array{fiches: int, evaluations: int, mesures: int, alertes: int, jeux: int, simulations: int} */
     public function charger(): array
     {
-        $bilan = ['fiches' => 0, 'evaluations' => 0, 'mesures' => 0, 'alertes' => 0, 'jeux' => 0];
+        $bilan = ['fiches' => 0, 'evaluations' => 0, 'mesures' => 0, 'alertes' => 0, 'jeux' => 0, 'simulations' => 0];
         $precedent = Auth::user();
 
         DB::transaction(function () use (&$bilan): void {
@@ -179,6 +206,8 @@ final class ChargementDemonstration
             }
 
             $bilan['jeux'] = $this->donnees($saisie, $analyste, $superviseur);
+            $administrateur = $this->compte('PIGRB_ADMIN', 'Administrateur', 'DIV-RB', 'CB');
+            $bilan['simulations'] = $this->simulations($administrateur, $analyste, $superviseur);
         });
 
         $bilan['alertes'] = $this->alertes->executer()['nouvelles'];
@@ -230,6 +259,44 @@ final class ChargementDemonstration
         }
 
         return count($jeux);
+    }
+
+    /** Modèle de transmission fictif et simulations exécutées (l'une validée, l'autre en brouillon). */
+    private function simulations(CompteUtilisateur $administrateur, CompteUtilisateur $analyste, CompteUtilisateur $superviseur): int
+    {
+        Auth::setUser($administrateur);
+        $this->modeles->creer($administrateur, JeuDemonstration::MODELE);
+
+        foreach (JeuDemonstration::SIMULATIONS as $s) {
+            $hypotheses = [];
+            // Les deux simulations couvrent 2026-2028 : les hypothèses (2027 et 2028) sont toutes dans la période.
+            foreach (JeuDemonstration::HYPOTHESES as $variable => $valeurs) {
+                foreach ($valeurs as $annee => $valeur) {
+                    $hypotheses[] = ['variable' => $variable, 'annee' => $annee, 'valeur' => $valeur, 'justification' => 'Hypothèse fictive au-delà des séries (démonstration).'];
+                }
+            }
+            $risque = FicheRisque::query()->where('intitule', $s['risque'])->where('statut_circuit', '!=', 'BROUILLON')->value('uuid');
+            Auth::setUser($analyste);
+            $simulation = $this->simulations->creer($analyste, [
+                'intitule' => $s['intitule'],
+                'description' => $s['description'].' Données de démonstration fictives.',
+                'type' => $s['type'],
+                'modele_code' => JeuDemonstration::MODELE['code'],
+                'annee_debut' => $s['debut'],
+                'annee_fin' => $s['fin'],
+                'chocs' => $s['chocs'],
+                'hypotheses' => $hypotheses,
+                'risques' => $risque === null ? [] : [$risque],
+            ]);
+            $this->simulations->executer($analyste, $simulation->refresh());
+            if ($s['valider']) {
+                $this->simulations->transition($analyste, $simulation->refresh(), 'soumettre', null);
+                Auth::setUser($superviseur);
+                $this->simulations->transition($superviseur, $simulation->refresh(), 'valider', null);
+            }
+        }
+
+        return count(JeuDemonstration::SIMULATIONS);
     }
 
     /** Compte de démonstration titulaire de $role sur toute la DEAMB. */

@@ -2372,6 +2372,568 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/simulations/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Modèles actifs, variables, types de coefficient, modes, profils et droits de l'utilisateur */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogueSimulations"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/modeles-simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Modèles de transmission (actifs et archivés) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Modèles */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            donnees: components["schemas"]["ModeleSimulationResume"][];
+                            peut_gerer: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Créer un modèle et ses coefficients (aucun coefficient par défaut)
+         * @description Les coefficients forment un graphe sans boucle ; un couple source → cible n'a qu'un coefficient ; un multiplicateur relie deux variables de même unité.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ModeleSimulationSaisie"];
+                };
+            };
+            responses: {
+                /** @description Modèle créé */
+                201: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ModeleSimulation"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/modeles-simulation/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** Détail d'un modèle avec ses coefficients */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Modèle */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ModeleSimulation"];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier ou archiver un modèle ; « coefficients » remplace toute la liste
+         * @description Les versions déjà exécutées gardent la copie des coefficients qu'elles ont utilisés.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ModeleSimulationModification"];
+                };
+            };
+            responses: {
+                /** @description Modèle modifié */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ModeleSimulation"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/simulations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Simulations (un brouillon n'est visible que de son auteur) */
+        get: {
+            parameters: {
+                query?: {
+                    statut?: components["schemas"]["StatutSimulation"];
+                    type?: components["schemas"]["TypeSimulation"];
+                    /** @description Simulations liées à cette fiche */
+                    fiche?: string;
+                    page?: components["parameters"]["Page"];
+                    par_page?: components["parameters"]["ParPage"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page de simulations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            donnees: components["schemas"]["SimulationResume"][];
+                            meta: components["schemas"]["MetaPagination"];
+                            peut_executer: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Créer une simulation en brouillon (chocs, hypothèses, risques liés) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SimulationSaisie"];
+                };
+            };
+            responses: {
+                /** @description Simulation créée */
+                201: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Simulation"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/simulations/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** Détail d'une simulation, avec les résultats de la version validée (sinon de la dernière) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Simulation */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Simulation"];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Supprimer un brouillon (auteur), avec ses versions */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Simulation supprimée */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Simulation qui n'est plus en brouillon */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Modifier un brouillon (auteur) ; chocs, hypothèses et risques remplacent les listes ; à réexécuter ensuite */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SimulationModification"];
+                };
+            };
+            responses: {
+                /** @description Simulation modifiée */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Simulation"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Simulation qui n'est plus en brouillon */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/simulations/{uuid}/executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exécuter un brouillon (auteur) ; crée une nouvelle version figée
+         * @description Valeurs de référence : hypothèse de la simulation, sinon donnée retenue (unique ou arbitrée), sinon
+         *     NON_CALCULABLE avec la raison. La version garde une copie des coefficients, des chocs, des hypothèses
+         *     et de l'origine de chaque référence.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Simulation à jour, avec les résultats de la nouvelle version */
+                201: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Simulation"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Simulation qui n'est plus en brouillon */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/simulations/{uuid}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Soumettre, valider, rejeter (motif obligatoire) ou reprendre une simulation
+         * @description L'auteur soumet (après une exécution à jour) et reprend ; une autre personne valide ou rejette. Valider fige la dernière version comme version validée.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        action: components["schemas"]["ActionSimulation"];
+                        motif?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Simulation à jour */
+                200: {
+                    headers: {
+                        ETag: components["headers"]["ETag"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Simulation"];
+                    };
+                };
+                403: components["responses"]["Interdit"];
+                404: components["responses"]["Introuvable"];
+                /** @description Action impossible au statut actuel */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                412: components["responses"]["VersionDepassee"];
+                422: components["responses"]["Validation"];
+                /** @description En-tête If-Match absent */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/simulations/{uuid}/versions/{numero}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: components["parameters"]["Uuid"];
+                numero: number;
+            };
+            cookie?: never;
+        };
+        /** Une version figée (paramètres copiés, résultats, ratios) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uuid: components["parameters"]["Uuid"];
+                    numero: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Version */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VersionSimulation"];
+                    };
+                };
+                404: components["responses"]["Introuvable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3477,6 +4039,316 @@ export interface components {
                     [key: string]: components["schemas"]["ResultatCalcul"];
                 };
             }[];
+        };
+        /** @enum {string} */
+        TypeCoefficient: "ELASTICITE" | "SENSIBILITE" | "MULTIPLICATEUR" | "DIRECT";
+        /** @enum {string} */
+        AgregationModele: "ADDITIF" | "MULTIPLICATIF";
+        /** @enum {string} */
+        TypeSimulation: "SCENARIO" | "TEST_RESISTANCE";
+        /** @enum {string} */
+        StatutSimulation: "BROUILLON" | "SOUMISE" | "VALIDEE" | "REJETEE";
+        /** @enum {string} */
+        ActionSimulation: "soumettre" | "valider" | "rejeter" | "reprendre";
+        /** @enum {string} */
+        ModeChoc: "ABSOLU" | "RELATIF";
+        /**
+         * @description PONCTUEL = l'année de début seulement ; PERMANENT = de l'année de début à l'année de fin (ou à la fin de la simulation) ; PROGRESSIF = montée linéaire de 0 à 100 % entre début et fin, puis 100 %
+         * @enum {string}
+         */
+        ProfilChoc: "PONCTUEL" | "PERMANENT" | "PROGRESSIF";
+        CatalogueSimulations: {
+            /** @description Modèles actifs */
+            modeles: components["schemas"]["ModeleSimulationResume"][];
+            variables: components["schemas"]["VariableEconomique"][];
+            /** @description code => libellé */
+            types: {
+                [key: string]: string;
+            };
+            /** @description code => libellé et formule */
+            types_coefficient: {
+                [key: string]: {
+                    libelle: string;
+                    formule: string;
+                };
+            };
+            modes: {
+                [key: string]: string;
+            };
+            profils: {
+                [key: string]: string;
+            };
+            agregations: {
+                [key: string]: string;
+            };
+            peut_executer: boolean;
+            peut_valider: boolean;
+            peut_gerer_modeles: boolean;
+        };
+        CoefficientSaisie: {
+            variable_source: string;
+            variable_cible: string;
+            type: components["schemas"]["TypeCoefficient"];
+            /** @description Nombre ; virgule décimale admise */
+            valeur: number | string;
+            /** @description Années entre la variation de la source et son effet */
+            retard?: number;
+            justification?: string | null;
+            /** @description Source de l'estimation */
+            origine?: string | null;
+            /** @enum {string} */
+            statut?: "PROVISOIRE" | "VALIDE";
+        };
+        Coefficient: {
+            /** Format: uuid */
+            uuid: string;
+            variable_source: string;
+            variable_cible: string;
+            type: components["schemas"]["TypeCoefficient"];
+            valeur: number;
+            retard: number;
+            justification: string | null;
+            origine: string | null;
+            /** @enum {string} */
+            statut: "PROVISOIRE" | "VALIDE";
+        };
+        ModeleSimulationSaisie: {
+            code: string;
+            libelle: string;
+            description?: string | null;
+            agregation: components["schemas"]["AgregationModele"];
+            coefficients?: components["schemas"]["CoefficientSaisie"][];
+        };
+        ModeleSimulationModification: {
+            libelle?: string;
+            description?: string | null;
+            agregation?: components["schemas"]["AgregationModele"];
+            /** @enum {string} */
+            statut?: "ACTIF" | "ARCHIVE";
+            coefficients?: components["schemas"]["CoefficientSaisie"][];
+        };
+        ModeleSimulationResume: {
+            /** Format: uuid */
+            uuid: string;
+            code: string;
+            libelle: string;
+            description: string | null;
+            agregation: components["schemas"]["AgregationModele"];
+            /** @enum {string} */
+            statut: "ACTIF" | "ARCHIVE";
+            nombre_coefficients: number;
+            /** Format: date-time */
+            modifie_le: string;
+        };
+        ModeleSimulation: components["schemas"]["ModeleSimulationResume"] & {
+            auteur: string | null;
+            modifie_par: string | null;
+            coefficients: components["schemas"]["Coefficient"][];
+            version: number;
+        };
+        ChocSaisie: {
+            variable: string;
+            mode: components["schemas"]["ModeChoc"];
+            /** @description Non nul ; en % pour RELATIF, en unités de la variable pour ABSOLU */
+            valeur: number | string;
+            profil: components["schemas"]["ProfilChoc"];
+            annee_debut: number;
+            /** @description Obligatoire pour PROGRESSIF */
+            annee_fin?: number | null;
+            commentaire?: string | null;
+        };
+        Choc: components["schemas"]["ChocSaisie"] & {
+            /** Format: uuid */
+            uuid: string;
+            valeur: number;
+        };
+        HypotheseSaisie: {
+            variable: string;
+            annee: number;
+            valeur: number | string;
+            justification?: string | null;
+        };
+        Hypothese: components["schemas"]["HypotheseSaisie"] & {
+            /** Format: uuid */
+            uuid: string;
+            valeur: number;
+        };
+        SimulationSaisie: {
+            intitule: string;
+            description?: string | null;
+            type: components["schemas"]["TypeSimulation"];
+            /** @description Modèle actif */
+            modele_code: string;
+            annee_debut: number;
+            /** @description 16 années au plus */
+            annee_fin: number;
+            chocs?: components["schemas"]["ChocSaisie"][];
+            hypotheses?: components["schemas"]["HypotheseSaisie"][];
+            /** @description Fiches hors brouillon */
+            risques?: string[];
+        };
+        SimulationModification: {
+            intitule?: string;
+            description?: string | null;
+            type?: components["schemas"]["TypeSimulation"];
+            modele_code?: string;
+            annee_debut?: number;
+            annee_fin?: number;
+            chocs?: components["schemas"]["ChocSaisie"][];
+            hypotheses?: components["schemas"]["HypotheseSaisie"][];
+            risques?: string[];
+        };
+        SimulationResume: {
+            /** Format: uuid */
+            uuid: string;
+            /** @description SIM-AAAA-NNNN */
+            reference: string;
+            intitule: string;
+            type: components["schemas"]["TypeSimulation"];
+            modele: {
+                code: string;
+                libelle: string;
+            };
+            annee_debut: number;
+            annee_fin: number;
+            statut: components["schemas"]["StatutSimulation"];
+            /** @description Modifiée depuis la dernière exécution (ou jamais exécutée) */
+            a_executer: boolean;
+            /** Format: date-time */
+            derniere_execution: string | null;
+            nombre_versions: number;
+            auteur: string | null;
+            /** Format: date-time */
+            cree_le: string;
+        };
+        Simulation: components["schemas"]["SimulationResume"] & {
+            description: string | null;
+            chocs: components["schemas"]["Choc"][];
+            hypotheses: components["schemas"]["Hypothese"][];
+            risques: {
+                /** Format: uuid */
+                uuid: string;
+                reference: string;
+                intitule: string;
+            }[];
+            /** Format: date-time */
+            soumise_le: string | null;
+            decide_par: string | null;
+            /** Format: date-time */
+            decide_le: string | null;
+            /** @description Motif du dernier rejet */
+            motif: string | null;
+            version_validee: number | null;
+            /** @description De la plus récente à la plus ancienne */
+            versions: {
+                numero: number;
+                /** Format: date-time */
+                executee_le: string;
+                executee_par: string | null;
+                non_calculables: number;
+            }[];
+            /** @description Version validée, sinon la dernière */
+            resultats: components["schemas"]["VersionSimulation"] | null;
+            historique: {
+                action: string;
+                statut_avant: string | null;
+                statut_apres: string;
+                commentaire: string | null;
+                acteur: string | null;
+                /** Format: date-time */
+                horodatage: string;
+            }[];
+            actions: ("modifier" | "executer" | "supprimer" | "soumettre" | "valider" | "rejeter" | "reprendre")[];
+            version: number;
+        };
+        /** @description Valeur simulée d'une année, ou NON_CALCULABLE avec la raison (jamais zéro par défaut) */
+        ResultatAnnuelSimulation: {
+            annee: number;
+            reference: number | null;
+            simulee: number | null;
+            ecart: number | null;
+            /** @description null si la référence est nulle */
+            ecart_pourcent: number | null;
+            /** @enum {string} */
+            statut: "CALCULE" | "NON_CALCULABLE";
+            raison: string | null;
+            /** @description Effet transmis par chaque coefficient entrant */
+            contributions: {
+                source: string;
+                type: components["schemas"]["TypeCoefficient"];
+                retard: number;
+                effet: number;
+            }[];
+        };
+        IndicateurSimulation: {
+            /** @enum {string} */
+            code: "recettes_pib" | "depenses_pib" | "solde_pib" | "dette_pib";
+            libelle: string;
+            unite: string;
+            formule: string;
+            annees: {
+                annee: number;
+                reference: components["schemas"]["ResultatCalcul"];
+                simulee: components["schemas"]["ResultatCalcul"];
+                ecart_points: number | null;
+            }[];
+        };
+        VersionSimulation: {
+            numero: number;
+            /** Format: date-time */
+            executee_le: string;
+            executee_par: string | null;
+            non_calculables: number;
+            /** @description Copie figée à l'exécution */
+            parametres: {
+                annees: number[];
+                modele: {
+                    code: string;
+                    libelle: string;
+                    agregation: components["schemas"]["AgregationModele"];
+                    version: number;
+                };
+                coefficients: {
+                    variable_source: string;
+                    variable_cible: string;
+                    type: components["schemas"]["TypeCoefficient"];
+                    valeur: number;
+                    retard: number;
+                    statut: string;
+                    justification: string | null;
+                    origine: string | null;
+                }[];
+                chocs: {
+                    variable: string;
+                    mode: components["schemas"]["ModeChoc"];
+                    valeur: number;
+                    profil: components["schemas"]["ProfilChoc"];
+                    annee_debut: number;
+                    annee_fin: number | null;
+                    commentaire: string | null;
+                }[];
+                hypotheses: {
+                    variable: string;
+                    annee: number;
+                    valeur: number;
+                    justification: string | null;
+                }[];
+                /** @description Origine de chaque valeur de référence */
+                references: {
+                    variable: string;
+                    annee: number;
+                    valeur: number | null;
+                    /** @enum {string} */
+                    origine: "HYPOTHESE" | "DONNEE_RETENUE" | "ABSENTE";
+                    detail: string | null;
+                }[];
+            };
+            /** @description Variables touchées par les chocs, et leurs valeurs par année */
+            variables: {
+                variable: components["schemas"]["VariableEconomique"];
+                annees: components["schemas"]["ResultatAnnuelSimulation"][];
+            }[];
+            indicateurs: components["schemas"]["IndicateurSimulation"][];
         };
     };
     responses: {

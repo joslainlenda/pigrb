@@ -8,6 +8,7 @@ use App\Modules\Pigrb\Http\Controllers\FicheRisqueController;
 use App\Modules\Pigrb\Http\Controllers\MesureController;
 use App\Modules\Pigrb\Http\Controllers\MethodeController;
 use App\Modules\Pigrb\Http\Controllers\NomenclatureController;
+use App\Modules\Pigrb\Http\Controllers\SimulationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -87,5 +88,23 @@ Route::middleware(['auth:sanctum', 'compte.actif', 'permission:pigrb.risque.cons
         Route::post('import', [DonneeController::class, 'importer'])->middleware('permission:pigrb.donnee.saisir')->name('import');
         Route::post('transitions', [DonneeController::class, 'transition'])
             ->middleware('permission:pigrb.donnee.saisir|pigrb.donnee.valider')->name('transitions');
+    });
+    // Étape 5f : modèles de transmission, simulations et tests de résistance.
+    Route::get('simulations/catalogue', [SimulationController::class, 'catalogue'])->name('simulations.catalogue');
+    Route::get('modeles-simulation', [SimulationController::class, 'modeles'])->name('modeles-simulation.index');
+    Route::post('modeles-simulation', [SimulationController::class, 'creerModele'])->middleware('permission:pigrb.methode.gerer')->name('modeles-simulation.store');
+    Route::get('modeles-simulation/{uuid}', [SimulationController::class, 'modele'])->whereUuid('uuid')->name('modeles-simulation.show');
+    Route::patch('modeles-simulation/{uuid}', [SimulationController::class, 'modifierModele'])->whereUuid('uuid')
+        ->middleware('permission:pigrb.methode.gerer')->name('modeles-simulation.update');
+    Route::get('simulations', [SimulationController::class, 'index'])->name('simulations.index');
+    Route::post('simulations', [SimulationController::class, 'store'])->middleware('permission:pigrb.simulation.executer')->name('simulations.store');
+    Route::prefix('simulations/{uuid}')->whereUuid('uuid')->name('simulations.')->group(function () {
+        Route::get('', [SimulationController::class, 'show'])->name('show');
+        Route::patch('', [SimulationController::class, 'update'])->middleware('permission:pigrb.simulation.executer')->name('update');
+        Route::delete('', [SimulationController::class, 'destroy'])->middleware('permission:pigrb.simulation.executer')->name('destroy');
+        Route::post('executions', [SimulationController::class, 'executer'])->middleware('permission:pigrb.simulation.executer')->name('executions');
+        Route::post('transitions', [SimulationController::class, 'transition'])
+            ->middleware('permission:pigrb.simulation.executer|pigrb.simulation.valider')->name('transitions');
+        Route::get('versions/{numero}', [SimulationController::class, 'version'])->whereNumber('numero')->name('versions.show');
     });
 });

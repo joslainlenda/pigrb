@@ -5,6 +5,8 @@ use App\Modules\Pigrb\Models\Evaluation;
 use App\Modules\Pigrb\Models\FicheRisque;
 use App\Modules\Pigrb\Models\JeuDonnees;
 use App\Modules\Pigrb\Models\MesureAttenuation;
+use App\Modules\Pigrb\Models\ModeleSimulation;
+use App\Modules\Pigrb\Models\Simulation;
 
 /*
  * Jeu de démonstration FICTIF du module PIGRB, chargé par les services du module.
@@ -38,6 +40,27 @@ it('charge les 20 risques de démonstration, une seule fois', function () {
     expect($indicateurs['croissance_reelle']['valeur'])->toEqual(5.69)
         ->and($indicateurs['dette_pib']['statut'])->toBe('NON_CALCULABLE');
 
+    // Simulations : modèle fictif, un test de résistance validé, un scénario en brouillon exécuté.
+    expect(ModeleSimulation::query()->where('code', 'DEMONSTRATION')->withCount('coefficients')->first()?->coefficients_count)->toBe(8)
+        ->and(Simulation::query()->where('statut', 'VALIDEE')->count())->toBe(1)
+        ->and(Simulation::query()->where('statut', 'BROUILLON')->where('a_executer', false)->count())->toBe(1);
+    $cuivre = Simulation::query()->where('statut', 'VALIDEE')->firstOrFail();
+    $detail = $this->getJson("/api/v1/pigrb/simulations/{$cuivre->uuid}")->assertOk();
+    $recettes = collect($detail->json('resultats.variables'))->firstWhere('variable.code', 'RECETTES_TOTALES')['annees'][0];
+    expect($recettes['simulee'])->toEqual(26402.5)
+        ->and($detail->json('resultats.non_calculables'))->toBe(0)
+        ->and($detail->json('risques.0.intitule'))->toBe('Baisse des cours du cuivre et du cobalt');
+
     $this->artisan('pigrb:demonstration')->expectsOutput('Le jeu de démonstration est déjà chargé.')->assertSuccessful();
     expect(FicheRisque::query()->count())->toBe(20);
+});
+
+it('ajoute les seules simulations à un jeu de démonstration chargé avant l\'étape 5f', function () {
+    $this->artisan('pigrb:demonstration')->assertSuccessful();
+    Simulation::query()->delete();
+    ModeleSimulation::query()->delete();
+
+    $this->artisan('pigrb:demonstration')->expectsOutput('Modèle et simulations de démonstration ajoutés : 2 simulations.')->assertSuccessful();
+    expect(Simulation::query()->count())->toBe(2)
+        ->and(FicheRisque::query()->count())->toBe(20);
 });

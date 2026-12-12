@@ -52,6 +52,63 @@ final class JeuDemonstration
         'COURS_COBALT' => [2023 => 33000, 2024 => 26000, 2025 => 24000],
     ];
 
+    /**
+     * Modèle de transmission FICTIF : coefficients inventés pour la démonstration, à ne jamais
+     * prendre pour des valeurs méthodologiques (elles sont à établir et valider par la DEAMB).
+     *
+     * @var array{code: string, libelle: string, description: string, agregation: string, coefficients: list<array{variable_source: string, variable_cible: string, type: string, valeur: float|int, retard: int, justification: string}>}
+     */
+    public const MODELE = [
+        'code' => 'DEMONSTRATION',
+        'libelle' => 'Modèle de transmission de démonstration',
+        'description' => 'Coefficients inventés pour la démonstration ; ils ne résultent d\'aucune estimation.',
+        'agregation' => 'ADDITIF',
+        'coefficients' => [
+            ['variable_source' => 'COURS_CUIVRE', 'variable_cible' => 'RECETTES_TOTALES', 'type' => 'ELASTICITE', 'valeur' => 0.35, 'retard' => 0, 'justification' => 'Valeur fictive (démonstration).'],
+            ['variable_source' => 'COURS_CUIVRE', 'variable_cible' => 'PIB_NOMINAL', 'type' => 'ELASTICITE', 'valeur' => 0.1, 'retard' => 0, 'justification' => 'Valeur fictive (démonstration).'],
+            ['variable_source' => 'TAUX_CHANGE_MOYEN', 'variable_cible' => 'DEPENSES_TOTALES', 'type' => 'ELASTICITE', 'valeur' => 0.25, 'retard' => 0, 'justification' => 'Valeur fictive (démonstration).'],
+            ['variable_source' => 'TAUX_CHANGE_MOYEN', 'variable_cible' => 'DETTE_PUBLIQUE', 'type' => 'ELASTICITE', 'valeur' => 0.4, 'retard' => 0, 'justification' => 'Part fictive de la dette en devises (démonstration).'],
+            ['variable_source' => 'COURS_PETROLE', 'variable_cible' => 'DEPENSES_TOTALES', 'type' => 'SENSIBILITE', 'valeur' => 12, 'retard' => 0, 'justification' => 'Valeur fictive (démonstration).'],
+            ['variable_source' => 'RECETTES_TOTALES', 'variable_cible' => 'SOLDE_BUDGETAIRE', 'type' => 'DIRECT', 'valeur' => 1, 'retard' => 0, 'justification' => 'Identité comptable : solde = recettes - dépenses.'],
+            ['variable_source' => 'DEPENSES_TOTALES', 'variable_cible' => 'SOLDE_BUDGETAIRE', 'type' => 'DIRECT', 'valeur' => -1, 'retard' => 0, 'justification' => 'Identité comptable : solde = recettes - dépenses.'],
+            ['variable_source' => 'SOLDE_BUDGETAIRE', 'variable_cible' => 'DETTE_PUBLIQUE', 'type' => 'DIRECT', 'valeur' => -1, 'retard' => 1, 'justification' => 'Déficit financé par l\'endettement, l\'année suivante (hypothèse fictive).'],
+        ],
+    ];
+
+    /** @var array<string, array<int, float|int>> Hypothèses FICTIVES au-delà des séries (2027 et 2028). */
+    public const HYPOTHESES = [
+        'PIB_NOMINAL' => [2027 => 196000, 2028 => 208000],
+        'COURS_CUIVRE' => [2027 => 9300, 2028 => 9400],
+        'TAUX_CHANGE_MOYEN' => [2027 => 3030, 2028 => 3100],
+        'RECETTES_TOTALES' => [2027 => 31500, 2028 => 33600],
+        'DEPENSES_TOTALES' => [2027 => 34900, 2028 => 37000],
+        'SOLDE_BUDGETAIRE' => [2027 => -3400, 2028 => -3400],
+        'DETTE_PUBLIQUE' => [2027 => 44400, 2028 => 47800],
+    ];
+
+    /**
+     * Simulations FICTIVES : la première validée, la seconde laissée en brouillon exécuté.
+     * risque : intitulé de la fiche du registre de démonstration à lier.
+     *
+     * @var list<array{intitule: string, description: string, type: string, debut: int, fin: int, risque: string, valider: bool, chocs: list<array{variable: string, mode: string, valeur: float|int, profil: string, annee_debut: int, annee_fin: ?int, commentaire: string}>}>
+     */
+    public const SIMULATIONS = [
+        [
+            'intitule' => 'Chute durable de 30 % du cours du cuivre',
+            'description' => 'Test de résistance de démonstration : le cuivre perd 30 % dès 2026 et ne se redresse pas.',
+            'type' => 'TEST_RESISTANCE', 'debut' => 2026, 'fin' => 2028,
+            'risque' => 'Baisse des cours du cuivre et du cobalt', 'valider' => true,
+            'chocs' => [['variable' => 'COURS_CUIVRE', 'mode' => 'RELATIF', 'valeur' => -30, 'profil' => 'PERMANENT', 'annee_debut' => 2026, 'annee_fin' => null, 'commentaire' => 'Choc fictif (démonstration).']],
+        ],
+        [
+            'intitule' => 'Dépréciation progressive du franc de 20 %',
+            'description' => 'Scénario de démonstration : le franc se déprécie progressivement de 20 % entre 2026 et 2028.',
+            'type' => 'SCENARIO', 'debut' => 2026, 'fin' => 2028,
+            'risque' => 'Dépréciation du franc congolais', 'valider' => false,
+            'chocs' => [['variable' => 'TAUX_CHANGE_MOYEN', 'mode' => 'RELATIF', 'valeur' => 20, 'profil' => 'PROGRESSIF', 'annee_debut' => 2026, 'annee_fin' => 2028, 'commentaire' => 'Choc fictif (démonstration).']],
+        ],
+    ];
+
     /** Données brutes ; à lire par risques(), qui en donne le type. */
     private const RISQUES = [
         [
